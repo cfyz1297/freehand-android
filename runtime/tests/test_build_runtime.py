@@ -1,0 +1,47 @@
+"""Unit checks for the runtime builder's parsing helpers."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import build_runtime  # noqa: E402
+
+
+def test_parse_packages_keeps_fields_and_continuations():
+    text = """Package: git
+Version: 1:2.43
+Depends: libc6 (>= 2.34),
+ libcurl3t64-gnutls
+Filename: pool/main/g/git/git_1_arm64.deb
+SHA256: abc
+
+Package: other
+Version: 1
+Filename: pool/main/o/other/other_1_all.deb
+SHA256: def
+"""
+    parsed = build_runtime.parse_packages(text)
+    assert set(parsed) == {"git", "other"}
+    assert parsed["git"]["Depends"] == "libc6 (>= 2.34), libcurl3t64-gnutls"
+    assert parsed["git"]["Filename"].endswith("git_1_arm64.deb")
+
+
+def test_runtime_pins_are_consistent():
+    assert build_runtime.PYTHON_VERSION.startswith("3.12")
+    assert build_runtime.PROOT_VERSION
+    assert len(build_runtime.UBUNTU_SHA) == 64
+    assert len(build_runtime.PYTHON_SHA) == 64
+    assert (build_runtime.ROOT / "freehand" / "src" / "freehand" / "cli.py").is_file()
+
+
+def test_requirements_are_pinned():
+    lines = [
+        line.strip()
+        for line in (build_runtime.ROOT / "freehand" / "requirements.txt").read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    assert any(line.startswith("anthropic==") for line in lines)
+    assert any(line.startswith("prompt_toolkit==") for line in lines)
+    assert all("==" in line for line in lines)

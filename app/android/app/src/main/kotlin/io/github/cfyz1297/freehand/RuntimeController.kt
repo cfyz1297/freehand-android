@@ -1,0 +1,359 @@
+package io.github.cfyz1297.freehand
+
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.net.URI
+import java.net.URLDecoder
+import java.util.ArrayDeque
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Owns the one embedded Freehand server: install state, the PRoot process, its logs and
+ * the loopback address the Flutter UI talks to.
+ */
+class RuntimeController private constructor(private val app: Context) {
+    enum class Phase(val wire: String) {
+        NOT_INSTALLED("notInstalled"), INSTALLING("installing"), INSTALLED("installed"),
+        STARTING("starting"), RUNNING("running"), STOPPING("stopping"), ERROR("error"),
+    }
+
+    fun interface Sink { fun emit(event: Map<String, Any?>) }
+
+    companion object {
+        private const val TAG = "FreehandRuntime"
+        @Volatile private var instance: RuntimeController? = null
+        fun get(context: Context): RuntimeController =
+            instance ?: synchronized(this) {
+                instance ?: RuntimeController(context.applicationContext).also { instance = it }
+            }
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "freehand-runtime") }
+    private val sinks = CopyOnWriteArraySet<Sink>()
+    private val lock = Any()
+    private val logs = ArrayDeque<String>()
+    private val logFile = File(app.filesDir, "runtime/freehand.log")
+    private val installer = RuntimeInstaller(app)
+    private val prefs = app.getSharedPreferences("freehand", Context.MODE_PRIVATE)
+
+    @Volatile private var phase: Phase = if (installer.isInstalled()) Phase.INSTALLED else Phase.NOT_INSTALLED
+    @Volatile private var progress: Double = 0.0
+    @Volatile private var message: String = ""
+    @Volatile private var url: String? = null
+    @Volatile private var token: String? = null
+    @Volatile private var version: String = ""
+    @Volatile private var error: String? = null
+    @Volatile private var stopping = false
+    @Volatile private var process: Process? = null
+    private var stderrTail = ArrayDeque<String>()
+
+    init {
+        runCatching { version = installer.manifest().freehand }.onFailure { Log.w(TAG, "manifest: ${it.message}") }
+    }
+
+    val installed: Boolean get() = installer.isInstalled()
+
+    fun statusMap(): Map<String, Any?> = mapOf(
+        "type" to "status",
+        "phase" to phase.wire,
+        "progress" to progress,
+        "message" to message,
+        "url" to url,
+        "token" to token,
+        "version" to version,
+        "error" to error,
+        "installed" to installed,
+    )
+
+    fun addSink(sink: Sink) {
+        sinks.add(sink)
+        sink.emit(statusMap())
+    }
+
+    fun removeSink(sink: Sink) {
+        sinks.remove(sink)
+    }
+
+    private fun emit() {
+        val payload = statusMap()
+        main.post { for (sink in sinks) runCatching { sink.emit(payload) } }
+    }
+
+    private fun setPhase(next: Phase, note: String = "", failure: String? = null) {
+        phase = next
+        if (note.isNotEmpty()) message = note
+        error = failure
+        emit()
+    }
+
+    private fun setProgress(value: Double, note: String) {
+        progress = value.coerceIn(0.0, 1.0)
+        message = note
+        emit()
+    }
+
+    fun installAsync(done: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            try {
+                installBlocking()
+            } catch (e: Exception) {
+                Log.e(TAG, "install failed", e)
+                error = e.message ?: e.toString()
+                phase = Phase.ERROR
+                emit()
+            }
+            main.post { done(statusMap()) }
+        }
+    }
+
+    private fun installBlocking() {
+        if (installer.isInstalled()) {
+            progress = 1.0
+            setPhase(Phase.INSTALLED, "Freehand is installed")
+            return
+        }
+        setPhase(Phase.INSTALLING, "Preparing the Linux environment")
+        val result = installer.ensureInstalled { value, note -> setProgress(value, note) }
+        version = result.manifest.freehand
+        setPhase(Phase.INSTALLED, "Freehand is ready")
+    }
+
+    fun startAsync(done: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            try {
+                startBlocking()
+            } catch (e: Exception) {
+                Log.e(TAG, "start failed", e)
+                error = e.message ?: e.toString()
+                phase = Phase.ERROR
+                stopProcessQuietly()
+                emit()
+            }
+            main.post { done(statusMap()) }
+        }
+    }
+
+    private fun startBlocking() {
+        synchronized(lock) {
+            val running = process?.isAlive == true && phase == Phase.RUNNING
+            if (running) return
+            stopping = false
+            error = null
+            if (!installer.isInstalled()) installBlocking()
+            val manifest = installer.manifest()
+            version = manifest.freehand
+            setPhase(Phase.STARTING, "Starting Freehand")
+            val rootfs = File(app.filesDir, "runtime/rootfs")
+            val prootDir = File(app.filesDir, "runtime/proot")
+            val home = installer.home
+            home.mkdirs()
+            installer.workspace.mkdirs()
+            File(home, ".freehand").mkdirs()
+            installer.writeResolvConf(dnsServers())
+
+            val command = mutableListOf(
+                File(prootDir, "proot").absolutePath,
+                "--link2symlink",
+                "-0",
+                "--kill-on-exit",
+                "-r", rootfs.absolutePath,
+                "-b", "/dev",
+                "-b", "/proc",
+                "-b", "/sys",
+                "-b", "${home.absolutePath}:/root",
+                "-w", "/root/workspace",
+                "/usr/bin/env", "-i",
+                "HOME=/root",
+                "PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "LC_ALL=C.UTF-8",
+                "TERM=xterm-256color",
+                "SHELL=/bin/bash",
+                "USER=root",
+                "LOGNAME=root",
+                "PYTHONPATH=/opt/freehand:/opt/freehand/deps",
+                "PYTHONUNBUFFERED=1",
+                "PYTHONDONTWRITEBYTECODE=1",
+                "/opt/python/bin/python3", "-c",
+                "from freehand.cli import main; raise SystemExit(main())",
+                "web", "--json", "--no-open", "--port", "0",
+            )
+            if (prefs.getBoolean("phone_storage", false) && File("/storage/emulated/0").isDirectory) {
+                val at = command.indexOf("-w").takeIf { it > 0 } ?: command.size
+                command.addAll(at, listOf("-b", "/storage/emulated/0:/sdcard"))
+            }
+
+            val tmp = File(app.cacheDir, "proot-tmp").apply { mkdirs() }
+            val builder = ProcessBuilder(command).directory(home)
+            builder.environment().apply {
+                clear()
+                put("PATH", "/system/bin:/system/xbin")
+                put("HOME", app.filesDir.absolutePath)
+                put("TMPDIR", tmp.absolutePath)
+                put("PROOT_TMP_DIR", tmp.absolutePath)
+                put("PROOT_LOADER", File(prootDir, "loader").absolutePath)
+                put("LD_LIBRARY_PATH", prootDir.absolutePath)
+                put("PROOT_NO_SECCOMP", "1")
+                put("ANDROID_ROOT", System.getenv("ANDROID_ROOT") ?: "/system")
+                put("ANDROID_DATA", System.getenv("ANDROID_DATA") ?: "/data")
+            }
+            log("launch ${command.joinToString(" ")}", "system")
+            val started = builder.start()
+            process = started
+            val ready = CountDownLatch(1)
+            val replied = AtomicBoolean(false)
+            Thread({ pump(started.inputStream, "stdout", ready, replied) }, "freehand-stdout").start()
+            Thread({ pump(started.errorStream, "stderr", ready, replied) }, "freehand-stderr").start()
+            Thread({
+                val code = runCatching { started.waitFor() }.getOrDefault(-1)
+                val wasStopping = stopping
+                process = null
+                if (!wasStopping) {
+                    val tail = synchronized(stderrTail) { stderrTail.takeLast(6).joinToString("\n") }
+                    error = if (tail.isNotBlank()) "Freehand stopped (exit $code)\n$tail" else "Freehand stopped (exit $code)"
+                    phase = Phase.ERROR
+                    url = null
+                    token = null
+                    RuntimeService.stop(app)
+                    emit()
+                } else {
+                    phase = Phase.INSTALLED
+                    url = null
+                    token = null
+                    emit()
+                }
+            }, "freehand-wait").start()
+
+            if (!ready.await(150, TimeUnit.SECONDS)) {
+                stopProcessQuietly()
+                throw IllegalStateException("Freehand did not start in time. Check the engine log for details.")
+            }
+            phase = Phase.RUNNING
+            message = "Freehand is running on this phone"
+            error = null
+            progress = 1.0
+            RuntimeService.start(app)
+            emit()
+            log("ready at $url", "system")
+        }
+    }
+
+    private fun pump(input: InputStream, stream: String, ready: CountDownLatch, replied: AtomicBoolean) {
+        runCatching {
+            input.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    log(line, stream)
+                    if (stream == "stdout" && line.trimStart().startsWith("{")) {
+                        runCatching {
+                            val json = JSONObject(line)
+                            val address = json.optString("url")
+                            if (address.isNotEmpty()) {
+                                url = address.substringBefore("/?token=")
+                                token = queryToken(address)
+                                version = json.optString("version", version)
+                                if (!replied.getAndSet(true)) ready.countDown()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!replied.getAndSet(true)) ready.countDown()
+    }
+
+    private fun queryToken(address: String): String? = runCatching {
+        val query = URI(address).rawQuery ?: return@runCatching null
+        query.split("&").firstOrNull { it.startsWith("token=") }?.substringAfter("=")?.let {
+            URLDecoder.decode(it, "UTF-8")
+        }
+    }.getOrNull()
+
+    private fun stopProcessQuietly() {
+        val p = process ?: return
+        runCatching { p.destroy() }
+        runCatching { if (!p.waitFor(6, TimeUnit.SECONDS)) p.destroyForcibly() }
+        process = null
+    }
+
+    fun stopAsync(done: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            stopping = true
+            setPhase(Phase.STOPPING, "Stopping Freehand")
+            stopProcessQuietly()
+            url = null
+            token = null
+            phase = Phase.INSTALLED
+            message = "Freehand is stopped"
+            RuntimeService.stop(app)
+            emit()
+            main.post { done(statusMap()) }
+        }
+    }
+
+    fun restartAsync(done: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            stopping = true
+            stopProcessQuietly()
+            stopping = false
+            url = null
+            token = null
+            try {
+                startBlocking()
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+                phase = Phase.ERROR
+                emit()
+            }
+            main.post { done(statusMap()) }
+        }
+    }
+
+    fun logs(): String = synchronized(logs) { logs.joinToString("\n") }
+
+    fun setPhoneStorage(enabled: Boolean) {
+        prefs.edit().putBoolean("phone_storage", enabled).apply()
+    }
+
+    fun phoneStorage(): Boolean = prefs.getBoolean("phone_storage", false)
+
+    private fun dnsServers(): List<String> {
+        return runCatching {
+            val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork ?: return@runCatching emptyList()
+            cm.getLinkProperties(network)?.dnsServers?.mapNotNull { it.hostAddress } ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun log(line: String, stream: String) {
+        val clean = line.replace(Regex("\u001B\\[[0-9;]*m"), "")
+        val stamped = "[${stream}] $clean"
+        synchronized(logs) {
+            logs.addLast(stamped.take(4000))
+            while (logs.size > 600) logs.removeFirst()
+        }
+        if (stream == "stderr") {
+            synchronized(stderrTail) {
+                stderrTail.addLast(clean.take(2000))
+                while (stderrTail.size > 40) stderrTail.removeFirst()
+            }
+        }
+        runCatching {
+            logFile.parentFile?.mkdirs()
+            if (logFile.length() > 2_000_000) logFile.delete()
+            logFile.appendText("$stamped\n")
+        }
+    }
+}

@@ -1,0 +1,52 @@
+name: freehand_app
+description: "Freehand on Android — the real Python agent, running on your phone."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  http: ^1.2.0
+  shared_preferences: ^2.3.0
+  url_launcher: ^6.3.0
+  flutter_markdown: ^0.7.4
+  flutter_highlight: ^0.7.0
+  markdown: ^7.2.0
+  phosphor_flutter: ^2.1.0
+  xterm: ^4.0.0
+  webview_flutter: ^4.10.0
+  share_plus: ^10.0.0
+  file_picker: ^8.1.0
+  intl: any
+  path_provider: ^2.1.4
+  package_info_plus: ^8.1.0
+  collection: ^1.18.0
+  crypto: ^3.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+        - asset: assets/fonts/Fraunces-Italic.ttf
+          style: italic
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono.ttf

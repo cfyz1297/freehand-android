@@ -1,0 +1,192 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/api_client.dart';
+import '../data/chat_timeline.dart';
+import '../data/models.dart';
+
+class ChatController extends ChangeNotifier {
+  ChatController({
+    required this.api,
+    required SessionRow session,
+    this.cwd,
+    this.onTitle,
+    this.onRefreshList,
+  }) : session = session;
+
+  final FreehandClient api;
+  final String? cwd;
+  final void Function(String title)? onTitle;
+  final Future<void> Function()? onRefreshList;
+
+  SessionRow session;
+  SessionState? state;
+  final ChatTimeline timeline = ChatTimeline();
+  bool loading = true;
+  bool connected = false;
+  String? error;
+  int retryCount = 0;
+  StreamSubscription<TimelineEvent>? _subscription;
+  Timer? _reconnect;
+  bool _closed = false;
+
+  String get id => session.id;
+  bool get busy => state?.busy ?? (timeline.state?.busy ?? false);
+  bool get hasMessages => timeline.entries.isNotEmpty;
+
+  Future<void> load() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final detail = await api.session(id);
+      state = detail.state;
+      session = SessionRow(
+        id: detail.state.id,
+        title: detail.state.title,
+        project: detail.state.project ?? session.project,
+        busy: detail.state.busy,
+        pinned: detail.state.pinned,
+        archived: detail.state.archived,
+        branch: session.branch,
+      );
+      timeline.reset(history: detail.history, state: detail.state, title: detail.state.title);
+      error = null;
+      loading = false;
+      notifyListeners();
+      _listen();
+    } on ApiException catch (e) {
+      error = e.message;
+      loading = false;
+      notifyListeners();
+      _scheduleReconnect();
+    } catch (e) {
+      error = '$e';
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  void _listen([int? after]) {
+    _subscription?.cancel();
+    _closed = false;
+    connected = false;
+    _subscription = api.events(id, after: after ?? (timeline.lastSeq > 0 ? timeline.lastSeq : null)).listen(
+      (event) {
+        connected = true;
+        retryCount = 0;
+        final wasBusy = busy;
+        timeline.apply(event);
+        state = timeline.state ?? state;
+        if (event.type == 'title') {
+          onTitle?.call(timeline.title);
+        }
+        if (event.type == 'turn_end' || event.type == 'idle') {
+          unawaited(onRefreshList?.call() ?? Future.value());
+        }
+        if (wasBusy != busy || event.type == 'hello') notifyListeners();
+        notifyListeners();
+      },
+      onError: (Object e) {
+        connected = false;
+        error = e is ApiException ? e.message : 'The event stream stopped';
+        notifyListeners();
+        _scheduleReconnect();
+      },
+      onDone: () {
+        connected = false;
+        notifyListeners();
+        if (!_closed) _scheduleReconnect();
+      },
+      cancelOnError: true,
+    );
+  }
+
+  void _scheduleReconnect() {
+    _reconnect?.cancel();
+    retryCount++;
+    final delay = Duration(milliseconds: (400 * (1 << retryCount.clamp(0, 5))).clamp(400, 12000));
+    _reconnect = Timer(delay, () async {
+      if (_closed) return;
+      try {
+        final detail = await api.session(id);
+        state = detail.state;
+        if (timeline.isEmpty) {
+          timeline.reset(history: detail.history, state: detail.state, title: detail.state.title);
+        } else {
+          timeline.state = detail.state;
+        }
+        notifyListeners();
+        _listen();
+      } catch (_) {
+        _scheduleReconnect();
+      }
+    });
+  }
+
+  Future<void> send(String text, {String mode = 'steer', List<Map<String, String>> images = const []}) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty && images.isEmpty) return;
+    error = null;
+    notifyListeners();
+    try {
+      await api.sendMessage(id, trimmed, mode: mode, images: images);
+      if (busy) {
+        // The server echoes the user event; nothing optimistic is needed.
+      }
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> interrupt() async {
+    try {
+      await api.interrupt(id);
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+    }
+  }
+
+  Future<void> configure(String key, Object? value) async {
+    final result = asMap(await api.post('/api/sessions/$id/config', {'key': key, 'value': value}));
+    state = SessionState.fromJson(result['state']);
+    timeline.state = state;
+    notifyListeners();
+  }
+
+  Future<void> shell(String command, {bool share = true}) async {
+    await api.shell(id, command, share: share);
+  }
+
+  Future<void> rename(String title) async {
+    await api.rename(id, title);
+    session = session.copyWith(title: title);
+    timeline.title = title;
+    notifyListeners();
+  }
+
+  void setTitle(String title) {
+    session = session.copyWith(title: title);
+    timeline.title = title;
+    notifyListeners();
+  }
+
+  Future<void> refresh() async {
+    final detail = await api.session(id);
+    state = detail.state;
+    timeline.reset(history: detail.history, state: detail.state, title: detail.state.title);
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    _reconnect?.cancel();
+    _subscription?.cancel();
+    super.dispose();
+  }
+}

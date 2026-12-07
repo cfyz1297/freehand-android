@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+
+import 'core/theme.dart';
+import 'state/app_state.dart';
+import 'ui/onboarding/onboarding_screen.dart';
+import 'ui/shell/home_shell.dart';
+import 'ui/common/brand.dart';
+
+class FreehandApp extends StatelessWidget {
+  const FreehandApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return MaterialApp(
+      title: 'Freehand',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(accent: state.accentColor),
+      darkTheme: AppTheme.dark(accent: state.accentColor),
+      themeMode: state.themeMode,
+      localeListResolutionCallback: (locales, supported) {
+        for (final locale in locales ?? const <Locale>[]) {
+          if (locale.languageCode == 'ru') return const Locale('ru');
+          if (locale.languageCode == 'en') return const Locale('en');
+        }
+        return const Locale('en');
+      },
+      supportedLocales: const [Locale('en'), Locale('ru')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const RootGate(),
+    );
+  }
+}
+
+class RootGate extends StatelessWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    if (state.ready) return const HomeShell();
+    if (state.manual && state.client == null && state.error != null) {
+      return _Disconnected(onRetry: state.refresh, onReset: state.logoutManual);
+    }
+    if (state.runtime.failed || (state.runtime.phase == 'notInstalled' && state.error != null)) {
+      return _Disconnected(onRetry: state.installAndStart, onReset: state.logoutManual);
+    }
+    return const OnboardingScreen();
+  }
+}
+
+class _Disconnected extends StatelessWidget {
+  const _Disconnected({required this.onRetry, required this.onReset});
+  final Future<void> Function() onRetry;
+  final Future<void> Function() onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    final state = context.read<AppState>();
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const BrushMark(size: 46),
+                const SizedBox(height: 22),
+                Text('Freehand could not start', style: context.text.headlineMedium, textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  state.error ?? 'The local engine is not answering. Try again — the first start can take a moment.',
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(color: p.muted),
+                ),
+                const SizedBox(height: 26),
+                FilledButton(
+                  onPressed: () => onRetry(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.ink,
+                    foregroundColor: p.bg,
+                    minimumSize: const Size(220, 52),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('Try again'),
+                ),
+                TextButton(onPressed: () => onReset(), child: const Text('Connect to a server instead')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

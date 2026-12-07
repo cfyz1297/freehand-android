@@ -1,0 +1,502 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/format.dart';
+import '../../core/motion.dart';
+import '../../core/theme.dart';
+import '../../data/chat_timeline.dart';
+import '../../data/models.dart';
+import '../../state/app_state.dart';
+import '../../state/chat_controller.dart';
+import '../common/fade_in.dart';
+import '../common/pressable.dart';
+import 'composer.dart';
+import 'message_view.dart';
+import 'pickers.dart';
+import 'provider_sheet.dart';
+import 'session_sheet.dart';
+import 'welcome_view.dart';
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({
+    super.key,
+    required this.chat,
+    required this.overview,
+    required this.draftCwd,
+    required this.onDraftSend,
+    required this.onProject,
+    required this.onMenu,
+    required this.onSettings,
+    required this.onOpenWorkbench,
+    required this.onQueryFiles,
+    this.commands = const [],
+    this.files = const [],
+    this.onDefaultModel,
+  });
+
+  final ChatController? chat;
+  final Overview? overview;
+  final String? draftCwd;
+  final Future<void> Function(String text, String mode) onDraftSend;
+  final ValueChanged<String?> onProject;
+  final VoidCallback onMenu;
+  final VoidCallback onSettings;
+  final VoidCallback onOpenWorkbench;
+  final ValueChanged<String> onQueryFiles;
+  final List<SlashCommand> commands;
+  final List<String> files;
+  final void Function(String model, String effort)? onDefaultModel;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _composer = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  bool _stick = true;
+  bool _scrolled = false;
+  int _lastRevision = -1;
+  bool _sendingDraft = false;
+
+  ChatController? get chat => widget.chat;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    _attach(chat);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(force: true));
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatScreen old) {
+    super.didUpdateWidget(old);
+    if (old.chat != widget.chat) {
+      old.chat?.removeListener(_onChat);
+      _attach(widget.chat);
+      _lastRevision = -1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(force: true));
+    }
+  }
+
+  void _attach(ChatController? next) {
+    next?.addListener(_onChat);
+    if (next != null) _lastRevision = next.timeline.revision;
+  }
+
+  void _onChat() {
+    final c = chat;
+    if (c == null || !mounted) return;
+    final changed = c.timeline.revision != _lastRevision;
+    _lastRevision = c.timeline.revision;
+    if (changed) {
+      if (_stick) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
+      } else {
+        setState(() {});
+      }
+    }
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final atBottom = _scroll.position.maxScrollExtent - _scroll.offset < 150;
+    final nearTop = _scroll.offset > 6;
+    if (atBottom != _stick) setState(() => _stick = atBottom);
+    if (nearTop != _scrolled) setState(() => _scrolled = nearTop);
+  }
+
+  void _toBottom({bool force = false}) {
+    if (!_scroll.hasClients) return;
+    if (!force && !_stick) return;
+    _scroll.animateTo(
+      _scroll.position.maxScrollExtent,
+      duration: AppMotion.of(context, const Duration(milliseconds: 240)),
+      curve: AppMotion.enter,
+    );
+  }
+
+  @override
+  void dispose() {
+    chat?.removeListener(_onChat);
+    _composer.dispose();
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(String text, String mode) async {
+    final c = chat;
+    if (c == null) {
+      if (_sendingDraft) return;
+      setState(() => _sendingDraft = true);
+      try {
+        await widget.onDraftSend(text, mode);
+        _composer.clear();
+        _stick = true;
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        }
+      } finally {
+        if (mounted) setState(() => _sendingDraft = false);
+      }
+      return;
+    }
+    try {
+      await c.send(text, mode: mode);
+      _composer.clear();
+      _stick = true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  Future<void> _pickModel() async {
+    final app = context.read<AppState>();
+    final state = chat?.state;
+    final current = state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? '');
+    final effort = state?.effort.isNotEmpty == true ? state!.effort : (widget.overview?.reasoningEffort ?? 'high');
+    final result = await showModelPicker(
+      context,
+      current: current,
+      effort: effort,
+      efforts: state?.efforts ?? widget.overview?.efforts ?? const [],
+      reply: app.models,
+    );
+    if (result == null) return;
+    final (model, selectedEffort) = result;
+    if (chat != null) {
+      await chat!.configure('model', model);
+      await chat!.configure('reasoning_effort', selectedEffort);
+    } else {
+      widget.onDefaultModel?.call(model, selectedEffort);
+    }
+  }
+
+  Future<void> _pickProject() async {
+    final app = context.read<AppState>();
+    final path = chat?.state?.project ?? chat?.cwd ?? widget.draftCwd;
+    final result = await showProjectPicker(context, app.overview, currentPath: path);
+    if (result == null) return;
+    final (selected, noProject) = result;
+    widget.onProject(noProject ? null : selected);
+  }
+
+  Future<void> _openSessionMenu() async {
+    final c = chat;
+    if (c == null) return;
+    await showSessionSheet(context, app: context.read<AppState>(), chat: c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return Column(
+      children: [
+        _TopBar(
+          title: chat?.session.displayTitle ?? 'New conversation',
+          subtitle: _subtitle(),
+          scrolled: _scrolled,
+          onMenu: widget.onMenu,
+          onWorkbench: widget.onOpenWorkbench,
+          onMore: _openSessionMenu,
+          showMore: chat != null,
+          busy: chat?.busy ?? false,
+          onSettings: widget.onSettings,
+        ),
+        Expanded(
+          child: chat == null
+              ? WelcomeView(
+                  projectName: pathName(widget.draftCwd ?? widget.overview?.cwd),
+                  onSuggestion: (text) {
+                    _composer.text = text;
+                    _composer.selection = TextSelection.collapsed(offset: text.length);
+                    _focus.requestFocus();
+                  },
+                  onProjectTap: _pickProject,
+                  onSignIn: () => showProviderSheet(context, context.read<AppState>()),
+                  signedIn: context.read<AppState>().settings?.ready ?? false,
+                  ready: context.read<AppState>().settings?.ready ?? false,
+                )
+              : ListenableBuilder(
+                  listenable: chat!,
+                  builder: (context, _) {
+                    final c = chat!;
+                    if (c.loading && c.timeline.isEmpty) {
+                      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                    }
+                    if (c.timeline.isEmpty) {
+                      return WelcomeView(
+                        projectName: pathName(c.state?.project ?? c.cwd ?? widget.overview?.cwd),
+                        onSuggestion: (text) {
+                          _composer.text = text;
+                          _composer.selection = TextSelection.collapsed(offset: text.length);
+                          _focus.requestFocus();
+                        },
+                        onProjectTap: _pickProject,
+                        onSignIn: () => showProviderSheet(context, context.read<AppState>()),
+                        signedIn: context.read<AppState>().settings?.ready ?? false,
+                        ready: context.read<AppState>().settings?.ready ?? false,
+                      );
+                    }
+                    return _transcript(c);
+                  },
+                ),
+        ),
+        if (chat?.error != null)
+          _ErrorBar(message: chat!.error!, onRetry: () => chat!.load()),
+        ListenableBuilder(
+          listenable: chat ?? ValueNotifier(null),
+          builder: (context, _) {
+            final state = chat?.state;
+            final signedIn = context.watch<AppState>().settings?.ready ?? false;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (chat?.state != null && chat!.state!.queued.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_rounded, size: 13, color: context.colors.accent),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelSmall?.copyWith(color: context.colors.muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Composer(
+                  controller: _composer,
+                  focusNode: _focus,
+                  onSend: _send,
+                  onStop: () => chat?.interrupt(),
+                  busy: chat?.busy ?? false,
+                  model: state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? 'model'),
+                  effort: state?.effort.isNotEmpty == true ? state!.effort : (widget.overview?.reasoningEffort ?? ''),
+                  projectName: pathName(state?.project ?? chat?.cwd ?? widget.draftCwd ?? widget.overview?.cwd),
+                  onModelTap: _pickModel,
+                  onProjectTap: _pickProject,
+                  onAttach: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Image attachments are coming next')),
+                  ),
+                  commands: widget.commands,
+                  files: widget.files,
+                  onQueryFiles: widget.onQueryFiles,
+                  enabled: !_sendingDraft && signedIn,
+                  hint: signedIn ? 'Ask anything, or describe a task' : 'Add a model key to start',
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _transcript(ChatController c) {
+    final blocks = c.timeline.blocks();
+    return Stack(
+      children: [
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: ListView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            itemCount: blocks.length,
+            itemBuilder: (context, index) {
+              final block = blocks[index];
+              final last = index == blocks.length - 1;
+              Widget child;
+              if (block.isUser) {
+                child = UserMessage(entry: block.user!);
+              } else if (block.isAnswer) {
+                child = AssistantMessage(
+                  entry: block.answer!,
+                  onCopy: () {
+                    Clipboard.setData(ClipboardData(text: block.answer!.text));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                  },
+                );
+              } else {
+                child = ActivityBlock(entries: block.activity!, live: last && c.busy);
+              }
+              return FadeSlideIn(index: index, child: child);
+            },
+          ),
+        ),
+        Positioned(
+          right: 16,
+          bottom: 10,
+          child: AnimatedScale(
+            scale: _stick ? 0 : 1,
+            duration: AppMotion.of(context, AppMotion.fast),
+            child: IgnorePointer(
+              ignoring: _stick,
+              child: Pressable(
+                onTap: () {
+                  _stick = true;
+                  _toBottom(force: true);
+                },
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: context.colors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: context.colors.hairline),
+                    boxShadow: [BoxShadow(color: context.colors.shadow, blurRadius: 12, offset: const Offset(0, 4))],
+                  ),
+                  child: Icon(Icons.arrow_downward_rounded, size: 17, color: context.colors.muted),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _subtitle() {
+    final state = chat?.state;
+    if (state == null) return pathName(widget.draftCwd ?? widget.overview?.cwd);
+    final parts = <String>[
+      if (state.model.isNotEmpty) state.model,
+      if (state.project != null) pathName(state.project),
+      if (chat!.busy) 'working',
+    ];
+    return parts.join(' · ');
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.title,
+    required this.subtitle,
+    required this.scrolled,
+    required this.onMenu,
+    required this.onWorkbench,
+    required this.onMore,
+    required this.showMore,
+    required this.busy,
+    required this.onSettings,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool scrolled;
+  final VoidCallback onMenu;
+  final VoidCallback onWorkbench;
+  final VoidCallback onMore;
+  final bool showMore;
+  final bool busy;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fast),
+      decoration: BoxDecoration(
+        color: scrolled ? p.bg.withOpacity(0.94) : p.bg,
+        border: Border(bottom: BorderSide(color: scrolled ? p.hairline : Colors.transparent, width: 0.7)),
+      ),
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      child: SizedBox(
+        height: 54,
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: onMenu,
+              icon: const Icon(Icons.segment_rounded, size: 21),
+              tooltip: 'Conversations',
+            ),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 15.5),
+                        ),
+                      ),
+                      if (busy) ...[
+                        const SizedBox(width: 7),
+                        SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 1.7, color: p.accent)),
+                      ],
+                    ],
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 10.5)),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onWorkbench,
+              tooltip: 'Workbench',
+              icon: const Icon(Icons.view_sidebar_outlined, size: 20),
+            ),
+            if (showMore)
+              IconButton(
+                onPressed: onMore,
+                tooltip: 'Conversation',
+                icon: const Icon(Icons.more_horiz_rounded, size: 21),
+              )
+            else
+              IconButton(
+                onPressed: onSettings,
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined, size: 20),
+              ),
+            const SizedBox(width: 2),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBar extends StatelessWidget {
+  const _ErrorBar({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 2),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: p.danger.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.danger.withOpacity(0.2), width: 0.6),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline_rounded, size: 14, color: p.danger),
+          const SizedBox(width: 7),
+          Expanded(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.labelSmall?.copyWith(color: p.danger))),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}

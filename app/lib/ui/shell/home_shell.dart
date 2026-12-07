@@ -1,0 +1,238 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/theme.dart';
+import '../../data/api_client.dart';
+import '../../data/models.dart';
+import '../../state/app_state.dart';
+import '../../state/chat_controller.dart';
+import '../chat/chat_screen.dart';
+import '../sessions/activity_screen.dart';
+import '../sessions/search_screen.dart';
+import '../sessions/session_drawer.dart';
+import '../settings/settings_screen.dart';
+import '../workbench/workbench_sheet.dart';
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  final _scaffold = GlobalKey<ScaffoldState>();
+  ChatController? _chat;
+  String? _draftCwd;
+  String? _draftModel;
+  String? _draftEffort;
+  Timer? _fileDebounce;
+
+  List<SlashCommand> _commands = const [];
+  List<String> _files = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _draftCwd = context.read<AppState>().overview?.cwd;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPalette());
+  }
+
+  @override
+  void dispose() {
+    _fileDebounce?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadPalette() async {
+    final app = context.read<AppState>();
+    final api = app.api;
+    if (api == null) return;
+    final cwd = _chat?.state?.project ?? _chat?.cwd ?? _draftCwd ?? app.overview?.cwd;
+    try {
+      final results = await Future.wait([
+        api.commands(cwd: cwd, session: _chat?.id),
+        api.files(cwd: cwd),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _commands = results[0] as List<SlashCommand>;
+        _files = results[1] as List<String>;
+      });
+    } catch (_) {
+      // Palette suggestions are a convenience; a failure must not disturb the chat.
+    }
+  }
+
+  void _newConversation({String? cwd, bool noProject = false}) {
+    final app = context.read<AppState>();
+    setState(() {
+      _chat = null;
+      _draftCwd = noProject ? null : (cwd ?? app.overview?.cwd);
+      _draftModel = null;
+      _draftEffort = null;
+    });
+    _scaffold.currentState?.closeDrawer();
+    _loadPalette();
+  }
+
+  Future<void> _open(SessionRow row) async {
+    final app = context.read<AppState>();
+    final chat = app.chatFor(row);
+    setState(() => _chat = chat);
+    _scaffold.currentState?.closeDrawer();
+    await _loadPalette();
+  }
+
+  Future<void> _sendDraft(String text, String mode) async {
+    final app = context.read<AppState>();
+    final api = app.api;
+    if (api == null) throw ApiException('Freehand is not connected');
+    if (app.settings?.ready != true) {
+      throw ApiException('Add a model key first');
+    }
+    ChatController? chat;
+    var cwd = _draftCwd;
+    try {
+      chat = await app.createSession(cwd: cwd, noProject: cwd == null);
+    } on ApiException catch (e) {
+      if (e.needsTrust && e.project != null) {
+        final trusted = await _askTrust(e.project!);
+        if (!trusted) rethrow;
+        await api.trust(e.project!);
+        cwd = e.project;
+        chat = await app.createSession(cwd: cwd);
+      } else {
+        rethrow;
+      }
+    }
+    if (_draftModel != null) await chat.configure('model', _draftModel);
+    if (_draftEffort != null) await chat.configure('reasoning_effort', _draftEffort);
+    setState(() => _chat = chat);
+    await chat.send(text, mode: mode);
+    await _loadPalette();
+    await app.refresh();
+  }
+
+  Future<bool> _askTrust(String path) async {
+    final p = context.colors;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Trust this folder?', style: context.text.headlineSmall),
+        content: Text(
+          'Freehand will read and may change files in\n$path.\n\nOnly continue for a project you own or trust.',
+          style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.5),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Trust folder'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  void _changeDraftProject(String? path) {
+    setState(() => _draftCwd = path);
+    _loadPalette();
+  }
+
+  void _queryFiles(String query) {
+    _fileDebounce?.cancel();
+    final app = context.read<AppState>();
+    _fileDebounce = Timer(const Duration(milliseconds: 260), () async {
+      try {
+        final files = await app.api?.files(cwd: _chat?.state?.project ?? _draftCwd ?? app.overview?.cwd, q: query);
+        if (mounted && files != null) setState(() => _files = files);
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _openSearch() async {
+    _scaffold.currentState?.closeDrawer();
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+    if (mounted) _loadPalette();
+  }
+
+  Future<void> _openActivity() async {
+    _scaffold.currentState?.closeDrawer();
+    final selected = await Navigator.of(context).push<SessionRow>(MaterialPageRoute(builder: (_) => const ActivityScreen()));
+    if (selected != null && mounted) await _open(selected);
+  }
+
+  Future<void> _openSettings() async {
+    _scaffold.currentState?.closeDrawer();
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    if (mounted) await context.read<AppState>().refresh();
+  }
+
+  void _openWorkbench() {
+    final c = _chat;
+    if (c == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start a conversation to open its workbench')));
+      return;
+    }
+    showWorkbenchSheet(context, chat: c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final body = ChatScreen(
+      chat: _chat,
+      overview: app.overview,
+      draftCwd: _draftCwd,
+      onDraftSend: _sendDraft,
+      onProject: _chat == null ? _changeDraftProject : (_) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start a new conversation to switch projects')));
+      },
+      onMenu: () => _scaffold.currentState?.openDrawer(),
+      onSettings: _openSettings,
+      onOpenWorkbench: _openWorkbench,
+      onQueryFiles: _queryFiles,
+      commands: _commands,
+      files: _files,
+      onDefaultModel: (model, effort) => setState(() {
+        _draftModel = model;
+        _draftEffort = effort;
+      }),
+    );
+    final drawer = SessionDrawer(
+      state: app,
+      activeId: _chat?.id,
+      onNew: ({String? cwd, bool noProject = false}) => _newConversation(cwd: cwd, noProject: noProject),
+      onOpen: _open,
+      onSearch: _openSearch,
+      onActivity: _openActivity,
+      onSettings: _openSettings,
+      onEngine: _openSettings,
+    );
+
+    if (wide) {
+      return Scaffold(
+        body: Row(
+          children: [
+            SizedBox(width: 336, child: drawer),
+            Container(width: 0.7, color: context.colors.hairline),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      key: _scaffold,
+      drawer: drawer,
+      body: body,
+    );
+  }
+}
