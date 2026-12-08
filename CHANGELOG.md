@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- Provider connections: add and switch Ollama, LM Studio, Azure, Bedrock, Vertex, gateways
+  and any OpenAI-compatible service from the phone, with its own endpoint, model and key.
+
+
 ## 0.1.8
 
 - Skills editor: create a skill from a SKILL.md, edit its text, or remove it. Skills made
