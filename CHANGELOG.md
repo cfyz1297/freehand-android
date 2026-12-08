@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2
+
+- OpenCode Go usage: paste the Go key in Plan limits to see the 5-hour, weekly and
+  monthly meters straight from OpenCode (the key is not stored).
+- Russian conversation menu and startup error screen.
+
+
+## 0.2.1
+
+- OpenCode Go subscription keys use `https://opencode.ai/inference/go/openai/v1`
+  (Console and arbitrary compatible endpoints stay editable in the same dialog).
+- Russian conversation menu, error screen and language picker.
+- Softer reset labels for provider limits.
+
+
 ## 0.2.0
 
 - Fixed the first start after unpacking: PRoot is now launched through the Android linker
