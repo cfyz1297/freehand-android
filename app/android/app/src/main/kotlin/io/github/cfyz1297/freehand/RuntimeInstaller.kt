@@ -199,6 +199,9 @@ class RuntimeInstaller(private val context: Context) {
             runCatching {
                 Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             }.onFailure {
+                // Unlink first on the rare provider that copies instead of rename(2): removing an executing
+                // file is allowed, while writing its inode is not.
+                out.delete()
                 Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
             out.setReadable(true, true)

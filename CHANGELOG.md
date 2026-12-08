@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Setup progress is written to the persistent engine log every 5%, so a setup that
+  stops at 100% leaves a trace instead of an empty log.
+- The PRoot fallback replacement unlinks the executing inode before moving the new
+  binary, covering the last ETXTBSY path.
+
+
 ## 0.2.9
 
 - The engine log is reachable from the first screen, not only after an error, and is

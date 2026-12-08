@@ -59,6 +59,7 @@ class RuntimeController private constructor(private val app: Context) {
     @Volatile private var currentLaunchMode = 0
     @Volatile private var process: Process? = null
     private var stderrTail = ArrayDeque<String>()
+    private var loggedStep = -1
 
     init {
         runCatching { version = installer.manifest().freehand }.onFailure { Log.w(TAG, "manifest: ${it.message}") }
@@ -109,6 +110,11 @@ class RuntimeController private constructor(private val app: Context) {
     private fun setProgress(value: Double, note: String) {
         progress = value.coerceIn(0.0, 1.0)
         message = note
+        val step = (progress * 20).toInt()
+        if (step != loggedStep) {
+            loggedStep = step
+            log("install ${step * 5}% · $note", "system")
+        }
         emit()
     }
 
@@ -118,7 +124,7 @@ class RuntimeController private constructor(private val app: Context) {
             try {
                 installBlocking()
                 prefs.edit().putBoolean("install_in_progress", false).remove("last_error").apply()
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "install failed", e)
                 error = e.message ?: e.toString()
                 prefs.edit().putString("last_error", error).putBoolean("install_in_progress", true).apply()
@@ -152,7 +158,7 @@ class RuntimeController private constructor(private val app: Context) {
         worker.execute {
             try {
                 startBlocking()
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "start failed", e)
                 error = e.message ?: e.toString()
                 prefs.edit().putString("last_error", error).apply()
@@ -299,7 +305,7 @@ class RuntimeController private constructor(private val app: Context) {
             message = "Freehand is running on this phone"
             error = null
             progress = 1.0
-            prefs.edit().putInt("launch_mode_ok", currentLaunchMode).remove("last_error").apply()
+            prefs.edit().putInt("launch_mode_ok", currentLaunchMode).putBoolean("install_in_progress", false).remove("last_error").apply()
             RuntimeService.start(app)
             emit()
             log("ready at $url", "system")
