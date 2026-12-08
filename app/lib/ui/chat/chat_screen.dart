@@ -271,8 +271,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   },
                   onProjectTap: _pickProject,
                   onSignIn: () => showProviderSheet(context, context.read<AppState>()),
-                  signedIn: context.read<AppState>().settings?.ready ?? false,
-                  ready: context.read<AppState>().settings?.ready ?? false,
+                  signedIn: context.read<AppState>().overview?.ready ?? false,
+                  ready: context.read<AppState>().overview?.ready ?? false,
                 )
               : ListenableBuilder(
                   listenable: chat!,
@@ -291,8 +291,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                         onProjectTap: _pickProject,
                         onSignIn: () => showProviderSheet(context, context.read<AppState>()),
-                        signedIn: context.read<AppState>().settings?.ready ?? false,
-                        ready: context.read<AppState>().settings?.ready ?? false,
+                        signedIn: context.read<AppState>().overview?.ready ?? false,
+                        ready: context.read<AppState>().overview?.ready ?? false,
                       );
                     }
                     return _transcript(c);
@@ -305,7 +305,7 @@ class _ChatScreenState extends State<ChatScreen> {
           listenable: chat ?? _noChat,
           builder: (context, _) {
             final state = chat?.state;
-            final signedIn = context.watch<AppState>().settings?.ready ?? false;
+            final signedIn = context.watch<AppState>().overview?.ready ?? false;
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [

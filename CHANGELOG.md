@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- Fixed "add a model" still blocking the composer for an active OpenCode/custom
+  connection: readiness is read from `overview.ready` (`/api/state`), because
+  `/api/settings` has no `ready` field. Added a regression test.
+
+
 ## 0.3.1
 
 - Fixed the ready-engine-to-onboarding loop: two connection attempts could close each

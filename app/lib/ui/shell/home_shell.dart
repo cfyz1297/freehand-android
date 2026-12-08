@@ -91,7 +91,7 @@ class _HomeShellState extends State<HomeShell> {
     final app = context.read<AppState>();
     final api = app.api;
     if (api == null) throw ApiException('Freehand is not connected');
-    if (app.settings?.ready != true) {
+    if (app.overview?.ready != true) {
       throw ApiException('Add a model key first');
     }
     ChatController? chat;
