@@ -2,63 +2,233 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../common/empty_view.dart';
 
-class SkillsScreen extends StatelessWidget {
+class SkillsScreen extends StatefulWidget {
   const SkillsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+  State<SkillsScreen> createState() => _SkillsScreenState();
+}
+
+class _SkillsScreenState extends State<SkillsScreen> {
+  List<Map<String, dynamic>> _skills = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final api = context.read<AppState>().api;
+      if (api == null) throw StateError('Not connected');
+      final data = await api.workbenchGet('skills');
+      if (!mounted) return;
+      setState(() => _skills = asList(data['items']).map(asMap).toList());
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _edit({Map<String, dynamic>? skill}) async {
     final p = context.colors;
-    final skills = app.settings?.skills ?? const [];
+    final app = context.read<AppState>();
+    final api = app.api;
+    if (api == null) return;
+    final name = TextEditingController(text: strOf(skill?['name']));
+    final text = TextEditingController(text: strOf(skill?['text']));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(skill == null ? 'New skill' : 'Edit skill', style: context.text.headlineSmall),
+        content: SingleChildScrollView(
+          child: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                readOnly: skill != null,
+                decoration: const InputDecoration(labelText: 'Name', hintText: 'release-checklist'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: text,
+                minLines: 8,
+                maxLines: 14,
+                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
+                decoration: const InputDecoration(
+                  labelText: 'SKILL.md',
+                  alignLabelWithHint: true,
+                  hintText: '---\ndescription: ...\n---\n\nInstructions for the model.',
+                ),
+              ),
+            ],
+          ),
+        ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty || text.text.trim().isEmpty) {
+      name.dispose();
+      text.dispose();
+      return;
+    }
+    try {
+      await api.workbenchAction('skill', {
+        'name': name.text.trim(),
+        'text': text.text,
+        'replace': skill != null,
+      });
+      await app.refresh();
+      if (!mounted) return;
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      name.dispose();
+      text.dispose();
+    }
+  }
+
+  Future<void> _remove(Map<String, dynamic> skill) async {
+    final p = context.colors;
+    final app = context.read<AppState>();
+    final name = strOf(skill['name']);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Remove $name?', style: context.text.headlineSmall),
+        content: Text('The SKILL.md is deleted from ~/.freehand/skills.', style: context.text.bodySmall?.copyWith(color: p.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await context.read<AppState>().api?.workbenchAction('skill', {'name': name, 'remove': true, 'confirm': true});
+      await app.refresh();
+      if (!mounted) return;
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Skills'),
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
+        actions: [
+          IconButton(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), tooltip: 'New skill'),
+        ],
       ),
-      body: skills.isEmpty
-          ? const EmptyView(
-              icon: Icons.extension_outlined,
-              title: 'No skills yet',
-              message: 'A skill is a folder with a SKILL.md. Freehand finds them in ~/.freehand/skills and in the project.',
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
-              itemCount: skills.length,
-              separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
-              itemBuilder: (context, index) {
-                final skill = skills[index] is Map ? Map<String, dynamic>.from(skills[index] as Map) : <String, dynamic>{};
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(9)),
-                        child: Icon(Icons.extension_outlined, size: 15, color: p.muted),
-                      ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${skill['name'] ?? 'Skill'}', style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                            Text('${skill['description'] ?? ''}', style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.4)),
-                            if ('${skill['path'] ?? ''}'.isNotEmpty)
-                              Text('${skill['path']}', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+          : _error != null
+              ? EmptyView(icon: Icons.extension_outlined, title: 'Could not load skills', message: _error)
+              : _skills.isEmpty
+                  ? const EmptyView(
+                      icon: Icons.extension_outlined,
+                      title: 'No skills yet',
+                      message: 'A skill is a folder with a SKILL.md. Add one here or put it in ~/.freehand/skills.',
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+                      itemCount: _skills.length,
+                      separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
+                      itemBuilder: (context, index) {
+                        final skill = _skills[index];
+                        final name = strOf(skill['name']);
+                        final text = strOf(skill['text']);
+                        final description = _description(text);
+                        return InkWell(
+                          onTap: () => _edit(skill: skill),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(9)),
+                                  child: Icon(Icons.extension_outlined, size: 15, color: p.muted),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(name, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                                      if (description.isNotEmpty)
+                                        Text(description, style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.4)),
+                                      Text(strOf(skill['path']), style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () => _remove(skill),
+                                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: p.danger),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
     );
+  }
+
+  String _description(String text) {
+    final match = RegExp(r'^---\s*\n(.*?)\n---', dotAll: true).firstMatch(text);
+    if (match != null) {
+      for (final line in match.group(1)!.split('\n')) {
+        if (line.toLowerCase().startsWith('description:')) {
+          return line.substring(line.indexOf(':') + 1).trim().replaceAll(RegExp(r'^["\']|["\']$'), '');
+        }
+      }
+    }
+    for (final line in text.split('\n')) {
+      final clean = line.replaceAll('#', '').trim();
+      if (clean.isNotEmpty && !clean.startsWith('---')) return clean;
+    }
+    return '';
   }
 }
