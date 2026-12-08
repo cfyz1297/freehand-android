@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Inline PDF preview with searchable, scrollable pages, plus share.
+
+
 ## 0.1.5
 
 - Share a conversation as a standalone HTML file, alongside Markdown.
