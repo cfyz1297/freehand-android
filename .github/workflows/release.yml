@@ -1,0 +1,57 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: runtime/.cache
+          key: runtime-cache-${{ runner.os }}-${{ hashFiles('runtime/build_runtime.py', 'runtime/ubuntu-noble-arm64.json', 'runtime/freehand/requirements.txt') }}
+      - name: Build the embedded Linux runtime
+        run: python3 runtime/build_runtime.py
+      - name: Tests
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Name artifact
+        run: |
+          set -e
+          APK=$(find app/build/app/outputs -name 'app-release.apk' | head -1)
+          VERSION=$(grep '^version:' app/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          cp "$APK" "freehand-android-${VERSION}-arm64.apk"
+          sha256sum "freehand-android-${VERSION}-arm64.apk" > "freehand-android-${VERSION}-arm64.apk.sha256"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            freehand-android-*.apk
+            freehand-android-*.sha256
+          generate_release_notes: true
+          draft: false
+          prerelease: false
