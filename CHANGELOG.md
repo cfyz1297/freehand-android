@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Skills editor: create a skill from a SKILL.md, edit its text, or remove it. Skills made
+  here are immediately available to the model.
+
+
 ## 0.1.7
 
 - New-conversation defaults: choose the provider, model ID and reasoning effort through
