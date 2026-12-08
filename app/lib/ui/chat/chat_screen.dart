@@ -169,16 +169,11 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _pickImage() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: true,
-      withData: true,
-    );
-    if (result == null) return;
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    if (files.isEmpty) return;
     final next = <_Attachment>[];
-    for (final file in result.files) {
-      final bytes = file.bytes;
-      if (bytes == null) continue;
+    for (final file in files) {
+      final bytes = await file.readAsBytes();
       if (bytes.length > 4 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${file.name} is larger than 4 MB')));
