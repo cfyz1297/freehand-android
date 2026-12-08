@@ -37,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(width: 2),
                   Text('Settings', style: context.text.headlineMedium),
                   const Spacer(),
-                  const BrandLockup(markSize: 19, fontSize: 18),
+                  const BrushMark(size: 19),
                 ],
               ),
             ),

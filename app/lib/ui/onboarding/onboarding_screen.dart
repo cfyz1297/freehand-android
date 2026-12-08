@@ -56,8 +56,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                     children: [
                       Row(
                         children: [
-                          const BrandLockup(markSize: 25, fontSize: 25),
-                          const Spacer(),
+                          const Expanded(child: BrandLockup(markSize: 25, fontSize: 25)),
+                          const SizedBox(width: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                             decoration: BoxDecoration(

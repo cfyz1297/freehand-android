@@ -38,7 +38,7 @@ void main() {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: ThemeMode.light,
-          home: child,
+          home: Material(color: Colors.transparent, child: child),
         ),
       ),
     );

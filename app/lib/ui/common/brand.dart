@@ -138,7 +138,8 @@ class BrandLockup extends StatelessWidget {
       children: [
         BrushMark(size: markSize),
         const SizedBox(width: 9),
-        Text(
+        Flexible(
+          child: Text(
           'Freehand',
           style: TextStyle(
             fontFamily: 'Fraunces',
@@ -148,7 +149,10 @@ class BrandLockup extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: context.colors.ink,
             fontVariations: const [FontVariation('wght', 600), FontVariation('opsz', 40)],
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
           ),
+        ),
         ),
       ],
     );
