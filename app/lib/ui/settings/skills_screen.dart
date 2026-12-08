@@ -221,7 +221,7 @@ class _SkillsScreenState extends State<SkillsScreen> {
     if (match != null) {
       for (final line in match.group(1)!.split('\n')) {
         if (line.toLowerCase().startsWith('description:')) {
-          return line.substring(line.indexOf(':') + 1).trim().replaceAll(RegExp(r'^["\']|["\']$'), '');
+          return line.substring(line.indexOf(':') + 1).trim().replaceAll(RegExp(r'''^["']|["']$'''), '');
         }
       }
     }
