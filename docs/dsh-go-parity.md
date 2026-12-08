@@ -136,3 +136,47 @@
   `/api/models`, `/api/workbench/connections`, `/api/workbench/connection-models`.
 - dsh-go-плагины, pets, tavern, forum, companion — собственная экосистема. Для FreeHand
   нужны отдельные аналоги, а не копирование кода.
+
+## Как устроен dsh-go
+
+- `app/lib/ui/**` — экраны по функциям: `chat`, `providers`, `engine_settings`, `phone`,
+  `plugins`, `remote`, `pets`, `tavern`, `settings`, `onboarding`, `terminal`, `share`.
+- `app/lib/state/**` — Riverpod-состояние; каталог моделей, выбранная модель, scope,
+  настройки, кэш чтения, права, голос, уведомления.
+- `packages/dsh_client/**` — транспорт к DSH-хосту и модели протокола; `app/lib/remote/**`
+  — SSH/DSH Remote; `runtime/bridge/dsh-go-bridge` — мост к нативным возможностям.
+- Каждый экран имеет widget/golden-тесты в `app/test/<модуль>/`; состояния
+  loading/empty/error/read-only — часть контракта, а не исключение.
+- Визуальный слой: собственные `AppMotion`, `GlassSurface`, `Pressable`, `SmoothSize`,
+  `TextScramble`, тёмные/светлые golden-снимки, l10n с паритетом en/zh.
+
+## Ключевые UX-принципы, которые надо перенести
+
+1. Ничего не создаётся заранее: новый чат появляется только после первого сообщения.
+2. Выбор модели применяется сразу; каналы — только фильтр, не смена модели.
+3. У каждого действия есть видимое состояние: queued/steering, thinking, read-only,
+   stale, failed; ошибка не выглядит как успех.
+4. Процесс работы модели сворачивается, но остаётся доступным; финальный ответ — главный.
+5. Composer — центр: модель, вложения, команды, очередь, approvals, permissions.
+6. Все destructive-действия подтверждаются; отмена видима 4 секунды.
+7. Мобильная адаптивность: узкий/широкий экран, клавиатура, hardware keyboard, tablet.
+
+## План внедрения
+
+**M0 — селектор моделей** (0.3.4–0.3.5): каналы, карточки, поиск, effort, избранное,
+недавние, выбор в настройках, корректная смена подключения.
+
+**M1 — chat core**: очередь/steer/interrupt, вложения, команды `/` и `@`, версии
+ответов, regenerate/edit, нормальные tool cards и markdown, стабильный скролл.
+
+**M2 — models/providers**: метаданные моделей, тест ключа, fixed defaults, поиск
+настроек, форма провайдера с моделями и thinking.
+
+**M3 — appointments**: permissions/approvals, questions, plan mode, folders/filters,
+message menus, swipe shortcuts, hardware keyboard.
+
+**M4 — surroundings**: appearance (text size/themes/motion), notifications per event,
+voice/TTS, export/share, diagnostics bundle, update checker.
+
+**M5 — advanced**: remote hosts, plugins, schedules, subagents, phone control, web mode,
+sharing/replay. Для FreeHand часть заменяется его собственными skills/MCP/workspaces.
