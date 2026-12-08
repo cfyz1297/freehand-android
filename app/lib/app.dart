@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'core/i18n.dart';
 import 'core/theme.dart';
 import 'state/app_state.dart';
 import 'ui/onboarding/onboarding_screen.dart';
@@ -75,10 +76,10 @@ class _Disconnected extends StatelessWidget {
               children: [
                 const BrushMark(size: 46),
                 const SizedBox(height: 22),
-                Text('Freehand could not start', style: context.text.headlineMedium, textAlign: TextAlign.center),
+                Text(tr(context, 'Freehand could not start', 'Freehand не запустился'), style: context.text.headlineMedium, textAlign: TextAlign.center),
                 const SizedBox(height: 10),
                 Text(
-                  state.error ?? 'The local engine is not answering. Try again — the first start can take a moment.',
+                  state.error ?? tr(context, 'The local engine is not answering. Try again — the first start can take a moment.', 'Локальный движок не отвечает. Попробуй ещё раз — первый запуск может занять время.'),
                   textAlign: TextAlign.center,
                   style: context.text.bodyMedium?.copyWith(color: p.muted),
                 ),
@@ -91,7 +92,7 @@ class _Disconnected extends StatelessWidget {
                     minimumSize: const Size(220, 52),
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text('Try again'),
+                  child: Text(tr(context, 'Try again', 'Попробовать снова')),
                 ),
                 TextButton(
                   onPressed: () async {
@@ -100,7 +101,7 @@ class _Disconnected extends StatelessWidget {
                     showDialog<void>(
                       context: context,
                       builder: (context) => AlertDialog(
-                        title: const Text('Engine log'),
+                        title: Text(tr(context, 'Engine log', 'Лог движка')),
                         content: SizedBox(
                           width: 640,
                           height: 420,
@@ -109,13 +110,13 @@ class _Disconnected extends StatelessWidget {
                                 style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.4)),
                           ),
                         ),
-                        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+                        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close', 'Закрыть')))],
                       ),
                     );
                   },
-                  child: const Text('Show engine log'),
+                  child: Text(tr(context, 'Show engine log', 'Показать лог движка')),
                 ),
-                TextButton(onPressed: () => onReset(), child: const Text('Connect to a server instead')),
+                TextButton(onPressed: () => onReset(), child: Text(tr(context, 'Connect to a server instead', 'Подключиться к серверу'))),
               ],
             ),
           ),

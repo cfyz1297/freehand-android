@@ -97,9 +97,9 @@ class _ProviderSheetState extends State<_ProviderSheet> {
 
   Future<void> _addCustom() async {
     final p = context.colors;
-    final name = TextEditingController(text: 'OpenCode Zen');
-    final base = TextEditingController(text: 'https://opencode.ai/zen/v1');
-    final model = TextEditingController(text: 'gpt-5.1-codex');
+    final name = TextEditingController(text: 'OpenCode Go');
+    final base = TextEditingController(text: 'https://opencode.ai/inference/go/openai/v1');
+    final model = TextEditingController(text: 'kimi-k3');
     final key = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -113,7 +113,7 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('For an OpenAI-compatible subscription or gateway. The key stays on this phone.',
+                Text('For OpenCode Go or Console and any OpenAI-compatible gateway. Go uses /inference/go/openai/v1, Console uses /inference/openai/v1. The key stays on this phone.',
                     style: context.text.bodySmall?.copyWith(color: p.muted)),
                 const SizedBox(height: 10),
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
@@ -122,13 +122,13 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                   controller: base,
                   keyboardType: TextInputType.url,
                   style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://opencode.ai/zen/v1'),
+                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://opencode.ai/inference/openai/v1'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: model,
                   style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'Default model', hintText: 'gpt-5.1-codex'),
+                  decoration: const InputDecoration(labelText: 'Default model', hintText: 'kimi-k3'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
