@@ -59,6 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _scrolled = false;
   int _lastRevision = -1;
   bool _sendingDraft = false;
+  final _noChat = ValueNotifier<int>(0);
 
   ChatController? get chat => widget.chat;
 
@@ -124,6 +125,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _composer.dispose();
     _focus.dispose();
     _scroll.dispose();
+    _noChat.dispose();
     super.dispose();
   }
 
@@ -251,7 +253,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (chat?.error != null)
           _ErrorBar(message: chat!.error!, onRetry: () => chat!.load()),
         ListenableBuilder(
-          listenable: chat ?? ValueNotifier(null),
+          listenable: chat ?? _noChat,
           builder: (context, _) {
             final state = chat?.state;
             final signedIn = context.watch<AppState>().settings?.ready ?? false;

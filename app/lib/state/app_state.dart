@@ -158,8 +158,7 @@ class AppState extends ChangeNotifier {
       client = FreehandClient(baseUrl: url, token: token);
       await client!.ping();
       await refresh();
-      ready = true;
-      error = null;
+      ready = overview != null && error == null;
     } catch (e) {
       ready = false;
       error = e is ApiException ? e.message : 'Freehand is not answering';
@@ -174,14 +173,16 @@ class AppState extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      final results = await Future.wait([
-        api.overview(projects: 80),
-        api.settings(),
-        api.models(),
-      ]);
-      overview = results[0] as Overview;
-      settings = results[1] as SettingsSnapshot;
-      models = results[2] as ModelsReply;
+      final overview = await api.overview(projects: 80);
+      final settings = await api.settings();
+      this.overview = overview;
+      this.settings = settings;
+      // A missing model list (no key yet) must not hide the conversations.
+      try {
+        models = await api.models();
+      } on ApiException {
+        models = ModelsReply(models: const [], current: overview.model, modelsScope: overview.modelsScope, efforts: const {});
+      }
       ready = true;
       error = null;
     } catch (e) {
@@ -199,7 +200,9 @@ class AppState extends ChangeNotifier {
       api: client!,
       session: row,
       cwd: cwd ?? overview?.cwd,
-      onTitle: (title) => _renameLocal(row.id, title),
+      onTitle: (title) {
+        unawaited(refresh());
+      },
       onRefreshList: refresh,
     );
     _chats[row.id] = controller;
@@ -208,15 +211,6 @@ class AppState extends ChangeNotifier {
   }
 
   ChatController? chat(String id) => _chats[id];
-
-  void _renameLocal(String id, String title) {
-    final current = overview;
-    if (current == null) return;
-    bool patch(SessionRow s) => s.id == id;
-    // Overview is immutable; just refresh quietly instead of rebuilding every list here.
-    overview = current;
-    notifyListeners();
-  }
 
   Future<ChatController> createSession({String? cwd, bool noProject = false}) async {
     final api = client;
@@ -230,6 +224,8 @@ class AppState extends ChangeNotifier {
       busy: detail.state.busy,
     );
     final chat = chatFor(row, cwd: detail.state.cwd);
+    // The list refresh and the first history load must both finish before the first send.
+    await chat.load();
     await refresh();
     return chat;
   }

@@ -159,8 +159,14 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _openSearch() async {
     _scaffold.currentState?.closeDrawer();
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
-    if (mounted) _loadPalette();
+    final selected = await Navigator.of(context).push<Object?>(MaterialPageRoute(builder: (_) => const SearchScreen()));
+    if (!mounted) return;
+    if (selected is SessionRow) {
+      await _open(selected);
+    } else if (selected is ProjectGroup) {
+      _newConversation(cwd: selected.path, noProject: selected.path == null);
+    }
+    await _loadPalette();
   }
 
   Future<void> _openActivity() async {
