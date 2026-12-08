@@ -150,9 +150,8 @@ class _DrawerRow extends StatelessWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.label, this.trailing});
+  const _SectionLabel({required this.label});
   final String label;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -161,8 +160,6 @@ class _SectionLabel extends StatelessWidget {
       child: Row(
         children: [
           Text(label.toUpperCase(), style: context.text.labelSmall?.copyWith(color: context.colors.faint, letterSpacing: 0.8, fontSize: 9.5)),
-          const Spacer(),
-          if (trailing != null) trailing!,
         ],
       ),
     );

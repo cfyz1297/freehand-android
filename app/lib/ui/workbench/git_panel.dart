@@ -127,7 +127,9 @@ class _GitPanelState extends State<GitPanel> {
         ),
         if (status.files.isNotEmpty) ...[
           const SizedBox(height: 14),
-          ...status.files.map((file) => Padding(
+          ...status.files.map((file) => InkWell(
+                onTap: () => _stage(file),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [

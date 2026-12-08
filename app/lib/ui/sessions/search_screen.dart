@@ -9,7 +9,6 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../common/empty_view.dart';
 import '../common/pressable.dart';
-import '../common/status_dot.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -79,7 +78,6 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
-    final app = context.read<AppState>();
     return Scaffold(
       body: SafeArea(
         child: Column(

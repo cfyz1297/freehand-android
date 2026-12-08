@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -86,7 +85,7 @@ void main() {
       version: '0.1.3',
       values: {},
       signin: {},
-      mcp: const [],
+      mcp: [],
       skills: [],
       paths: {},
     );

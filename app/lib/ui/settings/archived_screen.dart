@@ -27,6 +27,7 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -51,8 +52,10 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
   }
 
   Future<void> _restore(SessionRow row) async {
-    await context.read<AppState>().api?.flag(row.id, 'archived', false);
-    await context.read<AppState>().refresh();
+    final app = context.read<AppState>();
+    await app.api?.flag(row.id, 'archived', false);
+    await app.refresh();
+    if (!mounted) return;
     await _load();
   }
 
@@ -76,8 +79,9 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     await context.read<AppState>().deleteSession(row.id);
+    if (!mounted) return;
     await _load();
   }
 

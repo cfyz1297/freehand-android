@@ -9,11 +9,11 @@ import '../data/models.dart';
 class ChatController extends ChangeNotifier {
   ChatController({
     required this.api,
-    required SessionRow session,
+    required this.session,
     this.cwd,
     this.onTitle,
     this.onRefreshList,
-  }) : session = session;
+  });
 
   final FreehandClient api;
   final String? cwd;

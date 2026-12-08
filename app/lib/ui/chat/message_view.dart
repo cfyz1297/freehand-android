@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/chat_timeline.dart';
-import '../../data/models.dart';
 import '../common/pressable.dart';
 import 'markdown_view.dart';
 
