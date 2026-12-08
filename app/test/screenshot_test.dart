@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freehand_app/core/theme.dart';
 import 'package:freehand_app/data/api_client.dart';
@@ -22,6 +23,15 @@ import 'package:provider/provider.dart';
 /// Renders the main screens into build/screenshots so a human can review the real layout
 /// from a CI artifact instead of guessing from source.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final manrope = FontLoader('Manrope')..addFont(rootBundle.load('assets/fonts/Manrope.ttf'));
+    final fraunces = FontLoader('Fraunces')
+      ..addFont(rootBundle.load('assets/fonts/Fraunces.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Fraunces-Italic.ttf'));
+    final mono = FontLoader('JetBrainsMono')..addFont(rootBundle.load('assets/fonts/JetBrainsMono.ttf'));
+    await Future.wait([manrope.load(), fraunces.load(), mono.load()]);
+  });
   final dir = Directory('build/screenshots')..createSync(recursive: true);
 
   Future<void> shot(WidgetTester tester, String name, Widget child) async {
