@@ -62,13 +62,6 @@ class SettingsScreen extends StatelessWidget {
                         subtitle: account.isEmpty ? 'Connect OpenAI, Anthropic, OpenRouter…' : '${account.length} connected',
                         onTap: () => showProviderSheet(context, app),
                       ),
-                      SettingsRow(
-                        icon: Icons.tune_rounded,
-                        title: 'Reasoning effort',
-                        subtitle: 'Default for new conversations',
-                        value: app.overview?.reasoningEffort ?? '',
-                        onTap: () => _effort(context, app),
-                      ),
                     ],
                   ),
                   SettingsSection(
@@ -324,44 +317,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (value != null) await app.setAccent(value);
-  }
-
-  Future<void> _effort(BuildContext context, AppState app) async {
-    final p = context.colors;
-    final value = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
-              const SizedBox(height: 18),
-              Text('Reasoning effort', style: context.text.headlineMedium),
-              const SizedBox(height: 8),
-              ...app.overview?.efforts.map((effort) => ListTile(
-                    title: Text(effort),
-                    trailing: app.overview?.reasoningEffort == effort ? Icon(Icons.check_rounded, size: 18, color: p.accent) : null,
-                    onTap: () => Navigator.pop(context, effort),
-                  )) ??
-                  const <Widget>[],
-            ],
-          ),
-        ),
-      ),
-    );
-    if (value != null) {
-      try {
-        await app.api?.settingsSave('reasoning_effort', value);
-        await app.refresh();
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Use the model menu in a conversation to change effort')));
-        }
-      }
-    }
   }
 
   Future<void> _logs(BuildContext context) async {

@@ -125,7 +125,13 @@ class RuntimeController private constructor(private val app: Context) {
             return
         }
         setPhase(Phase.INSTALLING, "Preparing the Linux environment")
-        val result = installer.ensureInstalled { value, note -> setProgress(value, note) }
+        RuntimeService.start(app)
+        val result = try {
+            installer.ensureInstalled { value, note -> setProgress(value, note) }
+        } catch (e: Exception) {
+            RuntimeService.stop(app)
+            throw e
+        }
         version = result.manifest.freehand
         setPhase(Phase.INSTALLED, "Freehand is ready")
     }
@@ -139,6 +145,7 @@ class RuntimeController private constructor(private val app: Context) {
                 error = e.message ?: e.toString()
                 phase = Phase.ERROR
                 stopProcessQuietly()
+                RuntimeService.stop(app)
                 emit()
             }
             main.post { done(statusMap()) }

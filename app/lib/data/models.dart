@@ -143,7 +143,7 @@ class SettingsSnapshot {
   final String version;
   final Map<String, dynamic> values;
   final Map<String, dynamic> signin;
-  final Map<String, dynamic> mcp;
+  final List<dynamic> mcp;
   final List<dynamic> skills;
   final Map<String, dynamic> paths;
 
@@ -159,7 +159,7 @@ class SettingsSnapshot {
       version: strOf(map['version']),
       values: asMap(map['values']),
       signin: asMap(map['signin']),
-      mcp: asMap(map['mcp']),
+      mcp: asList(map['mcp']),
       skills: asList(map['skills']),
       paths: asMap(map['paths']),
     );

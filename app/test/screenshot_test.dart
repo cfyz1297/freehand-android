@@ -86,7 +86,7 @@ void main() {
       version: '0.1.3',
       values: {},
       signin: {},
-      mcp: {},
+      mcp: const [],
       skills: [],
       paths: {},
     );

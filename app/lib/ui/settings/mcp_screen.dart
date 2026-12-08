@@ -10,22 +10,12 @@ import '../common/pressable.dart';
 class McpScreen extends StatelessWidget {
   const McpScreen({super.key});
 
-  List<Map<String, dynamic>> _rows(Map<String, dynamic> raw) {
-    final out = <Map<String, dynamic>>[];
-    raw.forEach((name, value) {
-      final spec = asMap(value);
-      out.add({'name': name, ...spec});
-    });
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final p = context.colors;
     final settings = app.settings;
-    final raw = settings?.mcp ?? <String, dynamic>{};
-    final rows = _rows(raw);
+    final rows = asList(settings?.mcp).map(asMap).toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('MCP servers'),
@@ -50,9 +40,7 @@ class McpScreen extends StatelessWidget {
               separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
               itemBuilder: (context, index) {
                 final row = rows[index];
-                final target = strOf(row['url']).isNotEmpty
-                    ? strOf(row['url'])
-                    : ([strOf(row['command']), ...asList(row['args']).map((e) => '$e')].join(' '));
+                final target = strOf(row['target']);
                 return Pressable(
                   onTap: () => _remove(context, app, strOf(row['name'])),
                   child: Padding(
