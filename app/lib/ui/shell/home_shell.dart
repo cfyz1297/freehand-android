@@ -12,6 +12,7 @@ import '../chat/chat_screen.dart';
 import '../sessions/activity_screen.dart';
 import '../sessions/search_screen.dart';
 import '../sessions/session_drawer.dart';
+import '../sessions/usage_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workbench/workbench_sheet.dart';
 
@@ -169,6 +170,10 @@ class _HomeShellState extends State<HomeShell> {
     await _loadPalette();
   }
 
+  Future<void> _openUsage() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UsageScreen()));
+  }
+
   Future<void> _openActivity() async {
     _scaffold.currentState?.closeDrawer();
     final selected = await Navigator.of(context).push<SessionRow>(MaterialPageRoute(builder: (_) => const ActivityScreen()));
@@ -220,6 +225,7 @@ class _HomeShellState extends State<HomeShell> {
       onOpen: _open,
       onSearch: _openSearch,
       onActivity: _openActivity,
+      onUsage: _openUsage,
       onSettings: _openSettings,
       onEngine: _openSettings,
     );

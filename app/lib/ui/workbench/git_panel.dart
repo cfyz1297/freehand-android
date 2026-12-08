@@ -25,6 +25,7 @@ class _GitPanelState extends State<GitPanel> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -37,6 +38,42 @@ class _GitPanelState extends State<GitPanel> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<Map<String, dynamic>?> _git(String action,
+      {String? branch, String? message, List<String> paths = const [], bool confirm = false, Map<String, Object?> extra = const {}}) async {
+    try {
+      final result = await widget.chat.api.gitAction(widget.chat.id, action,
+          branch: branch, message: message, paths: paths, confirm: confirm, extra: extra);
+      if (!mounted) return null;
+      await _load();
+      return result;
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return null;
+    }
+  }
+
+  Future<bool> _ask(String title, String body) async {
+    final p = context.colors;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(title, style: context.text.headlineSmall),
+        content: Text(body, style: context.text.bodySmall?.copyWith(color: p.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Future<void> _commitAll() async {
@@ -72,27 +109,166 @@ class _GitPanelState extends State<GitPanel> {
     );
     controller.dispose();
     if (message == null || message.isEmpty) return;
-    try {
-      await widget.chat.api.gitAction(widget.chat.id, 'commit-all', message: message);
-      await _load();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    await _git('commit-all', message: message);
+  }
+
+  Future<void> _showBranches(GitStatus status) async {
+    final p = context.colors;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Branches', style: context.text.headlineSmall)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final branch in status.branches)
+                    ListTile(
+                      leading: Icon(branch == status.branch ? Icons.check_circle_rounded : Icons.account_tree_outlined,
+                          size: 19, color: branch == status.branch ? p.accent : p.muted),
+                      title: Text(branch, style: context.text.bodyMedium),
+                      onTap: branch == status.branch ? null : () => Navigator.pop(context, 'switch:$branch'),
+                    ),
+                  const Divider(height: 18),
+                  ListTile(
+                    leading: Icon(Icons.add_rounded, size: 19, color: p.accent),
+                    title: Text('New branch', style: context.text.bodyMedium),
+                    onTap: () => Navigator.pop(context, 'new'),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.call_split_rounded, size: 19, color: p.muted),
+                    title: Text('New worktree', style: context.text.bodyMedium),
+                    onTap: () => Navigator.pop(context, 'worktree'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.startsWith('switch:')) {
+      await _git('switch', branch: choice.substring(7));
+      return;
+    }
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(choice == 'new' ? 'New branch' : 'New worktree', style: context.text.headlineSmall),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'branch-name',
+            filled: true,
+            fillColor: p.surfaceAlt,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    final result = await _git(choice == 'new' ? 'branch' : 'worktree-add', branch: name);
+    if (choice == 'worktree' && result != null && mounted) {
+      final path = strOf(result['path']);
+      if (path.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Worktree: $path')));
+      }
     }
   }
 
-  Future<void> _stage(GitFile file) async {
+  Future<void> _showDiff(GitFile file) async {
+    final p = context.colors;
+    Map<String, dynamic> patch;
     try {
-      await widget.chat.api.gitAction(widget.chat.id, file.staged ? 'unstage' : 'stage', paths: [file.path]);
-      await _load();
+      patch = await widget.chat.api.workbenchAction('git-diff', {
+        'session': widget.chat.id,
+        'path': file.path,
+        'staged': file.staged ? '1' : '0',
+        'untracked': file.index == '?' ? '1' : '0',
+      });
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return;
     }
+    final text = strOf(patch['patch']);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.82,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: p.codeBg, borderRadius: BorderRadius.circular(14)),
+                child: SingleChildScrollView(
+                  child: SelectableText(text.isEmpty ? 'No textual changes.' : text,
+                      style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.5, color: p.ink)),
+                ),
+              ),
+            ),
+            if (boolOf(patch['cut']))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('Diff is truncated.', style: context.text.labelSmall?.copyWith(color: p.warning)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeWorktree(String path) async {
+    if (!await _ask('Remove worktree?', 'The working tree at $path is deleted. Its branch stays.')) return;
+    await _git('worktree-remove', confirm: true, extra: {'path': path});
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
-    if (_loading) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (_loading && _status == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     if (_error != null) {
       return EmptyView(
         icon: Icons.account_tree_outlined,
@@ -112,42 +288,89 @@ class _GitPanelState extends State<GitPanel> {
               Icon(Icons.account_tree_rounded, size: 18, color: p.accent),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(status.branch, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700, fontFamily: 'JetBrainsMono', fontSize: 13)),
-                    Text(status.clean ? 'Clean working tree' : '${status.files.length} changed files',
-                        style: context.text.labelSmall?.copyWith(color: status.clean ? p.success : p.warning)),
-                  ],
+                child: InkWell(
+                  onTap: () => _showBranches(status),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(status.branch.isEmpty ? 'detached' : status.branch,
+                                style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700, fontFamily: 'JetBrainsMono', fontSize: 13)),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(Icons.expand_more_rounded, size: 15, color: p.muted),
+                        ],
+                      ),
+                      Text(
+                        status.clean ? 'Clean working tree' : '${status.files.length} changed files',
+                        style: context.text.labelSmall?.copyWith(color: status.clean ? p.success : p.warning),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              if (status.upstream.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Text(
+                    [if (status.ahead > 0) '↑${status.ahead}', if (status.behind > 0) '↓${status.behind}'].join(' '),
+                    style: context.text.labelSmall?.copyWith(color: p.muted),
+                  ),
+                ),
               IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 18)),
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_horiz_rounded, size: 19, color: p.muted),
+                color: p.bg,
+                onSelected: (value) async {
+                  final confirm = const {'fetch', 'pull', 'push'}.contains(value);
+                  if (confirm && !await _ask('$value?', 'Run git $value in this project?')) return;
+                  await _git(value, confirm: confirm);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'fetch', child: Text('Fetch')),
+                  PopupMenuItem(value: 'pull', child: Text('Pull')),
+                  PopupMenuItem(value: 'push', child: Text('Push')),
+                  PopupMenuItem(value: 'stash', child: Text('Stash changes')),
+                  PopupMenuItem(value: 'stash-pop', child: Text('Pop stash')),
+                ],
+              ),
             ],
           ),
         ),
         if (status.files.isNotEmpty) ...[
           const SizedBox(height: 14),
           ...status.files.map((file) => InkWell(
-                onTap: () => _stage(file),
+                onTap: () => _showDiff(file),
                 child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(6)),
-                      child: Text(file.status.isEmpty ? 'M' : file.status.substring(0, 1),
-                          style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w800, fontSize: 10)),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(child: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink))),
-                    Text(file.staged ? 'staged' : 'unstaged', style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5)),
-                  ],
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(6)),
+                        child: Text(file.code.isEmpty ? 'M' : file.code.substring(0, 1),
+                            style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w800, fontSize: 10)),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink)),
+                      ),
+                      Text(file.staged ? 'staged' : 'working tree', style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5)),
+                      IconButton(
+                        onPressed: () => _stage(file),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(file.staged ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                            size: 18, color: file.staged ? p.success : p.faint),
+                      ),
+                    ],
+                  ),
                 ),
-              ))),
+              )),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _commitAll,
@@ -156,24 +379,53 @@ class _GitPanelState extends State<GitPanel> {
             label: const Text('Commit all changes'),
           ),
         ],
+        if (status.worktrees.length > 1) ...[
+          const SizedBox(height: 22),
+          Text('Worktrees', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          ...status.worktrees.map(asMap).where((w) {
+            final path = strOf(w['worktree']);
+            return path.isNotEmpty && path != status.root && w['bare'] != true;
+          }).map((w) {
+            final path = strOf(w['worktree']);
+            return Row(
+              children: [
+                Icon(Icons.call_split_rounded, size: 16, color: p.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strOf(w['branch']).isEmpty ? 'detached' : strOf(w['branch']),
+                          style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(path, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => _removeWorktree(path),
+                  icon: Icon(Icons.delete_outline_rounded, size: 17, color: p.danger),
+                ),
+              ],
+            );
+          }),
+        ],
         if (status.log.isNotEmpty) ...[
           const SizedBox(height: 22),
-          Text('RECENT COMMITS', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
-          const SizedBox(height: 8),
-          ...status.log.trim().split('\n').take(10).map((line) {
+          Text('Recent commits', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          ...status.log.split('\n').where((line) => line.trim().isNotEmpty).take(8).map((line) {
             final parts = line.split('\t');
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(parts.first.length > 7 ? parts.first.substring(0, 7) : parts.first,
-                      style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10, color: p.accent)),
+                  Text(parts.first, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10, color: p.accent)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(parts.length > 3 ? parts.sublist(3).join(' ') : line,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelSmall?.copyWith(color: p.muted, fontSize: 10.5)),
+                        maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: p.muted)),
                   ),
                 ],
               ),
@@ -182,5 +434,9 @@ class _GitPanelState extends State<GitPanel> {
         ],
       ],
     );
+  }
+
+  Future<void> _stage(GitFile file) async {
+    await _git(file.staged ? 'unstage' : 'stage', paths: [file.path]);
   }
 }

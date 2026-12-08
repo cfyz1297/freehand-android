@@ -42,7 +42,7 @@ class McpScreen extends StatelessWidget {
                 final row = rows[index];
                 final target = strOf(row['target']);
                 return Pressable(
-                  onTap: () => _remove(context, app, strOf(row['name'])),
+                  onTap: () => _tools(context, app, strOf(row['name'])),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
@@ -76,6 +76,73 @@ class McpScreen extends StatelessWidget {
                 );
               },
             ),
+    );
+  }
+
+  Future<void> _tools(BuildContext context, AppState app, String name) async {
+    final p = context.colors;
+    final api = app.api;
+    if (api == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.72,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text('$name tools', style: context.text.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: api.mcpTools(name),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                  }
+                  if (snapshot.hasError) {
+                    return EmptyView(icon: Icons.hub_outlined, title: 'Could not reach this server', message: '${snapshot.error}');
+                  }
+                  final tools = snapshot.data ?? const <Map<String, dynamic>>[];
+                  if (tools.isEmpty) {
+                    return const EmptyView(icon: Icons.handyman_outlined, title: 'No tools', message: 'The server is connected but exposes no tools.');
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                    itemCount: tools.length,
+                    separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
+                    itemBuilder: (context, index) {
+                      final tool = tools[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(strOf(tool['name']), style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12, fontWeight: FontWeight.w700, color: p.ink)),
+                            if (strOf(tool['description']).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(strOf(tool['description']), style: context.text.bodySmall?.copyWith(color: p.muted)),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

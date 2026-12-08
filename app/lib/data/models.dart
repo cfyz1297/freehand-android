@@ -587,14 +587,19 @@ class GitFile {
   final String worktree;
   final bool staged;
 
+  String get code => status.isNotEmpty ? status : '$index$worktree';
+
   factory GitFile.fromJson(Object? value) {
     final map = asMap(value);
+    final index = strOf(map['index']);
+    final worktree = strOf(map['worktree']);
     return GitFile(
       path: strOf(map['path']),
       status: strOf(map['status'], strOf(map['code'])),
-      index: strOf(map['index']),
-      worktree: strOf(map['worktree']),
-      staged: boolOf(map['staged']),
+      index: index,
+      worktree: worktree,
+      // git status --porcelain: a non-space index column means the change is staged.
+      staged: boolOf(map['staged']) || (index.isNotEmpty && index != ' ' && index != '?'),
     );
   }
 }

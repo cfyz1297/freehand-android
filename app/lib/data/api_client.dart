@@ -280,6 +280,9 @@ class FreehandClient {
   Future<Uint8List> fileBytes(String session, String path) async =>
       bytes('/api/sessions/$session/file', query: {'path': path});
 
+  Future<Uint8List> downloadBytes(String session, String path) async =>
+      bytes('/api/sessions/$session/download', query: {'path': path});
+
   Future<Uint8List> imageBytes(String session, String name) async =>
       bytes('/api/sessions/$session/images/${Uri.encodeComponent(name)}');
 

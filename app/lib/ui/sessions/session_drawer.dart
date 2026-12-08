@@ -17,6 +17,7 @@ class SessionDrawer extends StatelessWidget {
     required this.onOpen,
     required this.onSearch,
     required this.onActivity,
+    required this.onUsage,
     required this.onSettings,
     required this.onEngine,
   });
@@ -27,6 +28,7 @@ class SessionDrawer extends StatelessWidget {
   final ValueChanged<SessionRow> onOpen;
   final VoidCallback onSearch;
   final VoidCallback onActivity;
+  final VoidCallback onUsage;
   final VoidCallback onSettings;
   final VoidCallback onEngine;
 
@@ -77,6 +79,7 @@ class SessionDrawer extends StatelessWidget {
             ),
             _DrawerRow(icon: Icons.search_rounded, label: 'Search', onTap: onSearch),
             _DrawerRow(icon: Icons.monitor_heart_outlined, label: 'Activity', onTap: onActivity, trailing: _runningCount(overview)),
+            _DrawerRow(icon: Icons.insights_outlined, label: 'Usage', onTap: onUsage),
             const SizedBox(height: 8),
             Divider(color: p.hairline, height: 1),
             Expanded(

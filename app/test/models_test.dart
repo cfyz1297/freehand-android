@@ -91,6 +91,15 @@ void main() {
     expect(git.clean, isTrue);
     expect(git.branches, ['main', 'dev']);
     expect(git.ahead, 1);
+
+    final staged = GitFile.fromJson({'path': 'lib/a.dart', 'index': 'M', 'worktree': ' '});
+    expect(staged.staged, isTrue);
+    expect(staged.code, 'M ');
+    final working = GitFile.fromJson({'path': 'lib/a.dart', 'index': ' ', 'worktree': 'M'});
+    expect(working.staged, isFalse);
+    final untracked = GitFile.fromJson({'path': 'new.txt', 'index': '?', 'worktree': '?'});
+    expect(untracked.staged, isFalse);
+    expect(untracked.code, '??');
   });
 
   test('RuntimeStatus recognizes running and failure', () {
