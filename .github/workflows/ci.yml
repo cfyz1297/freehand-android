@@ -35,6 +35,13 @@ jobs:
       - name: Flutter tests
         working-directory: app
         run: flutter test --reporter expanded
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: app/build/screenshots
+          if-no-files-found: ignore
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,6 +57,11 @@ jobs:
     name: runtime · APK
     needs: checks
     runs-on: ubuntu-latest
+    env:
+      FREEHAND_KEYSTORE_BASE64: ${{ secrets.FREEHAND_KEYSTORE_BASE64 }}
+      FREEHAND_KEYSTORE_PASSWORD: ${{ secrets.FREEHAND_KEYSTORE_PASSWORD }}
+      FREEHAND_KEY_ALIAS: ${{ secrets.FREEHAND_KEY_ALIAS }}
+      FREEHAND_KEY_PASSWORD: ${{ secrets.FREEHAND_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

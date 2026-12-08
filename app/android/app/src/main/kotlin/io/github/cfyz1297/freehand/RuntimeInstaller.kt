@@ -194,6 +194,24 @@ class RuntimeInstaller(private val context: Context) {
         File(home, ".freehand").mkdirs()
         File(home, ".freehand/sessions").mkdirs()
         File(home, ".config").mkdirs()
+        // /root is a bind mount over the rootfs, so the guest defaults have to live here.
+        val bashrc = File(home, ".bashrc")
+        if (!bashrc.isFile) {
+            bashrc.writeText(
+                "export LANG=C.UTF-8\n" +
+                    "export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n" +
+                    "export PS1='\\u@freehand:\\w\\$ '\n" +
+                    "alias ll='ls -alF'\n",
+            )
+        }
+        val gitconfig = File(home, ".gitconfig")
+        if (!gitconfig.isFile) {
+            gitconfig.writeText(
+                "[user]\n\tname = Freehand\n\temail = freehand@localhost\n" +
+                    "[init]\n\tdefaultBranch = main\n[safe]\n\tdirectory = *\n",
+            )
+        }
+        File(home, ".profile").takeIf { !it.isFile }?.writeText("[ -f ~/.bashrc ] && . ~/.bashrc\n")
     }
 
     /** Writes the host's current DNS servers into the guest; keeps HTTPS and API calls working on mobile networks. */
