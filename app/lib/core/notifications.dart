@@ -20,7 +20,7 @@ class Notifications {
     try {
       const android = AndroidInitializationSettings('@drawable/ic_notification');
       const settings = InitializationSettings(android: android);
-      await _plugin.initialize(settings);
+      await _plugin.initialize(settings: settings);
       final androidPlugin = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.createNotificationChannel(_channel);
       await androidPlugin?.requestNotificationsPermission();
@@ -36,10 +36,10 @@ class Notifications {
     if (lifecycle == null || lifecycle == AppLifecycleState.resumed) return;
     try {
       await _plugin.show(
-        41,
-        'Freehand finished',
-        title.trim().isEmpty ? 'The task is ready.' : title,
-        const NotificationDetails(
+        id: 41,
+        title: 'Freehand finished',
+        body: title.trim().isEmpty ? 'The task is ready.' : title,
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'freehand_turns',
             'Finished turns',
