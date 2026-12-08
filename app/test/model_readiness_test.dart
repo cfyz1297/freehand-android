@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:freehand_android/data/models.dart';
+import 'package:freehand_app/data/models.dart';
 
 /// Regression: /api/settings has no `ready` field; readiness lives in /api/state.
 /// Using settings.ready silently disabled the composer for custom connections.
