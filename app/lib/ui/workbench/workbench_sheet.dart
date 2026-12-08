@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -174,7 +175,7 @@ class _FilesTabState extends State<_FilesTab> {
         if (mounted) await _showText(context, entry.name, text, previewUrl: strOf(info['preview_url']));
       } else if (kind == 'pdf' && mounted) {
         final bytes = await widget.chat.api.downloadBytes(widget.chat.id, entry.path);
-        if (mounted) await _showBinary(context, entry.name, bytes);
+        if (mounted) await _showPdf(context, entry.name, bytes);
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$kind preview is not available yet')));
       }
@@ -328,36 +329,32 @@ Future<void> _showImage(BuildContext context, String name, Uint8List bytes) asyn
   );
 }
 
-Future<void> _showBinary(BuildContext context, String name, Uint8List bytes) async {
-  final p = context.colors;
+Future<void> _showPdf(BuildContext context, String name, Uint8List bytes) async {
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: p.bg,
+    isScrollControlled: true,
+    backgroundColor: context.colors.bg,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 14, 20),
-        child: Row(
-          children: [
-            Icon(Icons.picture_as_pdf_rounded, color: p.accent, size: 26),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
-                  Text('${(bytes.length / 1024).round()} KB · PDF preview is not available on the phone.', style: context.text.labelSmall?.copyWith(color: p.muted)),
-                ],
-              ),
+    builder: (context) => SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.92,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(name, style: context.text.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                IconButton(
+                  tooltip: 'Share PDF',
+                  onPressed: () => _shareFile(name, bytes),
+                  icon: const Icon(Icons.ios_share_rounded, size: 20),
+                ),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+              ],
             ),
-            FilledButton.icon(
-              onPressed: () => _shareFile(name, bytes),
-              icon: const Icon(Icons.ios_share_rounded, size: 17),
-              label: const Text('Share'),
-            ),
-          ],
-        ),
+          ),
+          Expanded(child: PdfViewer.data(bytes, sourceName: name)),
+        ],
       ),
     ),
   );
