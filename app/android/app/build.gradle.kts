@@ -61,6 +61,11 @@ android {
         }
     }
 
+    lint {
+        // Sideloaded app: targetSdk 28 is deliberate so PRoot can execute guest binaries.
+        disable += "ExpiredTargetSdkVersion"
+    }
+
     packaging {
         resources {
             excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
