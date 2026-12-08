@@ -73,9 +73,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    final app = context.read<AppState>();
     try {
-      await context.read<AppState>().api?.workbenchAction('cleanup', {'id': id, 'confirm': id});
+      await app.api?.workbenchAction('cleanup', {'id': id, 'confirm': id});
       await _load();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));

@@ -150,6 +150,15 @@ class _LimitCard extends StatelessWidget {
   }
 }
 
+String _resetText(double epochSeconds) {
+  final at = DateTime.fromMillisecondsSinceEpoch((epochSeconds * 1000).toInt());
+  final diff = at.difference(DateTime.now());
+  if (diff.isNegative || diff.inMinutes < 1) return 'soon';
+  if (diff.inMinutes < 60) return 'in ${diff.inMinutes}m';
+  if (diff.inHours < 24) return 'in ${diff.inHours}h';
+  return 'in ${diff.inDays}d';
+}
+
 class _WindowBar extends StatelessWidget {
   const _WindowBar({required this.window});
   final Map<String, dynamic> window;
@@ -184,8 +193,7 @@ class _WindowBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              tr(context, 'Resets ${relativeTime(DateTime.fromMillisecondsSinceEpoch((resets * 1000).toInt()))}',
-                  'Сброс ${relativeTime(DateTime.fromMillisecondsSinceEpoch((resets * 1000).toInt()))}'),
+              tr(context, 'Resets ${_resetText(resets)}', 'Сброс ${_resetText(resets)}'),
               style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5),
             ),
           ),

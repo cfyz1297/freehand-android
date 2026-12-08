@@ -20,6 +20,7 @@ class FreehandApp extends StatelessWidget {
       theme: AppTheme.light(accent: state.accentColor),
       darkTheme: AppTheme.dark(accent: state.accentColor),
       themeMode: state.themeMode,
+      locale: state.locale,
       localeListResolutionCallback: (locales, supported) {
         for (final locale in locales ?? const <Locale>[]) {
           if (locale.languageCode == 'ru') return const Locale('ru');

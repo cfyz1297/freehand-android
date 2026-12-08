@@ -33,12 +33,13 @@ class Notifications {
   static Future<void> turnFinished(String title) async {
     if (!_ready) return;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final ru = WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ru';
     if (lifecycle == null || lifecycle == AppLifecycleState.resumed) return;
     try {
       await _plugin.show(
         id: 41,
-        title: 'Freehand finished',
-        body: title.trim().isEmpty ? 'The task is ready.' : title,
+        title: ru ? 'Freehand завершил' : 'Freehand finished',
+        body: title.trim().isEmpty ? (ru ? 'Задача готова.' : 'The task is ready.') : title,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'freehand_turns',

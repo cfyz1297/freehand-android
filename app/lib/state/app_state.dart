@@ -30,6 +30,7 @@ class AppState extends ChangeNotifier {
   bool ready = false;
   bool manual = false;
   String appVersion = '';
+  String language = 'system';
 
   ThemeMode themeMode = ThemeMode.system;
   String accent = 'ember';
@@ -50,6 +51,18 @@ class AppState extends ChangeNotifier {
 
   Color get accentColor => accents[accent] ?? accents['ember']!;
 
+  Locale? get locale => switch (language) {
+        'ru' => const Locale('ru'),
+        'en' => const Locale('en'),
+        _ => null,
+      };
+
+  Future<void> setLanguage(String value) async {
+    language = value;
+    await _prefs?.setString('language', value);
+    notifyListeners();
+  }
+
   Future<void> init() async {
     _prefs = _prefs ?? await SharedPreferences.getInstance();
     final savedTheme = _prefs!.getString('theme') ?? 'system';
@@ -60,6 +73,7 @@ class AppState extends ChangeNotifier {
     };
     accent = _prefs!.getString('accent') ?? 'ember';
     showThinking = _prefs!.getBool('show_thinking') ?? true;
+    language = _prefs!.getString('language') ?? 'system';
     try {
       appVersion = (await PackageInfo.fromPlatform()).version;
     } catch (_) {

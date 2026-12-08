@@ -110,6 +110,16 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () => _accent(context, app),
                       ),
                       SettingsRow(
+                        icon: Icons.language_rounded,
+                        title: tr(context, 'Language', 'Язык'),
+                        value: switch (app.language) {
+                          'ru' => 'Русский',
+                          'en' => 'English',
+                          _ => tr(context, 'System', 'Системный'),
+                        },
+                        onTap: () => _language(context, app),
+                      ),
+                      SettingsRow(
                         icon: Icons.psychology_outlined,
                         title: tr(context, 'Show reasoning', 'Показывать рассуждения'),
                         subtitle: tr(context, 'Display the model\'s thinking notes', 'Показывать заметки размышлений модели'),
@@ -312,6 +322,29 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (value != null) await app.setTheme(value);
+  }
+
+  Future<void> _language(BuildContext context, AppState app) async {
+    final p = context.colors;
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final entry in const [('system', 'System', 'Системный'), ('ru', 'Русский', 'Русский'), ('en', 'English', 'English')])
+              ListTile(
+                title: Text(tr(context, entry.$2, entry.$3), style: context.text.bodyMedium),
+                trailing: app.language == entry.$1 ? Icon(Icons.check_rounded, color: p.accent) : null,
+                onTap: () => Navigator.pop(context, entry.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (value != null) await app.setLanguage(value);
   }
 
   Future<void> _accent(BuildContext context, AppState app) async {
