@@ -221,7 +221,7 @@ class RuntimeController private constructor(private val app: Context) {
                 val wasStopping = stopping
                 process = null
                 if (!wasStopping) {
-                    val tail = synchronized(stderrTail) { stderrTail.takeLast(6).joinToString("\n") }
+                    val tail = synchronized(stderrTail) { stderrTail.toList().takeLast(6).joinToString("\n") }
                     error = if (tail.isNotBlank()) "Freehand stopped (exit $code)\n$tail" else "Freehand stopped (exit $code)"
                     phase = Phase.ERROR
                     url = null
@@ -241,7 +241,7 @@ class RuntimeController private constructor(private val app: Context) {
                 throw IllegalStateException("Freehand did not start in time. Check the engine log for details.")
             }
             if (!started.isAlive) {
-                val tail = synchronized(stderrTail) { stderrTail.takeLast(8).joinToString("\n") }
+                val tail = synchronized(stderrTail) { stderrTail.toList().takeLast(8).joinToString("\n") }
                 throw IllegalStateException(if (tail.isBlank()) "Freehand exited during startup." else "Freehand exited during startup:\n$tail")
             }
             phase = Phase.RUNNING
