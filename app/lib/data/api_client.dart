@@ -193,6 +193,11 @@ class FreehandClient {
     return utf8.decode(data);
   }
 
+  Future<String> exportHtml(String id) async {
+    final data = await bytes('/api/sessions/$id/export', query: {'format': 'html'});
+    return utf8.decode(data);
+  }
+
   Future<String> settingsSave(String key, Object? value) async {
     final data = asMap(await post('/api/settings', {'key': key, 'value': value}));
     return strOf(data['model']);

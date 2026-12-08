@@ -159,6 +159,18 @@ class _SessionSheetState extends State<_SessionSheet> {
                       }),
             ),
             _Action(
+              icon: Icons.html_rounded,
+              label: 'Share as HTML',
+              onTap: _busy
+                  ? null
+                  : () => _guard(() async {
+                        final html = await widget.app.api!.exportHtml(chat.id);
+                        await Share.shareXFiles([
+                          XFile.fromData(utf8.encode(html), name: 'freehand.html', mimeType: 'text/html'),
+                        ], subject: chat.session.displayTitle);
+                      }),
+            ),
+            _Action(
               icon: Icons.archive_outlined,
               label: 'Archive',
               onTap: _busy
