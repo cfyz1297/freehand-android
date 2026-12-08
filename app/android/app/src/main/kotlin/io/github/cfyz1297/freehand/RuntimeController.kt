@@ -178,7 +178,7 @@ class RuntimeController private constructor(private val app: Context) {
             // executed directly or through Android's linker. Some ROMs allow only one combination.
             installer.installProot()
             currentLaunchMode = prefs.getInt("launch_mode_ok", -1).takeIf { it in 0..3 }
-                ?: (prefs.getInt("launch_mode", 0) % 4)
+                ?: (prefs.getInt("launch_mode", 1) % 4)
             val native = File(app.applicationInfo.nativeLibraryDir)
             val appProot = File(prootDir, "proot").takeIf { it.isFile }
             val appLoader = File(prootDir, "loader").takeIf { it.isFile }
@@ -274,7 +274,7 @@ class RuntimeController private constructor(private val app: Context) {
                 }
             }, "freehand-wait").start()
 
-            if (!ready.await(150, TimeUnit.SECONDS)) {
+            if (!ready.await(60, TimeUnit.SECONDS)) {
                 stopProcessQuietly()
                 throw IllegalStateException("Freehand did not start in time. Check the engine log for details.")
             }

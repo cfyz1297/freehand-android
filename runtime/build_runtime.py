@@ -404,6 +404,17 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
     for lib in ("libtalloc.so.2", "libandroid-shmem.so"):
         (proot_dir / lib).chmod(0o755)
 
+    def patch_runpath(path: Path) -> None:
+        data = path.read_bytes()
+        old = b"/data/data/com.termux/files/usr/lib"
+        if old + b"\x00" not in data:
+            return
+        replacement = b"$ORIGIN" + b"\x00" * (len(old) + 1 - len(b"$ORIGIN"))
+        path.write_bytes(data.replace(old + b"\x00", replacement))
+
+    patch_runpath(proot_dir / "proot")
+    patch_runpath(proot_dir / "loader")
+
     # Android can execute native libraries from nativeLibraryDir even on modern releases, so
     # ship PRoot there too. APKs only extract lib*.so, and the linker needs the original SONAME
     # spelled with the same name it has on disk.
@@ -423,6 +434,8 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
         if patched == data:
             raise RuntimeError(f"could not patch libtalloc SONAME in {name}")
         (jni / name).write_bytes(patched)
+    patch_runpath(jni / "libproot.so")
+    patch_runpath(jni / "libproot-loader.so")
     for file in jni.iterdir():
         file.chmod(0o755)
     log(f"jniLibs: {jni}")

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.4
+
+- PRoot's Termux `RUNPATH` is rewritten to `$ORIGIN`, so the app-data copy finds
+  `libtalloc` and `libandroid-shmem` without Termux installed.
+- The default launch tries app-data direct execution first (as Termux does), with the
+  linker and native-library variants as fallbacks; each attempt now times out in 60 s.
+
+
+## 0.2.3
+
+- PRoot launch now tries four combinations automatically (app-data/native libraries,
+  direct/linker execution) and remembers the one that worked on this ROM. This targets
+  the 100%-then-reset startup failure.
+
+
 ## 0.2.2
 
 - OpenCode Go usage: paste the Go key in Plan limits to see the 5-hour, weekly and
