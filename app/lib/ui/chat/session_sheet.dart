@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/chat_timeline.dart';
 import '../../data/models.dart';
@@ -83,16 +84,16 @@ class _SessionSheetState extends State<_SessionSheet> {
               spacing: 7,
               runSpacing: 7,
               children: [
-                _Fact(label: 'context', value: '${compactTokens(s?.contextTokens)}${s?.contextWindow != null ? ' / ${compactTokens(s!.contextWindow)}' : ''}'),
-                _Fact(label: 'cost', value: s?.cost.isNotEmpty == true ? s!.cost : '—'),
-                _Fact(label: 'calls', value: '${s?.modelCalls ?? 0}'),
-                _Fact(label: 'commands', value: '${s?.commands ?? 0}'),
+                _Fact(label: tr(context, 'context', 'контекст'), value: '${compactTokens(s?.contextTokens)}${s?.contextWindow != null ? ' / ${compactTokens(s!.contextWindow)}' : ''}'),
+                _Fact(label: tr(context, 'cost', 'стоимость'), value: s?.cost.isNotEmpty == true ? s!.cost : '—'),
+                _Fact(label: tr(context, 'calls', 'вызовы'), value: '${s?.modelCalls ?? 0}'),
+                _Fact(label: tr(context, 'commands', 'команды'), value: '${s?.commands ?? 0}'),
               ],
             ),
             const SizedBox(height: 16),
             _Action(
               icon: Icons.drive_file_rename_outline_rounded,
-              label: 'Rename',
+              label: tr(context, 'Rename', 'Переименовать'),
               onTap: _busy ? null : () => _rename(context),
             ),
             _Action(
@@ -107,7 +108,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.call_split_rounded,
-              label: 'Branch from here',
+              label: tr(context, 'Branch from here', 'Ветка отсюда'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -121,22 +122,22 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.undo_rounded,
-              label: 'Undo the last turn',
+              label: tr(context, 'Undo the last turn', 'Отменить последний ход'),
               onTap: _busy ? null : () => _undo(context),
             ),
             _Action(
               icon: Icons.history_rounded,
-              label: 'Rewind to a message',
+              label: tr(context, 'Rewind to a message', 'Откатиться к сообщению'),
               onTap: _busy ? null : () => _rewind(context),
             ),
             _Action(
               icon: Icons.account_tree_rounded,
-              label: 'View the model\'s context',
+              label: tr(context, 'View the model\'s context', 'Контекст модели'),
               onTap: _busy ? null : () => _context(context),
             ),
             _Action(
               icon: Icons.copy_all_rounded,
-              label: 'Copy as Markdown',
+              label: tr(context, 'Copy as Markdown', 'Скопировать как Markdown'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -150,7 +151,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.ios_share_rounded,
-              label: 'Share as Markdown',
+              label: tr(context, 'Share as Markdown', 'Поделиться Markdown'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -160,7 +161,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.html_rounded,
-              label: 'Share as HTML',
+              label: tr(context, 'Share as HTML', 'Поделиться HTML'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -172,7 +173,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.archive_outlined,
-              label: 'Archive',
+              label: tr(context, 'Archive', 'В архив'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -182,7 +183,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: Icons.delete_outline_rounded,
-              label: 'Delete conversation',
+              label: tr(context, 'Delete conversation', 'Удалить разговор'),
               danger: true,
               onTap: _busy ? null : () => _delete(context),
             ),
@@ -229,9 +230,9 @@ class _SessionSheetState extends State<_SessionSheet> {
                 children: [
                   Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
                   const SizedBox(height: 18),
-                  Text('Rewind to', style: context.text.headlineMedium),
+                  Text(tr(context, 'Rewind to', 'Откатиться к'), style: context.text.headlineMedium),
                   const SizedBox(height: 6),
-                  Text('Everything after the chosen message is removed from the conversation.',
+                  Text(tr(context, 'Everything after the chosen message is removed from the conversation.', 'Всё после выбранного сообщения будет удалено из разговора.'),
                       style: context.text.bodySmall?.copyWith(color: p.muted)),
                   const SizedBox(height: 12),
                   Flexible(
@@ -263,8 +264,8 @@ class _SessionSheetState extends State<_SessionSheet> {
                     onChanged: (v) => setState(() => withCode = v ?? true),
                     contentPadding: EdgeInsets.zero,
                     activeColor: p.accent,
-                    title: Text('Also revert file changes', style: context.text.bodySmall),
-                    subtitle: Text('Only files this conversation touched', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                    title: Text(tr(context, 'Also revert file changes', 'Вернуть и изменения файлов'), style: context.text.bodySmall),
+                    subtitle: Text(tr(context, 'Only files this conversation touched', 'Только файлы этого разговора'), style: context.text.labelSmall?.copyWith(color: p.faint)),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                 ],
@@ -302,7 +303,7 @@ class _SessionSheetState extends State<_SessionSheet> {
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
               child: Row(
                 children: [
-                  Expanded(child: Text('Model context', style: context.text.headlineSmall)),
+                  Expanded(child: Text(tr(context, 'Model context', 'Контекст модели'), style: context.text.headlineSmall)),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
@@ -332,7 +333,7 @@ class _SessionSheetState extends State<_SessionSheet> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Rename conversation', style: context.text.headlineSmall),
+        title: Text(tr(context, 'Rename conversation', 'Переименовать разговор'), style: context.text.headlineSmall),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -344,11 +345,11 @@ class _SessionSheetState extends State<_SessionSheet> {
           onSubmitted: (v) => Navigator.pop(context, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Save'),
+            child: Text(tr(context, 'Save', 'Сохранить')),
           ),
         ],
       ),
@@ -368,15 +369,15 @@ class _SessionSheetState extends State<_SessionSheet> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Delete this conversation?', style: context.text.headlineSmall),
-        content: Text('The conversation moves to the trash. Files it changed stay in the project.',
+        title: Text(tr(context, 'Delete this conversation?', 'Удалить этот разговор?'), style: context.text.headlineSmall),
+        content: Text(tr(context, 'The conversation moves to the trash. Files it changed stay in the project.', 'Разговор переедет в корзину. Изменённые файлы останутся в проекте.'),
             style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
-            child: const Text('Delete'),
+            child: Text(tr(context, 'Delete', 'Удалить')),
           ),
         ],
       ),
