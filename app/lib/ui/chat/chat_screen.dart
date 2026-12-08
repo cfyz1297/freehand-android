@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -267,6 +268,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _sendQueuedNow(ChatController c, String text) async {
+    await c.unqueue(text: text);
+    await c.send(text, mode: 'steer');
+  }
+
+  Future<void> _undoQueued(ChatController c, String text) async {
+    await c.unqueue(text: text);
+    _composer.text = text;
+    _composer.selection = TextSelection.collapsed(offset: text.length);
+    _focus.requestFocus();
+  }
+
   bool _connectionChanged(ChatController? c, AppState app) {
     final session = c?.state;
     if (session == null) return false;
@@ -363,25 +376,39 @@ class _ChatScreenState extends State<ChatScreen> {
                     onRemove: (index) => setState(() => _attachments.removeAt(index)),
                   ),
                 if (chat?.state != null && chat!.state!.queued.isNotEmpty)
-                  Pressable(
-                    onTap: () => chat!.unqueue(text: chat!.state!.queued.first),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                      child: Row(
-                        children: [
-                          Icon(Icons.schedule_rounded, size: 13, color: context.colors.accent),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.labelSmall?.copyWith(color: context.colors.muted),
-                            ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_rounded, size: 13, color: context.colors.accent),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelSmall?.copyWith(color: context.colors.muted),
                           ),
-                          Text(tr(context, 'Cancel', 'Отмена'), style: context.text.labelSmall?.copyWith(color: context.colors.accent, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
+                        ),
+                        TextButton(
+                          onPressed: chat!.busy ? () => _sendQueuedNow(chat!, chat!.state!.queued.first) : null,
+                          style: TextButton.styleFrom(
+                            minimumSize: Size.zero,
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(tr(context, 'Send now', 'Отправить'), style: context.text.labelSmall?.copyWith(color: context.colors.accent)),
+                        ),
+                        TextButton(
+                          onPressed: () => _undoQueued(chat!, chat!.state!.queued.first),
+                          style: TextButton.styleFrom(
+                            minimumSize: Size.zero,
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(tr(context, 'Undo', 'Отменить'), style: context.text.labelSmall?.copyWith(color: context.colors.muted)),
+                        ),
+                      ],
                     ),
                   ),
                 if (chat?.timeline.suggestion != null && chat!.timeline.suggestion!.trim().isNotEmpty)
@@ -491,12 +518,24 @@ class _ChatScreenState extends State<ChatScreen> {
               if (block.isUser) {
                 child = UserMessage(entry: block.user!, onImage: _showPicture);
               } else if (block.isAnswer) {
+                final lastAnswer = c.timeline.entries.whereType<AssistantEntry>().lastOrNull;
                 child = AssistantMessage(
                   entry: block.answer!,
                   onCopy: () {
                     Clipboard.setData(ClipboardData(text: block.answer!.text));
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
+                  onRegenerate: identical(lastAnswer, block.answer)
+                      ? () async {
+                          try {
+                            await c.regenerate();
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                            }
+                          }
+                        }
+                      : null,
                 );
               } else {
                 child = ActivityBlock(entries: block.activity!, live: last && c.busy);

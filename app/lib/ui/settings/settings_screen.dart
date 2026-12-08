@@ -120,6 +120,12 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () => _language(context, app),
                       ),
                       SettingsRow(
+                        icon: Icons.format_size_rounded,
+                        title: tr(context, 'Chat text size', 'Размер текста в чате'),
+                        value: '${(app.chatScale * 100).round()}%',
+                        onTap: () => _chatScale(context, app),
+                      ),
+                      SettingsRow(
                         icon: Icons.psychology_outlined,
                         title: tr(context, 'Show reasoning', 'Показывать рассуждения'),
                         subtitle: tr(context, 'Display the model\'s thinking notes', 'Показывать заметки размышлений модели'),
@@ -345,6 +351,29 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (value != null) await app.setLanguage(value);
+  }
+
+  Future<void> _chatScale(BuildContext context, AppState app) async {
+    final p = context.colors;
+    final value = await showModalBottomSheet<double>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final scale in const [0.9, 1.0, 1.15, 1.3])
+              ListTile(
+                title: Text('${(scale * 100).round()}%', style: context.text.bodyMedium),
+                trailing: (app.chatScale - scale).abs() < 0.01 ? Icon(Icons.check_rounded, color: p.accent) : null,
+                onTap: () => Navigator.pop(context, scale),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (value != null) await app.setChatScale(value);
   }
 
   Future<void> _accent(BuildContext context, AppState app) async {

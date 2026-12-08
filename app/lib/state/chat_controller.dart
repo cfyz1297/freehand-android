@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/api_client.dart';
@@ -151,6 +152,15 @@ class ChatController extends ChangeNotifier {
       notifyListeners();
       rethrow;
     }
+  }
+
+  Future<void> regenerate() async {
+    if (busy) return;
+    final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
+    if (user == null) return;
+    await api.rewind(id, user.n!, what: 'conversation');
+    await refresh();
+    await send(user.text, mode: 'steer');
   }
 
   Future<void> unqueue({String text = '', String queueId = ''}) async {

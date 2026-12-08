@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.0 (unreleased batch)
+
+- Composer: Steer / Interrupt and send / Queue selected by long-press; queued messages
+  can be sent now or undone into the composer.
+- Chat: regenerate the last answer; chat text size setting; send modes.
+- Models: saved connections can be tested; model picker has grouped channels, search,
+  favourites, recents and effort pills.
+- Settings: provider test and chat text size.
+
+
+## 0.3.6
+
+- Composer send modes like dsh-go: long-press Send to choose Steer, Interrupt and send,
+  or Queue; the footer shows and changes the current mode.
+
+
+## 0.3.5
+
+- Model picker remembers recent models and lets you star favourites per connection,
+  like dsh-go; quick chips appear above the model grid.
+
+
+## 0.3.4
+
+- Rebuilt the model picker after dsh-go: grouped by connection channel, searchable model
+  cards, immediate selection, effort pills and a Manage connections link.
+- Same grouped picker is used from the connection editor in Settings.
+
+
 ## 0.3.3
 
 - A model picked in a conversation after switching connections now starts a fresh

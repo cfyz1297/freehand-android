@@ -65,9 +65,10 @@ class UserMessage extends StatelessWidget {
 }
 
 class AssistantMessage extends StatelessWidget {
-  const AssistantMessage({super.key, required this.entry, this.onCopy});
+  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate});
   final AssistantEntry entry;
   final VoidCallback? onCopy;
+  final VoidCallback? onRegenerate;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +102,9 @@ class AssistantMessage extends StatelessWidget {
               child: Row(
                 children: [
                   _SmallAction(icon: Icons.copy_rounded, label: 'Copy', onTap: onCopy),
+                  if (onRegenerate != null) const SizedBox(width: 4),
+                  if (onRegenerate != null)
+                    _SmallAction(icon: Icons.refresh_rounded, label: 'Regenerate', onTap: onRegenerate),
                 ],
               ),
             ),

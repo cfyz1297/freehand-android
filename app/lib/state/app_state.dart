@@ -32,6 +32,7 @@ class AppState extends ChangeNotifier {
   String appVersion = '';
   bool _connecting = false;
   String language = 'system';
+  double chatScale = 1.0;
 
   ThemeMode themeMode = ThemeMode.system;
   String accent = 'ember';
@@ -64,6 +65,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setChatScale(double value) async {
+    chatScale = value.clamp(0.85, 1.35);
+    await _prefs?.setDouble('chat_scale', chatScale);
+    notifyListeners();
+  }
+
   Future<void> init() async {
     _prefs = _prefs ?? await SharedPreferences.getInstance();
     final savedTheme = _prefs!.getString('theme') ?? 'system';
@@ -75,6 +82,7 @@ class AppState extends ChangeNotifier {
     accent = _prefs!.getString('accent') ?? 'ember';
     showThinking = _prefs!.getBool('show_thinking') ?? true;
     language = _prefs!.getString('language') ?? 'system';
+    chatScale = _prefs!.getDouble('chat_scale') ?? 1.0;
     try {
       appVersion = (await PackageInfo.fromPlatform()).version;
     } catch (_) {

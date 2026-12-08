@@ -102,6 +102,22 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     return base.isNotEmpty ? base : strOf(config['provider']);
   }
 
+  Future<void> _test(Map<String, dynamic> item) async {
+    final api = context.read<AppState>().api;
+    if (api == null) return;
+    final id = strOf(item['id']);
+    try {
+      final reply = await api.models(connection: id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Connected: ${reply.models.length} models', 'Подключение работает: моделей ${reply.models.length}')),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<String?> _chooseModel(String id, String current) async {
     final api = context.read<AppState>().api;
     if (api == null) return null;
@@ -307,6 +323,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          IconButton(
+                            tooltip: tr(context, 'Test connection', 'Проверить подключение'),
+                            onPressed: () => _test(item),
+                            icon: const Icon(Icons.network_check_rounded, size: 18),
+                          ),
                           if (!active)
                             IconButton(
                               tooltip: 'Use for new conversations',

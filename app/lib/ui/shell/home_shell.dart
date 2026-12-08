@@ -229,7 +229,9 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final wide = MediaQuery.sizeOf(context).width >= 1000;
-    final body = ChatScreen(
+    final body = MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(app.chatScale)),
+      child: ChatScreen(
       chat: _chat,
       overview: app.overview,
       draftCwd: _draftCwd,
@@ -248,6 +250,7 @@ class _HomeShellState extends State<HomeShell> {
         _draftEffort = effort;
       }),
       onNewConversationWithModel: _newConversationWithModel,
+      ),
     );
     final drawer = SessionDrawer(
       state: app,
