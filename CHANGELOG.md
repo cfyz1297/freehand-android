@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- New-conversation defaults: choose the provider, model ID and reasoning effort through
+  FreeHand's advanced settings API. Existing conversations keep their own configuration.
+
+
 ## 0.1.6
 
 - Inline PDF preview with searchable, scrollable pages, plus share.
