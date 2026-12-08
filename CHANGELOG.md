@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+- Fixed the ready-engine-to-onboarding loop: two connection attempts could close each
+  other's HTTP client. Connecting is now single-flight and keeps the previous client
+  until the new one answers.
+- If the engine is running but the UI cannot load its state, the error screen offers
+  Reconnect instead of starting another engine.
+
+
 ## 0.3.0
 
 - Setup progress is written to the persistent engine log every 5%, so a setup that

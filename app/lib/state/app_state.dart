@@ -30,6 +30,7 @@ class AppState extends ChangeNotifier {
   bool ready = false;
   bool manual = false;
   String appVersion = '';
+  bool _connecting = false;
   String language = 'system';
 
   ThemeMode themeMode = ThemeMode.system;
@@ -196,18 +197,34 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _connect(String url, String token) async {
+    if (_connecting) return;
+    _connecting = true;
+    final previous = client;
+    final next = FreehandClient(baseUrl: url, token: token);
     try {
-      client?.close();
-      client = FreehandClient(baseUrl: url, token: token);
-      await client!.ping();
+      await next.ping();
+      client = next;
       await refresh();
       ready = overview != null && error == null;
+      if (!identical(previous, next)) previous?.close();
     } catch (e) {
+      next.close();
+      if (identical(client, next)) client = previous;
       ready = false;
-      error = e is ApiException ? e.message : 'Freehand is not answering';
-      client = null;
+      error = e is ApiException ? e.message : '$e';
+    } finally {
+      _connecting = false;
     }
     notifyListeners();
+  }
+
+  Future<void> retryConnection() async {
+    final r = runtime;
+    if (r.url != null && r.token != null) {
+      await _connect(r.url!, r.token!);
+    } else {
+      await _startRuntime();
+    }
   }
 
   Future<void> refresh() async {

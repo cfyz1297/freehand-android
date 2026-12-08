@@ -53,6 +53,11 @@ class RootGate extends StatelessWidget {
     if (state.runtime.failed || state.runtime.error != null || (state.runtime.phase == 'notInstalled' && state.error != null)) {
       return _Disconnected(onRetry: state.installAndStart, onReset: state.logoutManual);
     }
+    // The engine is up but the UI could not load its state. Reconnect to the same server
+    // instead of dropping to onboarding, which would start a second engine.
+    if (state.runtime.running && !state.ready) {
+      return _Disconnected(onRetry: state.retryConnection, onReset: state.logoutManual);
+    }
     return const OnboardingScreen();
   }
 }
