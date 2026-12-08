@@ -17,7 +17,7 @@ val releaseSigningName = if (hasReleaseKey) "freehandRelease" else "debug"
 
 android {
     namespace = "io.github.cfyz1297.freehand"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
