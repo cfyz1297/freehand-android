@@ -55,6 +55,8 @@ PYTHON_URLS = [
 ]
 PYTHON_SHA = "b4567aa5a11f51b540c4dfd9e082ebf23e554f8ac17b85caa6cea23e83693394"
 TERMUX = "https://packages.termux.dev/apt/termux-main"
+TERMUX_EXEC = (f"{TERMUX}/pool/main/t/termux-exec/termux-exec_1%3A2.5.0-1_aarch64.deb",
+                "fd6a06a6a74c6fba2d1cec56dc8b5726e6488918322b06fd19fe5cff34b28a5d")
 PROOT_DEBS = {
     "proot": (f"{TERMUX}/pool/main/p/proot/proot_{PROOT_VERSION}_aarch64.deb",
               "deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db"),
@@ -264,6 +266,7 @@ def main() -> int:
     ubuntu = download(UBUNTU_BASE_URLS, CACHE / UBUNTU_BASE, UBUNTU_SHA, args.force)
     python = download(PYTHON_URLS, CACHE / PYTHON_NAME, PYTHON_SHA, args.force)
     proot_debs = {name: download([url], CACHE / name, digest, args.force) for name, (url, digest) in PROOT_DEBS.items()}
+    termux_exec_deb = download([TERMUX_EXEC[0]], CACHE / "termux-exec.deb", TERMUX_EXEC[1], args.force)
 
     log("unpack Ubuntu base")
     extract_tar(ubuntu, rootfs)
@@ -390,6 +393,12 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
     shutil.copy2(talloc[0], proot_dir / "libtalloc.so.2")
     shutil.copy2(unpacked / "libandroid-shmem" / "data/data/com.termux/files/usr/lib" / "libandroid-shmem.so",
                  proot_dir / "libandroid-shmem.so")
+    exec_stage = unpacked / "termux-exec"
+    extract_deb(termux_exec_deb, exec_stage)
+    termux_exec = exec_stage / "data/data/com.termux/files/usr/lib/libtermux-exec.so"
+    if not termux_exec.is_file():
+        raise RuntimeError("libtermux-exec.so not found in its .deb")
+    shutil.copy2(termux_exec, proot_dir / "libtermux-exec.so")
     for binary in ("proot", "loader"):
         (proot_dir / binary).chmod(0o755)
     for lib in ("libtalloc.so.2", "libandroid-shmem.so"):
@@ -405,6 +414,7 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
     shutil.copy2(proot_dir / "proot", jni / "libproot.so")
     shutil.copy2(proot_dir / "loader", jni / "libproot-loader.so")
     shutil.copy2(proot_dir / "libandroid-shmem.so", jni / "libandroid-shmem.so")
+    shutil.copy2(proot_dir / "libtermux-exec.so", jni / "libtermux-exec.so")
     talloc_bytes = (proot_dir / "libtalloc.so.2").read_bytes()
     (jni / "libtalloc.so").write_bytes(talloc_bytes)
     for name in ("libproot.so", "libtalloc.so"):
@@ -441,6 +451,7 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
             "loader": "runtime/proot/loader",
             "libtalloc": "runtime/proot/libtalloc.so.2",
             "libandroidShmem": "runtime/proot/libandroid-shmem.so",
+            "libtermuxExec": "runtime/proot/libtermux-exec.so",
         },
         "launch": {
             "python": "/opt/python/bin/python3",

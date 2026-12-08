@@ -156,6 +156,11 @@ class FreehandClient {
 
   Future<void> interrupt(String id) async => post('/api/sessions/$id/interrupt');
 
+  Future<SessionState> unqueue(String id, {String text = '', String queueId = ''}) async {
+    final data = asMap(await post('/api/sessions/$id/unqueue', {'text': text, 'queue_id': queueId}));
+    return SessionState.fromJson(data['state']);
+  }
+
   Future<void> configure(String id, String key, Object? value) async =>
       post('/api/sessions/$id/config', {'key': key, 'value': value});
 

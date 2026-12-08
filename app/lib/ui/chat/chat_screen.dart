@@ -316,21 +316,51 @@ class _ChatScreenState extends State<ChatScreen> {
                     onRemove: (index) => setState(() => _attachments.removeAt(index)),
                   ),
                 if (chat?.state != null && chat!.state!.queued.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule_rounded, size: 13, color: context.colors.accent),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelSmall?.copyWith(color: context.colors.muted),
+                  Pressable(
+                    onTap: () => chat!.unqueue(text: chat!.state!.queued.first),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                      child: Row(
+                        children: [
+                          Icon(Icons.schedule_rounded, size: 13, color: context.colors.accent),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.labelSmall?.copyWith(color: context.colors.muted),
+                            ),
                           ),
+                          Text('Cancel', style: context.text.labelSmall?.copyWith(color: context.colors.accent, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (chat?.timeline.suggestion != null && chat!.timeline.suggestion!.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
+                    child: Pressable(
+                      onTap: () {
+                        _composer.text = chat!.timeline.suggestion!;
+                        _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
+                        _focus.requestFocus();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                        decoration: BoxDecoration(
+                          color: context.colors.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.colors.hairline, width: 0.6),
                         ),
-                      ],
+                        child: Row(
+                          children: [
+                            Icon(Icons.lightbulb_outline_rounded, size: 14, color: context.colors.violet),
+                            const SizedBox(width: 7),
+                            Expanded(child: Text(chat!.timeline.suggestion!, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: context.colors.muted))),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 Composer(

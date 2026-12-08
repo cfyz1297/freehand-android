@@ -129,6 +129,7 @@ class ChatController extends ChangeNotifier {
     final trimmed = text.trim();
     if (trimmed.isEmpty && images.isEmpty) return;
     error = null;
+    timeline.suggestion = null;
     notifyListeners();
     try {
       await api.sendMessage(id, trimmed, mode: mode, images: images);
@@ -139,6 +140,17 @@ class ChatController extends ChangeNotifier {
       error = e.message;
       notifyListeners();
       rethrow;
+    }
+  }
+
+  Future<void> unqueue({String text = '', String queueId = ''}) async {
+    try {
+      state = await api.unqueue(id, text: text, queueId: queueId);
+      timeline.state = state;
+      notifyListeners();
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
     }
   }
 

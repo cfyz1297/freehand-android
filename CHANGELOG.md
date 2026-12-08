@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+- Bundle `libtermux-exec.so`, a native dependency of Termux PRoot. Without it PRoot could
+  fail to load on the phone.
+- Bring back follow-up suggestions and let a queued message be cancelled.
+- CI checks every native library in the APK.
+
+
 ## 0.1.1
 
 - PRoot now runs from `nativeLibraryDir` with patched `libtalloc`, so execution does not
