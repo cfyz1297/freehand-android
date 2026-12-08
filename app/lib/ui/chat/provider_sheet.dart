@@ -33,10 +33,71 @@ class _ProviderSheet extends StatefulWidget {
 class _ProviderSheetState extends State<_ProviderSheet> {
   bool _busy = false;
   String? _error;
+  Map<String, dynamic>? _connections;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConnections();
+  }
+
+  Future<void> _loadConnections() async {
+    final api = widget.state.api;
+    if (api == null) return;
+    try {
+      final data = await api.workbenchGet('connections');
+      if (mounted) setState(() => _connections = data);
+    } catch (_) {}
+  }
 
   Future<void> _refresh() async {
     await widget.state.refresh();
+    await _loadConnections();
     if (mounted) setState(() {});
+  }
+
+  Future<void> _activateConnection(String id) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.state.api!.workbenchAction('connection', {'operation': 'activate', 'id': id});
+      await _refresh();
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _chooseConnectionModel(String id, String current) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final data = await widget.state.api!.workbenchAction('connection-models', {'id': id});
+      final models = asList(data['models']).map((e) => '$e').where((e) => e.isNotEmpty).toList();
+      if (!mounted) return;
+      final chosen = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: context.colors.bg,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (context) => _ModelListSheet(
+          models: [for (final m in models) {'id': m, 'name': m}],
+          current: current,
+        ),
+      );
+      if (chosen == null) return;
+      await widget.state.api!.workbenchAction('connection', {'operation': 'activate', 'id': id, 'model': chosen});
+      await _refresh();
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _addKey(Credential credential) async {
@@ -146,6 +207,109 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     }
   }
 
+  Widget _credentialTile(Credential c) {
+    final p = context.colors;
+    final isSignIn = c.id == 'chatgpt' || c.id == 'copilot';
+    return Pressable(
+      onTap: _busy
+          ? null
+          : () async {
+              if (c.present) {
+                await widget.state.api!.useProvider(c.id);
+                await _refresh();
+              } else if (isSignIn) {
+                await _signIn(c);
+              } else {
+                await _addKey(c);
+              }
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
+              child: Icon(
+                c.id == 'chatgpt' ? Icons.chat_bubble_outline_rounded : Icons.key_rounded,
+                size: 17,
+                color: c.present ? p.success : p.muted,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c.label, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    c.present ? 'Connected${c.detail.isNotEmpty ? ' · ${c.detail}' : ''}' : (isSignIn ? 'Sign in in the browser' : 'Not connected'),
+                    style: context.text.labelSmall?.copyWith(color: c.present ? p.success : p.faint),
+                  ),
+                ],
+              ),
+            ),
+            if (c.present) StatusDot(color: p.success, size: 6) else Icon(Icons.add_rounded, size: 18, color: p.muted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _connectionTile(Map<String, dynamic> item, String activeId) {
+    final p = context.colors;
+    final id = strOf(item['id']);
+    final config = asMap(item['config']);
+    final model = strOf(config['model'], 'default');
+    final base = strOf(config['api_base']);
+    final host = base.isEmpty ? '' : Uri.tryParse(base)?.host ?? base;
+    final active = id == activeId;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          Expanded(
+            child: Pressable(
+              onTap: _busy ? null : () => _activateConnection(id),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: active ? p.accentSoft : p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(active ? Icons.check_rounded : Icons.hub_outlined, size: 18, color: active ? p.accent : p.muted),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(strOf(item['name'], id), style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        Text(
+                          [model, if (host.isNotEmpty) host, if (active) tr(context, 'active', 'активно')].join(' · '),
+                          style: context.text.labelSmall?.copyWith(color: active ? p.success : p.faint),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _chooseConnectionModel(id, model == 'default' ? '' : model),
+            child: Text(tr(context, 'Model', 'Модель'), style: context.text.labelSmall?.copyWith(color: p.accent)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
@@ -177,63 +341,21 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             ],
             const SizedBox(height: 14),
             Flexible(
-              child: ListView.separated(
+              child: ListView(
                 shrinkWrap: true,
-                itemCount: credentials.length,
-                separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
-                itemBuilder: (context, index) {
-                  final c = credentials[index];
-                  final isSignIn = c.id == 'chatgpt' || c.id == 'copilot';
-                  return Pressable(
-                    onTap: _busy
-                        ? null
-                        : () async {
-                            if (c.present) {
-                              await widget.state.api!.useProvider(c.id);
-                              await _refresh();
-                            } else if (isSignIn) {
-                              await _signIn(c);
-                            } else {
-                              await _addKey(c);
-                            }
-                          },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
-                            child: Icon(
-                              c.id == 'chatgpt' ? Icons.chat_bubble_outline_rounded : Icons.key_rounded,
-                              size: 17,
-                              color: c.present ? p.success : p.muted,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(c.label, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                                Text(
-                                  c.present ? 'Connected${c.detail.isNotEmpty ? ' · ${c.detail}' : ''}' : (isSignIn ? 'Sign in in the browser' : 'Not connected'),
-                                  style: context.text.labelSmall?.copyWith(color: c.present ? p.success : p.faint),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (c.present)
-                            StatusDot(color: p.success, size: 6)
-                          else
-                            Icon(Icons.add_rounded, size: 18, color: p.muted),
-                        ],
-                      ),
+                children: [
+                  for (final c in credentials) _credentialTile(c),
+                  if ((_connections?['items'] as List?)?.isNotEmpty == true) ...[
+                    Divider(color: p.hairline, height: 18),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(tr(context, 'Saved connections', 'Сохранённые подключения'),
+                          style: context.text.labelSmall?.copyWith(color: p.muted, fontWeight: FontWeight.w700)),
                     ),
-                  );
-                },
+                    for (final item in asList(_connections?['items']).map(asMap).where((i) => strOf(i['id']) != 'current'))
+                      _connectionTile(item, strOf(_connections?['active'])),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 4),

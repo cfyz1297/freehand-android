@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.8
+
+- Saved connections now appear under Models & keys, can be activated with one tap and
+  their model can be changed from a searchable list.
+- Setup failures survive an app restart: the error and the engine log are persisted, and
+  an interrupted first-time unpack no longer silently drops back to the start button.
+
+
 ## 0.2.7
 
 - Fixed startup failing with `ETXTBSY (Text file busy)`: PRoot assets are now compared

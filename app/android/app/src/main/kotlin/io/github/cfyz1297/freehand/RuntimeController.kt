@@ -62,6 +62,13 @@ class RuntimeController private constructor(private val app: Context) {
 
     init {
         runCatching { version = installer.manifest().freehand }.onFailure { Log.w(TAG, "manifest: ${it.message}") }
+        // A previous app process can be killed during the long unpack. Leave a durable error instead of
+        // silently falling back to the onboarding button with an empty in-memory log.
+        if (prefs.getBoolean("install_in_progress", false) && !installer.isInstalled()) {
+            error = "The first-time setup was interrupted. Tap Try again; the log below shows where it stopped."
+        } else {
+            error = prefs.getString("last_error", null)
+        }
     }
 
     val installed: Boolean get() = installer.isInstalled()
@@ -107,11 +114,14 @@ class RuntimeController private constructor(private val app: Context) {
 
     fun installAsync(done: (Map<String, Any?>) -> Unit) {
         worker.execute {
+            prefs.edit().putBoolean("install_in_progress", true).apply()
             try {
                 installBlocking()
+                prefs.edit().putBoolean("install_in_progress", false).remove("last_error").apply()
             } catch (e: Exception) {
                 Log.e(TAG, "install failed", e)
                 error = e.message ?: e.toString()
+                prefs.edit().putString("last_error", error).putBoolean("install_in_progress", true).apply()
                 phase = Phase.ERROR
                 emit()
             }
@@ -121,6 +131,7 @@ class RuntimeController private constructor(private val app: Context) {
 
     private fun installBlocking() {
         if (installer.isInstalled()) {
+            prefs.edit().putBoolean("install_in_progress", false).remove("last_error").apply()
             progress = 1.0
             setPhase(Phase.INSTALLED, "Freehand is installed")
             return
@@ -144,6 +155,7 @@ class RuntimeController private constructor(private val app: Context) {
             } catch (e: Exception) {
                 Log.e(TAG, "start failed", e)
                 error = e.message ?: e.toString()
+                prefs.edit().putString("last_error", error).apply()
                 phase = Phase.ERROR
                 val next = (currentLaunchMode + 1) % 4
                 prefs.edit().putInt("launch_mode", next).remove("launch_mode_ok").apply()
@@ -261,6 +273,7 @@ class RuntimeController private constructor(private val app: Context) {
                 if (!wasStopping) {
                     val tail = synchronized(stderrTail) { stderrTail.toList().takeLast(6).joinToString("\n") }
                     error = if (tail.isNotBlank()) "Freehand stopped (exit $code)\n$tail" else "Freehand stopped (exit $code)"
+                    prefs.edit().putString("last_error", error).apply()
                     phase = Phase.ERROR
                     url = null
                     token = null
@@ -286,7 +299,7 @@ class RuntimeController private constructor(private val app: Context) {
             message = "Freehand is running on this phone"
             error = null
             progress = 1.0
-            prefs.edit().putInt("launch_mode_ok", currentLaunchMode).apply()
+            prefs.edit().putInt("launch_mode_ok", currentLaunchMode).remove("last_error").apply()
             RuntimeService.start(app)
             emit()
             log("ready at $url", "system")
@@ -357,6 +370,7 @@ class RuntimeController private constructor(private val app: Context) {
                 startBlocking()
             } catch (e: Exception) {
                 error = e.message ?: e.toString()
+                prefs.edit().putString("last_error", error).apply()
                 phase = Phase.ERROR
                 val next = (currentLaunchMode + 1) % 4
                 prefs.edit().putInt("launch_mode", next).remove("launch_mode_ok").apply()
@@ -367,7 +381,9 @@ class RuntimeController private constructor(private val app: Context) {
         }
     }
 
-    fun logs(): String = synchronized(logs) { logs.joinToString("\n") }
+    fun logs(): String = runCatching {
+        if (logFile.isFile) logFile.readText().takeLast(200_000) else synchronized(logs) { logs.joinToString("\n") }
+    }.getOrElse { synchronized(logs) { logs.joinToString("\n") } }
 
     fun setPhoneStorage(enabled: Boolean) {
         prefs.edit().putBoolean("phone_storage", enabled).apply()

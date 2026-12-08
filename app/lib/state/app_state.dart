@@ -126,6 +126,10 @@ class AppState extends ChangeNotifier {
           await Future<void>.delayed(const Duration(seconds: 1));
           await _startRuntime();
         }
+      } else if (runtime.error == null) {
+        error = 'The runtime did not finish installing. Tap Try again and check the engine log.';
+        runtime = runtime.copyWith(phase: 'error', error: error);
+        notifyListeners();
       }
     } on PlatformException catch (e) {
       error = e.message ?? 'Could not install the runtime';
