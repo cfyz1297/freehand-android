@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- Share a conversation as a standalone HTML file, alongside Markdown.
+
+
 ## 0.1.4
 
 - Git panel: switch and create branches, add/remove worktrees, view per-file diffs,
