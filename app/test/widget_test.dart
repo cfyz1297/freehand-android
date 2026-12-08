@@ -73,7 +73,7 @@ void main() {
       ..finishedAt = DateTime.now();
     await tester.pumpWidget(wrap(SingleChildScrollView(child: ActivityBlock(entries: [tool]))));
     expect(find.textContaining('ls -la'), findsOneWidget);
-    await tester.tap(find.textContaining('ls -la'));
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
     await tester.pumpAndSettle();
     expect(find.text('a.txt'), findsOneWidget);
   });
