@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
-import '../../data/chat_timeline.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../state/chat_controller.dart';

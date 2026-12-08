@@ -76,7 +76,7 @@ class SessionDrawer extends StatelessWidget {
               ),
             ),
             _DrawerRow(icon: Icons.search_rounded, label: 'Search', onTap: onSearch),
-            _DrawerRow(icon: Icons.pulse_rounded, label: 'Activity', onTap: onActivity, trailing: _runningCount(overview)),
+            _DrawerRow(icon: Icons.monitor_heart_outlined, label: 'Activity', onTap: onActivity, trailing: _runningCount(overview)),
             const SizedBox(height: 8),
             Divider(color: p.hairline, height: 1),
             Expanded(

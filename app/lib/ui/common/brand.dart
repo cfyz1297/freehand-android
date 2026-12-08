@@ -3,6 +3,7 @@ import 'dart:ui' show FontVariation;
 
 import 'package:flutter/material.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 
 /// The brush stroke of Freehand, drawn rather than shipped: three tapered ribbons in one gradient.

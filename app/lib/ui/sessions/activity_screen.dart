@@ -33,7 +33,7 @@ class ActivityScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 30),
               child: EmptyView(
-                icon: Icons.pulse_rounded,
+                icon: Icons.monitor_heart_outlined,
                 title: 'Nothing is running',
                 message: 'Conversations that are working show up here.',
               ),

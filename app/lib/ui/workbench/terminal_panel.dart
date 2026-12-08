@@ -66,7 +66,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
       final term = items.where((t) => t.id == id).firstOrNull;
       if (term == null) return;
       if (term.reset) {
-        _terminal.buffer.clear();
+        _terminal.write('\x1b[2J\x1b[3J\x1b[H');
         _terminal.write(term.output);
       } else if (term.output.isNotEmpty) {
         _terminal.write(term.output);

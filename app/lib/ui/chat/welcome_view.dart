@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-import '../../state/app_state.dart';
 import '../common/brand.dart';
 import '../common/pressable.dart';
 
