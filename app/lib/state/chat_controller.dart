@@ -137,7 +137,12 @@ class ChatController extends ChangeNotifier {
     timeline.suggestion = null;
     notifyListeners();
     try {
-      await api.sendMessage(id, trimmed, mode: mode, images: images);
+      if (mode == 'interrupt') {
+        await api.interrupt(id);
+        await api.sendMessage(id, trimmed, mode: 'steer', images: images);
+      } else {
+        await api.sendMessage(id, trimmed, mode: mode, images: images);
+      }
       if (busy) {
         // The server echoes the user event; nothing optimistic is needed.
       }

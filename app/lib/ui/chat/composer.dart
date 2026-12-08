@@ -82,6 +82,47 @@ class _ComposerState extends State<Composer> {
 
   bool get _canSend => widget.enabled && widget.controller.text.trim().isNotEmpty;
 
+  Future<void> _pickMode() async {
+    final p = context.colors;
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(tr(context, 'Send mode', 'Режим отправки'), style: context.text.headlineSmall)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            for (final entry in const [
+              ('steer', 'Steer the running turn', 'Направить текущий ход'),
+              ('interrupt', 'Interrupt and send', 'Прервать и отправить'),
+              ('queue', 'Queue after this turn', 'В очередь после хода'),
+            ])
+              ListTile(
+                leading: Icon(
+                  entry.$1 == 'interrupt' ? Icons.stop_circle_outlined : (entry.$1 == 'queue' ? Icons.low_priority_rounded : Icons.arrow_upward_rounded),
+                  size: 19,
+                  color: entry.$1 == _mode ? p.accent : p.muted,
+                ),
+                title: Text(tr(context, entry.$2, entry.$3), style: context.text.bodyMedium),
+                trailing: entry.$1 == _mode ? Icon(Icons.check_rounded, color: p.accent) : null,
+                onTap: () => Navigator.pop(context, entry.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && mounted) setState(() => _mode = chosen);
+  }
+
   void _send() {
     if (!_canSend) return;
     HapticFeedback.lightImpact();
@@ -201,8 +242,11 @@ class _ComposerState extends State<Composer> {
                           icon: _mode == 'queue' ? Icons.low_priority_rounded : Icons.arrow_upward_rounded,
                           tooltip: _mode == 'queue'
                               ? tr(context, 'Queue after this turn', 'В очередь после этого хода')
-                              : tr(context, 'Steer the running turn', 'Направить текущий ход'),
+                              : _mode == 'interrupt'
+                                  ? tr(context, 'Interrupt and send', 'Прервать и отправить')
+                                  : tr(context, 'Steer the running turn', 'Направить текущий ход'),
                           onTap: _send,
+                          onLongPress: _pickMode,
                           filled: false,
                         ),
                       _RoundIcon(
@@ -224,6 +268,7 @@ class _ComposerState extends State<Composer> {
                           icon: Icons.arrow_upward_rounded,
                           tooltip: tr(context, 'Send', 'Отправить'),
                           onTap: _canSend ? _send : null,
+                          onLongPress: _pickMode,
                         ),
                     ],
                   ),
@@ -239,7 +284,9 @@ class _ComposerState extends State<Composer> {
                   widget.busy
                       ? (_mode == 'queue'
                           ? tr(context, 'Enter queues after this turn', 'Enter — в очередь после хода')
-                          : tr(context, 'Enter steers the running turn', 'Enter — направить текущий ход'))
+                          : _mode == 'interrupt'
+                              ? tr(context, 'Enter interrupts and sends', 'Enter — прервать и отправить')
+                              : tr(context, 'Enter steers the running turn', 'Enter — направить текущий ход'))
                       : tr(context, 'Freehand can edit files and run commands on this phone',
                           'Freehand может менять файлы и запускать команды на телефоне'),
                   style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 10.5),
@@ -247,11 +294,15 @@ class _ComposerState extends State<Composer> {
                 const Spacer(),
                 if (widget.busy)
                   Pressable(
-                    onTap: () => setState(() => _mode = _mode == 'steer' ? 'queue' : 'steer'),
+                    onTap: _pickMode,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       child: Text(
-                        _mode == 'steer' ? tr(context, 'Steer', 'Направить') : tr(context, 'Queue', 'В очередь'),
+                        switch (_mode) {
+                          'queue' => tr(context, 'Queue', 'В очередь'),
+                          'interrupt' => tr(context, 'Interrupt', 'Прервать'),
+                          _ => tr(context, 'Steer', 'Направить'),
+                        },
                         style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -322,9 +373,10 @@ class _PanelItem {
 }
 
 class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({required this.icon, required this.onTap, this.tooltip, this.filled = false});
+  const _RoundIcon({required this.icon, required this.onTap, this.onLongPress, this.tooltip, this.filled = false});
   final IconData icon;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final String? tooltip;
   final bool filled;
 
@@ -333,6 +385,7 @@ class _RoundIcon extends StatelessWidget {
     final p = context.colors;
     final child = Pressable(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         width: 34,
         height: 34,
@@ -349,9 +402,10 @@ class _RoundIcon extends StatelessWidget {
 }
 
 class _SendButton extends StatelessWidget {
-  const _SendButton({required this.icon, required this.onTap, this.tooltip, this.danger = false});
+  const _SendButton({required this.icon, required this.onTap, this.onLongPress, this.tooltip, this.danger = false});
   final IconData icon;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final String? tooltip;
   final bool danger;
 
@@ -372,7 +426,7 @@ class _SendButton extends StatelessWidget {
     );
     return Tooltip(
       message: tooltip ?? '',
-      child: Pressable(onTap: onTap, child: child),
+      child: Pressable(onTap: onTap, onLongPress: onLongPress, child: child),
     );
   }
 }
