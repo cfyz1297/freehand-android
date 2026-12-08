@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -59,6 +60,32 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
   String _effort = '';
   bool _loading = true;
   String? _error;
+  SharedPreferences? _prefs;
+  final Map<String, List<String>> _favorites = {};
+  final Map<String, List<String>> _recent = {};
+
+  List<String> _listFor(String connection, String kind) {
+    final map = kind == 'favorites' ? _favorites : _recent;
+    return map.putIfAbsent(connection, () => _prefs?.getStringList('model_${kind}_$connection') ?? const []);
+  }
+
+  Future<void> _saveList(String connection, String kind) async {
+    await _prefs?.setStringList('model_${kind}_$connection', _listFor(connection, kind));
+  }
+
+  void _toggleFavorite(String connection, String model) {
+    final list = List<String>.from(_listFor(connection, 'favorites'));
+    if (!list.remove(model)) list.insert(0, model);
+    _favorites[connection] = list.take(50).toList();
+    _saveList(connection, 'favorites');
+    setState(() {});
+  }
+
+  void _remember(String connection, String model) {
+    final list = List<String>.from(_listFor(connection, 'recent'))..remove(model);
+    _recent[connection] = [model, ...list].take(8).toList();
+    _saveList(connection, 'recent');
+  }
 
   @override
   void initState() {
@@ -84,6 +111,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
       return;
     }
     try {
+      _prefs = await SharedPreferences.getInstance();
       final data = await api.workbenchGet('connections');
       final items = asList(data['items']).map(asMap).where((i) => strOf(i['id']) != 'current').toList();
       final active = strOf(data['active']);
@@ -129,6 +157,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
   }
 
   void _pick(ModelInfo model) {
+    _remember(_shown ?? widget.connection, model.id);
     final efforts = _effortsFor(model.id);
     var effort = _effort;
     if (efforts.isNotEmpty && !efforts.contains(effort)) {
@@ -144,6 +173,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
 
   void _pickEffort(String effort) {
     setState(() => _effort = effort);
+    if (_selected.isNotEmpty) _remember(_shown ?? widget.connection, _selected);
     final model = _channel?.reply.models.where((m) => m.id == _selected).firstOrNull;
     if (model != null) {
       Navigator.pop(context, ModelChoice(
@@ -252,7 +282,42 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
+              if (shown != null && (_listFor(shown.id, 'favorites').isNotEmpty || _listFor(shown.id, 'recent').isNotEmpty))
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      for (final id in {..._listFor(shown.id, 'favorites'), ..._listFor(shown.id, 'recent')})
+                        if (shown.reply.models.any((m) => m.id == id))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Pressable(
+                              onTap: () {
+                                final model = shown.reply.models.firstWhere((m) => m.id == id);
+                                _pick(model);
+                              },
+                              child: Container(
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(horizontal: 11),
+                                decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+                                child: Row(
+                                  children: [
+                                    if (_listFor(shown.id, 'favorites').contains(id))
+                                      Icon(Icons.star_rounded, size: 12, color: p.accent),
+                                    if (_listFor(shown.id, 'favorites').contains(id)) const SizedBox(width: 4),
+                                    Text(id, style: context.text.labelSmall?.copyWith(color: p.muted, fontSize: 9.5)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 4),
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -286,6 +351,21 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                  onPressed: () => _toggleFavorite(shown?.id ?? widget.connection, model.id),
+                                  icon: Icon(
+                                    _listFor(shown?.id ?? widget.connection, 'favorites').contains(model.id)
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    size: 15,
+                                    color: _listFor(shown?.id ?? widget.connection, 'favorites').contains(model.id)
+                                        ? p.accent
+                                        : p.faint,
                                   ),
                                 ),
                                 if (active) Icon(Icons.check_rounded, size: 16, color: p.accent),
