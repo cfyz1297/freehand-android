@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'advanced_screen.dart';
+import 'connections_screen.dart';
 import 'archived_screen.dart';
 import 'trash_screen.dart';
 import 'mcp_screen.dart';
@@ -63,6 +64,12 @@ class SettingsScreen extends StatelessWidget {
                         title: 'Models & keys',
                         subtitle: account.isEmpty ? 'Connect OpenAI, Anthropic, OpenRouter…' : '${account.length} connected',
                         onTap: () => showProviderSheet(context, app),
+                      ),
+                      SettingsRow(
+                        icon: Icons.dns_outlined,
+                        title: 'Provider connections',
+                        subtitle: 'Ollama, LM Studio, Azure, gateways…',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectionsScreen())),
                       ),
                       SettingsRow(
                         icon: Icons.tune_rounded,

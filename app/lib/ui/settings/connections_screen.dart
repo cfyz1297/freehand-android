@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../state/app_state.dart';
+import '../common/empty_view.dart';
+
+class ConnectionsScreen extends StatefulWidget {
+  const ConnectionsScreen({super.key});
+
+  @override
+  State<ConnectionsScreen> createState() => _ConnectionsScreenState();
+}
+
+class _ConnectionsScreenState extends State<ConnectionsScreen> {
+  Map<String, dynamic> _data = const {};
+  bool _loading = true;
+  String? _error;
+
+  List<Map<String, dynamic>> get _items => asList(_data['items']).map(asMap).toList();
+  List<Map<String, dynamic>> get _presets => asList(_data['presets']).map(asMap).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final api = context.read<AppState>().api;
+      if (api == null) throw StateError('Not connected');
+      final data = await api.workbenchGet('connections');
+      if (mounted) setState(() => _data = data);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _mutate(Map<String, Object?> body) async {
+    try {
+      await context.read<AppState>().api?.workbenchAction('connection', body);
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _add() async {
+    final p = context.colors;
+    final preset = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Add a connection', style: context.text.headlineSmall)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final preset in _presets)
+                    ListTile(
+                      title: Text(strOf(preset['name']), style: context.text.bodyMedium),
+                      subtitle: Text(_presetSubtitle(preset), style: context.text.labelSmall?.copyWith(color: p.muted)),
+                      onTap: () => Navigator.pop(context, preset),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (preset == null || !mounted) return;
+    await _edit(preset: preset);
+  }
+
+  String _presetSubtitle(Map<String, dynamic> preset) {
+    final config = asMap(preset['config']);
+    final base = strOf(config['api_base']);
+    return base.isNotEmpty ? base : strOf(config['provider']);
+  }
+
+  Future<void> _edit({Map<String, dynamic>? item, Map<String, dynamic>? preset}) async {
+    final p = context.colors;
+    final config = Map<String, dynamic>.from(asMap(item?['config'] ?? preset?['config']));
+    final name = TextEditingController(text: strOf(item?['name'], strOf(preset?['name'])));
+    final base = TextEditingController(text: strOf(config['api_base']));
+    final model = TextEditingController(text: strOf(config['model'], strOf(item?['default_model'])));
+    final key = TextEditingController();
+    final provider = strOf(config['provider'], 'openai-chat');
+    final auth = strOf(config['auth'], 'api_key');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(item == null ? 'New connection' : 'Edit connection', style: context.text.headlineSmall),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$provider · $auth', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10, color: p.faint)),
+                const SizedBox(height: 10),
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: base,
+                  keyboardType: TextInputType.url,
+                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://…/v1'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: model,
+                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                  decoration: const InputDecoration(labelText: 'Default model'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: key,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: auth == 'api_key' ? 'API key (optional)' : 'API key (not used for $auth)',
+                    helperText: item == null ? null : 'Leave blank to keep the current key',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Save and use'),
+          ),
+        ],
+      ),
+    );
+    final body = <String, Object?>{
+      'operation': 'save',
+      if (item != null) 'id': item['id'],
+      'name': name.text.trim(),
+      'config': {
+        ...config,
+        if (base.text.trim().isNotEmpty) 'api_base': base.text.trim() else 'api_base': null,
+        if (model.text.trim().isNotEmpty) 'model': model.text.trim(),
+      },
+      if (key.text.trim().isNotEmpty) 'key': key.text.trim(),
+      'default': true,
+    };
+    name.dispose();
+    base.dispose();
+    model.dispose();
+    key.dispose();
+    if (ok != true) return;
+    await _mutate(body);
+  }
+
+  Future<void> _delete(Map<String, dynamic> item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove connection?'),
+        content: Text('${strOf(item['name'])} is removed from Freehand. The stored key is deleted too.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (ok == true) await _mutate({'operation': 'delete', 'id': item['id'], 'confirm': true});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    final items = _items;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Connections'),
+        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
+        actions: [IconButton(onPressed: _add, icon: const Icon(Icons.add_rounded), tooltip: 'Add a connection')],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+          : _error != null
+              ? EmptyView(icon: Icons.dns_outlined, title: 'Could not load connections', message: _error)
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => Divider(color: p.hairline, height: 1),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    final config = asMap(item['config']);
+                    final active = strOf(_data['active']) == strOf(item['id']);
+                    final credential = asMap(item['credential']);
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(active ? Icons.check_circle_rounded : Icons.dns_outlined,
+                          color: active ? p.accent : p.muted, size: 20),
+                      title: Text(strOf(item['name']), style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        [
+                          strOf(config['model'], strOf(item['default_model'])),
+                          strOf(config['api_base'], strOf(config['provider'])),
+                          if (credential['ready'] != true) 'key missing',
+                        ].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint),
+                      ),
+                      onTap: () => _edit(item: item),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!active)
+                            IconButton(
+                              tooltip: 'Use for new conversations',
+                              onPressed: () => _mutate({'operation': 'activate', 'id': item['id']}),
+                              icon: const Icon(Icons.play_circle_outline_rounded, size: 19),
+                            ),
+                          IconButton(
+                            tooltip: 'Remove',
+                            onPressed: () => _delete(item),
+                            icon: Icon(Icons.delete_outline_rounded, size: 18, color: p.danger),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+    );
+  }
+}
