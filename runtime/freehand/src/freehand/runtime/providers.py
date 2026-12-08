@@ -955,8 +955,13 @@ class Chat:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        if "openrouter.ai" in (urllib.parse.urlparse(str(agent.cfg["api_base"])).hostname or "").lower():
+        parsed_base = urllib.parse.urlparse(str(agent.cfg["api_base"]))
+        if "openrouter.ai" in (parsed_base.hostname or "").lower():
             headers["x-session-id"] = str(uuid.UUID(agent.meta["session_id"]))
+        if (parsed_base.hostname or "").lower() == "opencode.ai" and "/inference/go/" in parsed_base.path:
+            # OpenCode Go routes requests and prompt caches by this stable session header.
+            stable = str(agent.meta.get("session_id") or agent.cfg.get("workdir") or "freehand")
+            headers["x-opencode-session"] = "ses_" + hashlib.sha256(stable.encode("utf-8")).hexdigest()[:32]
         url = str(agent.cfg["api_base"]).rstrip("/") + "/chat/completions"
         body = self.body(agent)
         agent.sending(body, "messages")

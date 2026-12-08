@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.6
+
+- OpenCode Go requests carry the required `x-opencode-session` header for routing and
+  prompt caching.
+- The model selector loads the correct OpenCode catalog URL for Go
+  (`/inference/go/v1/models`) and Console (`/inference/v1/models`).
+
+
 ## 0.2.5
 
 - OpenCode model picker: load the Go/Console catalog with the key and choose a model

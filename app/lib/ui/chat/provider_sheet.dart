@@ -315,7 +315,7 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
     try {
       final headers = <String, String>{'Accept': 'application/json'};
       if (_key.text.trim().isNotEmpty) headers['Authorization'] = 'Bearer ${_key.text.trim()}';
-      final response = await http.get(Uri.parse('$base/models'), headers: headers);
+      final response = await http.get(_modelsUrl(base), headers: headers);
       if (response.statusCode != 200) {
         throw StateError('HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 180).toInt())}');
       }
@@ -341,6 +341,19 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
         });
       }
     }
+  }
+
+  Uri _modelsUrl(String base) {
+    final uri = Uri.parse(base);
+    final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+    // OpenCode's chat base ends in /openai/v1, but its catalog lives one level up.
+    if (path.endsWith('/inference/go/openai/v1')) {
+      return uri.replace(path: '/inference/go/v1/models');
+    }
+    if (path.endsWith('/inference/openai/v1')) {
+      return uri.replace(path: '/inference/v1/models');
+    }
+    return Uri.parse('$base/models');
   }
 
   Future<void> _pickModel() async {
