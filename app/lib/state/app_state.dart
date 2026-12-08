@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../data/runtime.dart';
+import '../core/notifications.dart';
 import 'chat_controller.dart';
 
 class AppState extends ChangeNotifier {
@@ -27,6 +29,7 @@ class AppState extends ChangeNotifier {
   String? error;
   bool ready = false;
   bool manual = false;
+  String appVersion = '';
 
   ThemeMode themeMode = ThemeMode.system;
   String accent = 'ember';
@@ -57,6 +60,11 @@ class AppState extends ChangeNotifier {
     };
     accent = _prefs!.getString('accent') ?? 'ember';
     showThinking = _prefs!.getBool('show_thinking') ?? true;
+    try {
+      appVersion = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {
+      // Widget tests and preview builds have no platform package info.
+    }
     notifyListeners();
 
     final savedUrl = _prefs!.getString('manual_url');
@@ -97,7 +105,14 @@ class AppState extends ChangeNotifier {
       _listenRuntime();
       runtime = await _runtime.install();
       notifyListeners();
-      if (runtime.installed) await _startRuntime();
+      if (runtime.installed) {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        await _startRuntime();
+        if (!runtime.running && runtime.installed) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+          await _startRuntime();
+        }
+      }
     } on PlatformException catch (e) {
       error = e.message ?? 'Could not install the runtime';
       runtime = runtime.copyWith(phase: 'error', error: error);
@@ -124,6 +139,8 @@ class AppState extends ChangeNotifier {
     await _prefs?.setBool('phone_storage', enabled);
     notifyListeners();
   }
+
+  Future<String> engineLogs() => _runtime.logs();
 
   Future<void> restartRuntime() async {
     runtime = await _runtime.restart();
@@ -212,6 +229,7 @@ class AppState extends ChangeNotifier {
         unawaited(refresh());
       },
       onRefreshList: refresh,
+      onFinished: (title) => Notifications.turnFinished(title),
     );
     _chats[row.id] = controller;
     controller.load();

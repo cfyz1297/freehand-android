@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- Fixed the first start after unpacking: PRoot is now launched through the Android linker
+  from app storage, with a delayed retry; failures show the engine log instead of silently
+  returning to the setup screen.
+- The About screen shows the real app version, not the bundled FreeHand version.
+- Models & keys has an OpenCode Zen / custom OpenAI-compatible key flow (editable base URL
+  and model).
+- Local notifications when a turn finishes in the background.
+- Russian UI for onboarding, chat, navigation and settings (system locale).
+- Plan limits and workspace cleanup screens.
+
+
 ## 0.1.9
 
 - Provider connections: add and switch Ollama, LM Studio, Azure, Bedrock, Vertex, gateways

@@ -95,6 +95,99 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     }
   }
 
+  Future<void> _addCustom() async {
+    final p = context.colors;
+    final name = TextEditingController(text: 'OpenCode Zen');
+    final base = TextEditingController(text: 'https://opencode.ai/zen/v1');
+    final model = TextEditingController(text: 'gpt-5.1-codex');
+    final key = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: p.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('OpenCode / custom key', style: context.text.headlineSmall),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('For an OpenAI-compatible subscription or gateway. The key stays on this phone.',
+                    style: context.text.bodySmall?.copyWith(color: p.muted)),
+                const SizedBox(height: 10),
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: base,
+                  keyboardType: TextInputType.url,
+                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://opencode.ai/zen/v1'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: model,
+                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                  decoration: const InputDecoration(labelText: 'Default model', hintText: 'gpt-5.1-codex'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: key,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: const InputDecoration(labelText: 'API key', hintText: 'sk-…'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+            child: const Text('Save and use'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) {
+      name.dispose();
+      base.dispose();
+      model.dispose();
+      key.dispose();
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.state.api!.workbenchAction('connection', {
+        'operation': 'save',
+        'name': name.text.trim(),
+        'config': {
+          'provider': 'openai-chat',
+          'auth': 'api_key',
+          'api_base': base.text.trim(),
+          'model': model.text.trim(),
+        },
+        if (key.text.trim().isNotEmpty) 'key': key.text.trim(),
+        'default': true,
+      });
+      await _refresh();
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      name.dispose();
+      base.dispose();
+      model.dispose();
+      key.dispose();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _signIn(Credential credential) async {
     setState(() {
       _busy = true;
@@ -212,7 +305,35 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                 },
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Pressable(
+              onTap: _busy ? null : _addCustom,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
+                      child: Icon(Icons.add_link_rounded, size: 18, color: p.accent),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('OpenCode / custom key', style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          Text('OpenAI-compatible subscription, Ollama, gateway…', style: context.text.labelSmall?.copyWith(color: p.muted)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.add_rounded, size: 18, color: p.muted),
+                  ],
+                ),
+              ),
+            ),
             TextButton(
               onPressed: _busy ? null : _refresh,
               child: const Text('Refresh'),

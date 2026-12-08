@@ -178,7 +178,7 @@ class RuntimeInstaller(private val context: Context) {
         return Installed(rootfs, prootDir, manifest)
     }
 
-    private fun installProot() {
+    fun installProot() {
         prootDir.mkdirs()
         val assets = context.assets
         for (name in listOf("proot", "loader", "libtalloc.so.2", "libandroid-shmem.so")) {

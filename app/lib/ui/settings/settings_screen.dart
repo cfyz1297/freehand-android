@@ -4,11 +4,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'advanced_screen.dart';
 import 'connections_screen.dart';
+import 'limits_screen.dart';
 import 'archived_screen.dart';
 import 'trash_screen.dart';
+import 'workspaces_screen.dart';
 import 'mcp_screen.dart';
 import 'skills_screen.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/runtime.dart';
 import '../../state/app_state.dart';
@@ -38,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
                   const SizedBox(width: 2),
-                  Text('Settings', style: context.text.headlineMedium),
+                  Text(tr(context, 'Settings', 'Настройки'), style: context.text.headlineMedium),
                   const Spacer(),
                   const BrushMark(size: 19),
                 ],
@@ -51,40 +54,48 @@ class SettingsScreen extends StatelessWidget {
                   _OverviewCard(
                     running: runtime.running,
                     phase: runtime.phase,
-                    version: runtime.version ?? settings?.version ?? '',
+                    version: app.appVersion.isNotEmpty ? app.appVersion : (runtime.version ?? ''),
                     account: account.isEmpty ? 'No model connected' : account.map((c) => c.label).join(', '),
                     onTap: () => showProviderSheet(context, app),
                   ),
                   const SizedBox(height: 24),
                   SettingsSection(
-                    title: 'AI',
+                    title: tr(context, 'AI', 'ИИ'),
                     children: [
                       SettingsRow(
                         icon: Icons.key_rounded,
-                        title: 'Models & keys',
-                        subtitle: account.isEmpty ? 'Connect OpenAI, Anthropic, OpenRouter…' : '${account.length} connected',
+                        title: tr(context, 'Models & keys', 'Модели и ключи'),
+                        subtitle: account.isEmpty
+                            ? tr(context, 'Connect OpenAI, Anthropic, OpenRouter…', 'Подключи OpenAI, Anthropic, OpenRouter…')
+                            : tr(context, '${account.length} connected', 'Подключено: ${account.length}'),
                         onTap: () => showProviderSheet(context, app),
                       ),
                       SettingsRow(
                         icon: Icons.dns_outlined,
-                        title: 'Provider connections',
-                        subtitle: 'Ollama, LM Studio, Azure, gateways…',
+                        title: tr(context, 'Provider connections', 'Подключения провайдеров'),
+                        subtitle: tr(context, 'Ollama, LM Studio, Azure, gateways…', 'Ollama, LM Studio, Azure, шлюзы…'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectionsScreen())),
                       ),
                       SettingsRow(
+                        icon: Icons.speed_outlined,
+                        title: tr(context, 'Plan limits', 'Лимиты тарифа'),
+                        subtitle: tr(context, 'Quota reported by the provider', 'Квота от провайдера'),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LimitsScreen())),
+                      ),
+                      SettingsRow(
                         icon: Icons.tune_rounded,
-                        title: 'New conversation defaults',
-                        subtitle: 'Provider, model and reasoning effort',
+                        title: tr(context, 'New conversation defaults', 'Настройки новых разговоров'),
+                        subtitle: tr(context, 'Provider, model and reasoning effort', 'Провайдер, модель и reasoning effort'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdvancedScreen())),
                       ),
                     ],
                   ),
                   SettingsSection(
-                    title: 'Appearance',
+                    title: tr(context, 'Appearance', 'Внешний вид'),
                     children: [
                       SettingsRow(
                         icon: Icons.brightness_6_outlined,
-                        title: 'Theme',
+                        title: tr(context, 'Theme', 'Тема'),
                         value: switch (app.themeMode) {
                           ThemeMode.light => 'Light',
                           ThemeMode.dark => 'Dark',
@@ -94,14 +105,14 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       SettingsRow(
                         icon: Icons.palette_outlined,
-                        title: 'Accent',
+                        title: tr(context, 'Accent', 'Акцент'),
                         value: app.accent,
                         onTap: () => _accent(context, app),
                       ),
                       SettingsRow(
                         icon: Icons.psychology_outlined,
-                        title: 'Show reasoning',
-                        subtitle: 'Display the model\'s thinking notes',
+                        title: tr(context, 'Show reasoning', 'Показывать рассуждения'),
+                        subtitle: tr(context, 'Display the model\'s thinking notes', 'Показывать заметки размышлений модели'),
                         trailing: Switch.adaptive(
                           value: app.showThinking,
                           activeColor: p.accent,
@@ -111,12 +122,12 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                   SettingsSection(
-                    title: 'Engine',
-                    footer: 'The Linux runtime lives in this app\'s private storage. Stopping it keeps every conversation and file.',
+                    title: tr(context, 'Engine', 'Движок'),
+                    footer: tr(context, 'The Linux runtime lives in this app\'s private storage. Stopping it keeps every conversation and file.', 'Linux-среда хранится в приватной папке приложения. Остановка не удаляет разговоры и файлы.'),
                     children: [
                       SettingsRow(
                         icon: Icons.memory_rounded,
-                        title: 'Local runtime',
+                        title: tr(context, 'Local runtime', 'Локальная среда'),
                         subtitle: 'Ubuntu · Python 3.12 · PRoot',
                         trailing: StatusChip(
                           label: _phase(runtime.phase),
@@ -126,19 +137,19 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       SettingsRow(
                         icon: Icons.restart_alt_rounded,
-                        title: 'Restart engine',
-                        subtitle: 'Use after changing settings deep inside Freehand',
+                        title: tr(context, 'Restart engine', 'Перезапустить движок'),
+                        subtitle: tr(context, 'Use after changing settings deep inside Freehand', 'Если менял настройки внутри Freehand'),
                         onTap: runtime.running ? () => app.restartRuntime() : () => app.installAndStart(),
                       ),
                       SettingsRow(
                         icon: Icons.receipt_long_outlined,
-                        title: 'Engine logs',
+                        title: tr(context, 'Engine logs', 'Логи движка'),
                         onTap: () => _logs(context),
                       ),
                       SettingsRow(
                         icon: Icons.sd_card_outlined,
-                        title: 'Phone files at /sdcard',
-                        subtitle: 'Let the agent see Downloads, photos and projects',
+                        title: tr(context, 'Phone files at /sdcard', 'Файлы телефона в /sdcard'),
+                        subtitle: tr(context, 'Let the agent see Downloads, photos and projects', 'Разрешить агенту видеть загрузки, фото и проекты'),
                         trailing: Switch.adaptive(
                           value: app.phoneStorage,
                           activeColor: p.accent,
@@ -146,7 +157,7 @@ class SettingsScreen extends StatelessWidget {
                             await app.setPhoneStorage(value);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Restart the engine to apply this')),
+                                SnackBar(content: Text(tr(context, 'Restart the engine to apply this', 'Перезапусти движок, чтобы применить'))),
                               );
                             }
                           },
@@ -155,50 +166,56 @@ class SettingsScreen extends StatelessWidget {
                       if (runtime.running)
                         SettingsRow(
                           icon: Icons.stop_circle_outlined,
-                          title: 'Stop engine',
+                          title: tr(context, 'Stop engine', 'Остановить движок'),
                           danger: true,
                           onTap: () => app.stopRuntime(),
                         ),
                     ],
                   ),
                   SettingsSection(
-                    title: 'Data',
+                    title: tr(context, 'Data', 'Данные'),
                     children: [
                       SettingsRow(
                         icon: Icons.extension_outlined,
-                        title: 'Skills',
-                        subtitle: 'Reusable task instructions the model can read',
+                        title: tr(context, 'Skills', 'Skills'),
+                        subtitle: tr(context, 'Reusable task instructions the model can read', 'Многоразовые инструкции для модели'),
                         value: '${settings?.skills.length ?? 0}',
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkillsScreen())),
                       ),
                       SettingsRow(
                         icon: Icons.hub_outlined,
-                        title: 'MCP servers',
-                        subtitle: 'Extra tools over stdio or HTTP',
+                        title: tr(context, 'MCP servers', 'MCP-серверы'),
+                        subtitle: tr(context, 'Extra tools over stdio or HTTP', 'Дополнительные инструменты через stdio или HTTP'),
                         value: '${settings?.mcp.length ?? 0}',
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const McpScreen())),
                       ),
                       SettingsRow(
                         icon: Icons.archive_outlined,
-                        title: 'Archived conversations',
+                        title: tr(context, 'Archived conversations', 'Архив разговоров'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ArchivedScreen())),
                       ),
                       SettingsRow(
                         icon: Icons.delete_outline_rounded,
-                        title: 'Trash',
-                        subtitle: 'Restore or permanently remove deleted conversations',
+                        title: tr(context, 'Trash', 'Корзина'),
+                        subtitle: tr(context, 'Restore or permanently remove deleted conversations', 'Восстановить или удалить удалённые разговоры'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrashScreen())),
                       ),
                       SettingsRow(
+                        icon: Icons.workspaces_outline,
+                        title: tr(context, 'Workspaces', 'Workspaces'),
+                        subtitle: tr(context, 'Temporary worktrees and disk space', 'Временные worktree и место на диске'),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkspacesScreen())),
+                      ),
+                      SettingsRow(
                         icon: Icons.folder_outlined,
-                        title: 'Data folder',
+                        title: tr(context, 'Data folder', 'Папка данных'),
                         value: settings?.home ?? '',
-                        subtitle: 'Conversations, keys and projects live here',
+                        subtitle: tr(context, 'Conversations, keys and projects live here', 'Здесь лежат разговоры, ключи и проекты'),
                       ),
                     ],
                   ),
                   SettingsSection(
-                    title: 'Connection',
+                    title: tr(context, 'Connection', 'Подключение'),
                     footer: app.manual
                         ? 'This app talks to a Freehand server instead of the on-device engine.'
                         : 'The app is using its own on-device engine.',
@@ -212,30 +229,30 @@ class SettingsScreen extends StatelessWidget {
                       if (app.manual)
                         SettingsRow(
                           icon: Icons.link_off_rounded,
-                          title: 'Forget this server',
+                          title: tr(context, 'Forget this server', 'Забыть этот сервер'),
                           danger: true,
                           onTap: () => app.logoutManual(),
                         ),
                     ],
                   ),
                   SettingsSection(
-                    title: 'About',
+                    title: tr(context, 'About', 'О приложении'),
                     children: [
                       SettingsRow(
                         icon: Icons.info_outline_rounded,
-                        title: 'Freehand for Android',
-                        subtitle: 'The full Python agent, on your phone',
-                        value: runtime.version ?? settings?.version ?? '',
+                        title: tr(context, 'Freehand for Android', 'Freehand для Android'),
+                        subtitle: 'Python agent ${settings?.version ?? runtime.version ?? ''}',
+                        value: app.appVersion.isNotEmpty ? app.appVersion : (settings?.version ?? ''),
                         onTap: () => _about(context),
                       ),
                       SettingsRow(
                         icon: Icons.code_rounded,
-                        title: 'Freehand source',
+                        title: tr(context, 'Freehand source', 'Исходники Freehand'),
                         onTap: () => launchUrl(Uri.parse('https://github.com/microsoft/FreeHand')),
                       ),
                       SettingsRow(
                         icon: Icons.favorite_outline_rounded,
-                        title: 'This project',
+                        title: tr(context, 'This project', 'Этот проект'),
                         onTap: () => launchUrl(Uri.parse('https://github.com/cfyz1297/freehand-android')),
                       ),
                     ],
@@ -280,7 +297,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
               const SizedBox(height: 18),
-              Text('Theme', style: context.text.headlineMedium),
+              Text(tr(context, 'Theme', 'Тема'), style: context.text.headlineMedium),
               const SizedBox(height: 10),
               for (final entry in [(ThemeMode.system, 'System', Icons.brightness_auto_rounded), (ThemeMode.light, 'Light', Icons.light_mode_outlined), (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined)])
                 ListTile(
@@ -310,7 +327,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
               const SizedBox(height: 18),
-              Text('Accent', style: context.text.headlineMedium),
+              Text(tr(context, 'Accent', 'Акцент'), style: context.text.headlineMedium),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 12,
@@ -355,7 +372,7 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
               child: Row(
                 children: [
-                  Text('Engine logs', style: context.text.headlineSmall),
+                  Text(tr(context, 'Engine logs', 'Логи движка'), style: context.text.headlineSmall),
                   const Spacer(),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],

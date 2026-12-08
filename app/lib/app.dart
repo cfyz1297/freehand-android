@@ -48,7 +48,7 @@ class RootGate extends StatelessWidget {
     if (state.manual && state.client == null && state.error != null) {
       return _Disconnected(onRetry: state.refresh, onReset: state.logoutManual);
     }
-    if (state.runtime.failed || (state.runtime.phase == 'notInstalled' && state.error != null)) {
+    if (state.runtime.failed || state.runtime.error != null || (state.runtime.phase == 'notInstalled' && state.error != null)) {
       return _Disconnected(onRetry: state.installAndStart, onReset: state.logoutManual);
     }
     return const OnboardingScreen();
@@ -91,6 +91,28 @@ class _Disconnected extends StatelessWidget {
                     shape: const StadiumBorder(),
                   ),
                   child: const Text('Try again'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final log = await state.engineLogs();
+                    if (!context.mounted) return;
+                    showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Engine log'),
+                        content: SizedBox(
+                          width: 640,
+                          height: 420,
+                          child: SingleChildScrollView(
+                            child: SelectableText(log.isEmpty ? 'The engine has not written a log yet.' : log,
+                                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.4)),
+                          ),
+                        ),
+                        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+                      ),
+                    );
+                  },
+                  child: const Text('Show engine log'),
                 ),
                 TextButton(onPressed: () => onReset(), child: const Text('Connect to a server instead')),
               ],

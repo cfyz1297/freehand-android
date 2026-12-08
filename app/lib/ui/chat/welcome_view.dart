@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../common/brand.dart';
 import '../common/pressable.dart';
@@ -22,12 +23,16 @@ class WelcomeView extends StatelessWidget {
   final bool signedIn;
   final bool ready;
 
-  static const suggestions = <(IconData, String, String)>[
-    (Icons.explore_outlined, 'Explain this project', 'What is this codebase, and where do I start?'),
-    (Icons.bug_report_outlined, 'Fix a failing test', 'Find the failing test, fix it and run the suite.'),
-    (Icons.auto_awesome_outlined, 'Build a feature', 'Add a small feature with tests.'),
-    (Icons.difference_outlined, 'Review my changes', 'Review the uncommitted changes and point out risks.'),
-  ];
+  static List<(IconData, String, String)> suggestionsFor(BuildContext context) => [
+        (Icons.explore_outlined, tr(context, 'Explain this project', 'Объясни проект'),
+            tr(context, 'What is this codebase, and where do I start?', 'Что это за проект и с чего начать?')),
+        (Icons.bug_report_outlined, tr(context, 'Fix a failing test', 'Почини падающий тест'),
+            tr(context, 'Find the failing test, fix it and run the suite.', 'Найди падающий тест, почини и запусти все тесты.')),
+        (Icons.auto_awesome_outlined, tr(context, 'Build a feature', 'Сделай функцию'),
+            tr(context, 'Add a small feature with tests.', 'Добавь небольшую функцию с тестами.')),
+        (Icons.difference_outlined, tr(context, 'Review my changes', 'Проверь изменения'),
+            tr(context, 'Review the uncommitted changes and point out risks.', 'Проверь незакоммиченные изменения и укажи риски.')),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +93,7 @@ class WelcomeView extends StatelessWidget {
                     children: [
                       Icon(Icons.folder_outlined, size: 13, color: p.muted),
                       const SizedBox(width: 6),
-                      Text('Work in ', style: context.text.labelMedium?.copyWith(color: p.muted, fontSize: 12)),
+                      Text(tr(context, 'Work in ', 'Проект: '), style: context.text.labelMedium?.copyWith(color: p.muted, fontSize: 12)),
                       Flexible(
                         child: Text(
                           projectName,
@@ -105,12 +110,19 @@ class WelcomeView extends StatelessWidget {
               ),
               const SizedBox(height: 30),
               if (!signedIn)
-                _SignInCard(onTap: onSignIn)
+                _SignInCard(
+                  onTap: onSignIn,
+                  title: tr(context, 'Add a model to begin', 'Добавь модель'),
+                  message: tr(context,
+                      'Use OpenAI, Anthropic, OpenRouter or another OpenAI-compatible service. Keys stay on this phone.',
+                      'OpenAI, Anthropic, OpenRouter или другой OpenAI-совместимый сервис. Ключи остаются на телефоне.'),
+                )
               else if (!ready)
                 _SignInCard(
                   onTap: onSignIn,
-                  title: 'Finish signing in',
-                  message: 'Freehand needs a model credential before the first turn.',
+                  title: tr(context, 'Finish signing in', 'Заверши вход'),
+                  message: tr(context, 'Freehand needs a model credential before the first turn.',
+                      'Для первого запроса нужен ключ модели.'),
                 ),
               if (!signedIn || !ready) const SizedBox(height: 16),
               GridView.count(
@@ -120,7 +132,7 @@ class WelcomeView extends StatelessWidget {
                 mainAxisSpacing: 9,
                 crossAxisSpacing: 9,
                 childAspectRatio: wide ? 2.85 : 2.15,
-                children: suggestions.map((item) {
+                children: suggestionsFor(context).map((item) {
                   return Pressable(
                     onTap: () => onSuggestion(item.$3),
                     child: Container(
@@ -145,7 +157,9 @@ class WelcomeView extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                'Freehand runs in a private Ubuntu environment on this phone.\nIt can read and change files in the project above.',
+                tr(context,
+                  'Freehand runs in a private Ubuntu environment on this phone.\nIt can read and change files in the project above.',
+                  'Freehand работает в приватном Ubuntu на этом телефоне.\nОн может читать и менять файлы проекта выше.'),
                 textAlign: TextAlign.center,
                 style: context.text.labelSmall?.copyWith(color: p.faint, height: 1.6, fontSize: 10.5),
               ),

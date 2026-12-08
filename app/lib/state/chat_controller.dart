@@ -13,12 +13,14 @@ class ChatController extends ChangeNotifier {
     this.cwd,
     this.onTitle,
     this.onRefreshList,
+    this.onFinished,
   });
 
   final FreehandClient api;
   final String? cwd;
   final void Function(String title)? onTitle;
   final Future<void> Function()? onRefreshList;
+  final void Function(String title)? onFinished;
 
   SessionRow session;
   SessionState? state;
@@ -84,6 +86,9 @@ class ChatController extends ChangeNotifier {
         }
         if (event.type == 'turn_end' || event.type == 'idle') {
           unawaited(onRefreshList?.call() ?? Future.value());
+        }
+        if (event.type == 'turn_end') {
+          onFinished?.call(timeline.title);
         }
         if (wasBusy != busy || event.type == 'hello') notifyListeners();
         notifyListeners();

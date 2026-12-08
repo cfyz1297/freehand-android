@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
@@ -69,7 +70,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               children: [
                                 Icon(Icons.smartphone_rounded, size: 13, color: p.muted),
                                 const SizedBox(width: 6),
-                                Text('on-device', style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 0.2)),
+                                Text(tr(context, 'on-device', 'на телефоне'), style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 0.2)),
                               ],
                             ),
                           ),
@@ -82,7 +83,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                             const AnimatedBrushMark(size: 80),
                             const SizedBox(height: 22),
                             Text(
-                              'Give the model\na freehand.',
+                              tr(context, 'Give the model\na freehand.', 'Дай модели\nсвободу.'),
                               textAlign: TextAlign.center,
                               style: context.text.displayLarge?.copyWith(fontSize: wide ? 60 : 41, height: 0.98, letterSpacing: -1.2),
                             ),
@@ -91,7 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               shaderCallback: (bounds) => p.brush.createShader(bounds),
                               blendMode: BlendMode.srcIn,
                               child: Text(
-                                'A coding agent that runs on your phone.',
+                                tr(context, 'A coding agent that runs on your phone.', 'Кодовый агент прямо на телефоне.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Fraunces',
@@ -108,8 +109,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 460),
                               child: Text(
-                                'The real Freehand, with Ubuntu, Python, bash and git in a private Linux environment. '
-                                'No PC, no root, no Termux. Your conversations and keys stay on this phone.',
+                                tr(context,
+                                  'The real Freehand, with Ubuntu, Python, bash and git in a private Linux environment. '
+                                  'No PC, no root, no Termux. Your conversations and keys stay on this phone.',
+                                  'Настоящий Freehand: Ubuntu, Python, bash и git в приватной Linux-среде. '
+                                  'Без ПК, root и Termux. Разговоры и ключи остаются на телефоне.'),
                                 textAlign: TextAlign.center,
                                 style: context.text.bodyMedium?.copyWith(color: p.muted, height: 1.6),
                               ),
@@ -119,10 +123,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               alignment: WrapAlignment.center,
                               spacing: 8,
                               runSpacing: 8,
-                              children: const [
-                                _Pill(icon: Icons.terminal_rounded, label: 'bash + git'),
+                              children: [
+                                _Pill(icon: Icons.terminal_rounded, label: tr(context, 'bash + git', 'bash + git')),
                                 _Pill(icon: Icons.memory_rounded, label: 'Python 3.12'),
-                                _Pill(icon: Icons.lock_outline_rounded, label: 'private on-device'),
+                                _Pill(icon: Icons.lock_outline_rounded, label: tr(context, 'private on-device', 'приватно на телефоне')),
                               ],
                             ),
                           ],
@@ -140,7 +144,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                     ? _InstallCard(
                                         key: const ValueKey('progress'),
                                         progress: progress,
-                                        message: state.runtime.message.isEmpty ? 'Preparing the environment' : state.runtime.message,
+                                        message: state.runtime.message.isEmpty ? tr(context, 'Preparing the environment', 'Готовлю окружение') : state.runtime.message,
                                       )
                                     : FilledButton(
                                         key: const ValueKey('button'),
@@ -154,7 +158,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                         child: Row(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
-                                            Text('Set up Freehand', style: context.text.titleMedium?.copyWith(color: p.bg, fontWeight: FontWeight.w700)),
+                                            Text(tr(context, 'Set up Freehand', 'Настроить Freehand'), style: context.text.titleMedium?.copyWith(color: p.bg, fontWeight: FontWeight.w700)),
                                             const SizedBox(width: 10),
                                             Icon(Icons.arrow_forward_rounded, size: 19, color: p.bg),
                                           ],
@@ -164,8 +168,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               const SizedBox(height: 12),
                               Text(
                                 installing
-                                    ? 'First launch unpacks about 1 GB once. Keep the app open.'
-                                    : 'One-time setup. Everything then works offline until the model is called.',
+                                    ? tr(context, 'First launch unpacks about 1 GB once. Keep the app open.',
+                                        'Первый запуск распаковывает около 1 ГБ. Не закрывай приложение.')
+                                    : tr(context, 'One-time setup. Everything then works offline until the model is called.',
+                                        'Однократная настройка. Дальше всё работает офлайн, пока не вызывается модель.'),
                                 textAlign: TextAlign.center,
                                 style: context.text.bodySmall?.copyWith(color: p.faint, height: 1.5),
                               ),
@@ -173,7 +179,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               TextButton(
                                 onPressed: () => showConnectServerSheet(context),
                                 style: TextButton.styleFrom(foregroundColor: p.muted),
-                                child: const Text('Use a Freehand server instead'),
+                                child: Text(tr(context, 'Use a Freehand server instead', 'Подключиться к серверу Freehand')),
                               ),
                             ],
                           ),

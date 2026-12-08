@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -330,7 +331,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               style: context.text.labelSmall?.copyWith(color: context.colors.muted),
                             ),
                           ),
-                          Text('Cancel', style: context.text.labelSmall?.copyWith(color: context.colors.accent, fontWeight: FontWeight.w700)),
+                          Text(tr(context, 'Cancel', 'Отмена'), style: context.text.labelSmall?.copyWith(color: context.colors.accent, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ),
@@ -377,7 +378,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   files: widget.files,
                   onQueryFiles: widget.onQueryFiles,
                   enabled: !_sendingDraft && signedIn,
-                  hint: signedIn ? 'Ask anything, or describe a task' : 'Add a model key to start',
+                  hint: signedIn
+                      ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
+                      : tr(context, 'Add a model key to start', 'Добавь ключ модели'),
                 ),
               ],
             );
@@ -408,7 +411,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   entry: block.answer!,
                   onCopy: () {
                     Clipboard.setData(ClipboardData(text: block.answer!.text));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
                 );
               } else {
@@ -502,7 +505,7 @@ class _TopBar extends StatelessWidget {
             IconButton(
               onPressed: onMenu,
               icon: const Icon(Icons.segment_rounded, size: 21),
-              tooltip: 'Conversations',
+              tooltip: tr(context, 'Conversations', 'Разговоры'),
             ),
             Expanded(
               child: Column(
@@ -532,19 +535,19 @@ class _TopBar extends StatelessWidget {
             ),
             IconButton(
               onPressed: onWorkbench,
-              tooltip: 'Workbench',
+              tooltip: tr(context, 'Workbench', 'Workbench'),
               icon: const Icon(Icons.view_sidebar_outlined, size: 20),
             ),
             if (showMore)
               IconButton(
                 onPressed: onMore,
-                tooltip: 'Conversation',
+                tooltip: tr(context, 'Conversation', 'Разговор'),
                 icon: const Icon(Icons.more_horiz_rounded, size: 21),
               )
             else
               IconButton(
                 onPressed: onSettings,
-                tooltip: 'Settings',
+                tooltip: tr(context, 'Settings', 'Настройки'),
                 icon: const Icon(Icons.settings_outlined, size: 20),
               ),
             const SizedBox(width: 2),
@@ -634,7 +637,7 @@ class _ErrorBar extends StatelessWidget {
           Icon(Icons.error_outline_rounded, size: 14, color: p.danger),
           const SizedBox(width: 7),
           Expanded(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.labelSmall?.copyWith(color: p.danger))),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          TextButton(onPressed: onRetry, child: Text(tr(context, 'Retry', 'Повторить'))),
         ],
       ),
     );

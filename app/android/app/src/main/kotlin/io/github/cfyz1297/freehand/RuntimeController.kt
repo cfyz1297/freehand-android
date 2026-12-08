@@ -170,16 +170,28 @@ class RuntimeController private constructor(private val app: Context) {
             File(home, ".freehand").mkdirs()
             installer.writeResolvConf(dnsServers())
 
-            // Native libraries live in nativeLibraryDir, which stays executable on every Android
-            // release; the assets copy is a fallback for debug builds without a runtime artifact.
+            // Prefer the app-data copy: targetSdk 28 still allows executing it, and the loader that
+            // PRoot spawns can live beside it. Native libraries stay as a fallback for updated builds.
+            installer.installProot()
             val native = File(app.applicationInfo.nativeLibraryDir)
+            val appProot = File(prootDir, "proot").takeIf { it.isFile }
+            val appLoader = File(prootDir, "loader").takeIf { it.isFile }
             val nativeProot = File(native, "libproot.so").takeIf { it.isFile }
             val nativeLoader = File(native, "libproot-loader.so").takeIf { it.isFile }
-            val proot = nativeProot ?: File(prootDir, "proot")
-            val loader = nativeLoader ?: File(prootDir, "loader")
-            val libDir = if (nativeProot != null) native else prootDir
-            val command = mutableListOf(
-                proot.absolutePath,
+            val proot = appProot ?: nativeProot ?: File(prootDir, "proot")
+            val loader = appLoader ?: nativeLoader ?: File(prootDir, "loader")
+            val libDir = if (appProot != null) prootDir else native
+            // Executing the Android linker explicitly works even when the data directory is mounted
+            // without an execute bit; dsh-go uses the same fallback for its Node runtime.
+            val linker = File("/system/bin/linker64").takeIf { it.isFile }
+            val command = mutableListOf<String>()
+            if (linker != null) {
+                command.add(linker.absolutePath)
+                command.add(proot.absolutePath)
+            } else {
+                command.add(proot.absolutePath)
+            }
+            command.addAll(listOf(
                 "--link2symlink",
                 "-0",
                 "--kill-on-exit",
@@ -204,7 +216,7 @@ class RuntimeController private constructor(private val app: Context) {
                 "/opt/python/bin/python3", "-c",
                 "from freehand.cli import main; raise SystemExit(main())",
                 "web", "--json", "--no-open", "--port", "0",
-            )
+            ))
             if (prefs.getBoolean("phone_storage", false) && File("/storage/emulated/0").isDirectory) {
                 val at = command.indexOf("-w").takeIf { it > 0 } ?: command.size
                 command.addAll(at, listOf("-b", "/storage/emulated/0:/sdcard"))

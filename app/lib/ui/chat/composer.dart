@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/motion.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../common/pressable.dart';
@@ -167,7 +168,7 @@ class _ComposerState extends State<Composer> {
                     children: [
                       _RoundIcon(
                         icon: Icons.add_rounded,
-                        tooltip: 'Attach an image',
+                        tooltip: tr(context, 'Attach an image', 'Прикрепить изображение'),
                         onTap: widget.onAttach,
                       ),
                       const SizedBox(width: 2),
@@ -198,13 +199,15 @@ class _ComposerState extends State<Composer> {
                       if (_canSend && widget.busy)
                         _RoundIcon(
                           icon: _mode == 'queue' ? Icons.low_priority_rounded : Icons.arrow_upward_rounded,
-                          tooltip: _mode == 'queue' ? 'Queue after this turn' : 'Steer the running turn',
+                          tooltip: _mode == 'queue'
+                              ? tr(context, 'Queue after this turn', 'В очередь после этого хода')
+                              : tr(context, 'Steer the running turn', 'Направить текущий ход'),
                           onTap: _send,
                           filled: false,
                         ),
                       _RoundIcon(
                         icon: Icons.auto_awesome_rounded,
-                        tooltip: 'Model and reasoning',
+                        tooltip: tr(context, 'Model and reasoning', 'Модель и рассуждения'),
                         onTap: widget.onModelTap,
                         filled: false,
                       ),
@@ -212,14 +215,14 @@ class _ComposerState extends State<Composer> {
                       if (widget.busy)
                         _SendButton(
                           icon: Icons.stop_rounded,
-                          tooltip: 'Stop',
+                          tooltip: tr(context, 'Stop', 'Остановить'),
                           onTap: widget.onStop,
                           danger: true,
                         )
                       else
                         _SendButton(
                           icon: Icons.arrow_upward_rounded,
-                          tooltip: 'Send',
+                          tooltip: tr(context, 'Send', 'Отправить'),
                           onTap: _canSend ? _send : null,
                         ),
                     ],
@@ -234,8 +237,11 @@ class _ComposerState extends State<Composer> {
               children: [
                 Text(
                   widget.busy
-                      ? (_mode == 'queue' ? 'Enter queues after this turn' : 'Enter steers the running turn')
-                      : 'Freehand can edit files and run commands on this phone',
+                      ? (_mode == 'queue'
+                          ? tr(context, 'Enter queues after this turn', 'Enter — в очередь после хода')
+                          : tr(context, 'Enter steers the running turn', 'Enter — направить текущий ход'))
+                      : tr(context, 'Freehand can edit files and run commands on this phone',
+                          'Freehand может менять файлы и запускать команды на телефоне'),
                   style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 10.5),
                 ),
                 const Spacer(),
@@ -245,7 +251,7 @@ class _ComposerState extends State<Composer> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       child: Text(
-                        _mode == 'steer' ? 'Steer' : 'Queue',
+                        _mode == 'steer' ? tr(context, 'Steer', 'Направить') : tr(context, 'Queue', 'В очередь'),
                         style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w700),
                       ),
                     ),

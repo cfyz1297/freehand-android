@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -54,7 +55,7 @@ class SessionDrawer extends StatelessWidget {
                   const Spacer(),
                   IconButton(
                     onPressed: onSettings,
-                    tooltip: 'Settings',
+                    tooltip: tr(context, 'Settings', 'Настройки'),
                     icon: const Icon(Icons.settings_outlined, size: 20),
                   ),
                 ],
@@ -71,15 +72,15 @@ class SessionDrawer extends StatelessWidget {
                     children: [
                       Icon(Icons.add_rounded, size: 18, color: p.bg),
                       const SizedBox(width: 9),
-                      Text('New conversation', style: context.text.bodyMedium?.copyWith(color: p.bg, fontWeight: FontWeight.w700)),
+                      Text(tr(context, 'New conversation', 'Новый разговор'), style: context.text.bodyMedium?.copyWith(color: p.bg, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
               ),
             ),
-            _DrawerRow(icon: Icons.search_rounded, label: 'Search', onTap: onSearch),
-            _DrawerRow(icon: Icons.monitor_heart_outlined, label: 'Activity', onTap: onActivity, trailing: _runningCount(overview)),
-            _DrawerRow(icon: Icons.insights_outlined, label: 'Usage', onTap: onUsage),
+            _DrawerRow(icon: Icons.search_rounded, label: tr(context, 'Search', 'Поиск'), onTap: onSearch),
+            _DrawerRow(icon: Icons.monitor_heart_outlined, label: tr(context, 'Activity', 'Активность'), onTap: onActivity, trailing: _runningCount(overview)),
+            _DrawerRow(icon: Icons.insights_outlined, label: tr(context, 'Usage', 'Расход'), onTap: onUsage),
             const SizedBox(height: 8),
             Divider(color: p.hairline, height: 1),
             Expanded(
@@ -89,12 +90,12 @@ class SessionDrawer extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
                       children: [
                         if (overview.pinned.isNotEmpty) ...[
-                          _SectionLabel(label: 'Pinned'),
+                          _SectionLabel(label: tr(context, 'Pinned', 'Закреплённые')),
                           ...overview.pinned.map((s) => _SessionTile(session: s, active: s.id == activeId, onTap: () => onOpen(s))),
                           const SizedBox(height: 14),
                         ],
                         if (overview.noProject.sessions.isNotEmpty) ...[
-                          _SectionLabel(label: 'Conversations'),
+                          _SectionLabel(label: tr(context, 'Conversations', 'Разговоры')),
                           ...overview.noProject.sessions.map((s) => _SessionTile(session: s, active: s.id == activeId, onTap: () => onOpen(s))),
                           const SizedBox(height: 14),
                         ],
@@ -104,7 +105,7 @@ class SessionDrawer extends StatelessWidget {
                         if (overview.projects.every((p) => p.sessions.isEmpty) && overview.noProject.sessions.isEmpty && overview.pinned.isEmpty)
                           _EmptyDrawer(onNew: () => onNew()),
                         const SizedBox(height: 8),
-                        _DrawerFooter(onEngine: onEngine, onSettings: onSettings, engineRunning: state.runtime.running, version: state.runtime.version ?? overview.version),
+                        _DrawerFooter(onEngine: onEngine, onSettings: onSettings, engineRunning: state.runtime.running, version: state.appVersion.isNotEmpty ? state.appVersion : (state.runtime.version ?? overview.version)),
                       ],
                     ),
             ),
@@ -211,7 +212,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
                   if (project.path != null)
                     IconButton(
                       onPressed: () => widget.onNewIn(project.path!),
-                      tooltip: 'New conversation here',
+                      tooltip: tr(context, 'New conversation here', 'Новый разговор здесь'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 16,
                       color: p.faint,
@@ -302,9 +303,9 @@ class _EmptyDrawer extends StatelessWidget {
         children: [
           Icon(Icons.chat_bubble_outline_rounded, size: 22, color: p.faint),
           const SizedBox(height: 10),
-          Text('No conversations yet', style: context.text.bodySmall?.copyWith(color: p.muted)),
+          Text(tr(context, 'No conversations yet', 'Разговоров пока нет'), style: context.text.bodySmall?.copyWith(color: p.muted)),
           const SizedBox(height: 4),
-          TextButton(onPressed: onNew, child: const Text('Start one')),
+          TextButton(onPressed: onNew, child: Text(tr(context, 'Start one', 'Начать'))),
         ],
       ),
     );
@@ -339,7 +340,7 @@ class _DrawerFooter extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    engineRunning ? 'Freehand · running on this phone' : 'Freehand · stopped',
+                    engineRunning ? tr(context, 'Freehand · running on this phone', 'Freehand · работает на телефоне') : tr(context, 'Freehand · stopped', 'Freehand · остановлен'),
                     style: context.text.labelSmall?.copyWith(color: p.muted, fontSize: 10.5),
                   ),
                 ),
@@ -354,7 +355,7 @@ class _DrawerFooter extends StatelessWidget {
             TextButton.icon(
               onPressed: onSettings,
               icon: const Icon(Icons.settings_outlined, size: 15),
-              label: const Text('Settings'),
+              label: Text(tr(context, 'Settings', 'Настройки')),
               style: TextButton.styleFrom(foregroundColor: p.muted),
             ),
             const Spacer(),
