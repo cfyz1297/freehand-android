@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.4
+
+- Git panel: switch and create branches, add/remove worktrees, view per-file diffs,
+  stage/unstage, commit, fetch/pull/push and stash. Staged files are now detected from
+  `git status --porcelain` instead of always showing as unstaged.
+- Usage screen in the drawer: spend, input/output tokens and the model for every session.
+- Trash screen: deleted conversations are recoverable, or can be purged for good.
+- MCP servers list their tools on tap.
+- File previews can share the file through Android; HTML files open in the browser; PDFs
+  can be shared even without an inline viewer.
+- Terminal menu runs the project's saved FreeHand scripts.
+
+
 ## 0.1.3
 
 - MCP servers are read from the list the Freehand API actually returns, so configured
