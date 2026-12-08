@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+
+- PRoot now runs from `nativeLibraryDir` with patched `libtalloc`, so execution does not
+  depend on app-data exec permissions. The APK is noticeably more reliable on Android 10+.
+- The APK contains `libproot.so`, `libproot-loader.so`, `libtalloc.so` and
+  `libandroid-shmem.so`, and CI verifies all of them.
+- Tighter first-run layout; real-font CI screenshots.
+
+
 ## 0.1.0
 
 - First release: the real Python Freehand 0.1.3 inside Ubuntu 24.04 + PRoot, running fully
