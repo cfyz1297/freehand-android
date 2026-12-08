@@ -177,6 +177,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               ),
                               const SizedBox(height: 16),
                               TextButton(
+                                onPressed: () async {
+                                  final log = await state.engineLogs();
+                                  if (!context.mounted) return;
+                                  showDialog<void>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: Text(tr(context, 'Engine log', 'Лог движка')),
+                                      content: SizedBox(
+                                        width: 640,
+                                        height: 420,
+                                        child: SingleChildScrollView(
+                                          child: SelectableText(log.isEmpty ? 'The engine has not written a log yet.' : log,
+                                              style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.4)),
+                                        ),
+                                      ),
+                                      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close', 'Закрыть')))],
+                                    ),
+                                  );
+                                },
+                                style: TextButton.styleFrom(foregroundColor: p.muted),
+                                child: Text(tr(context, 'Show engine log', 'Показать лог движка')),
+                              ),
+                              TextButton(
                                 onPressed: () => showConnectServerSheet(context),
                                 style: TextButton.styleFrom(foregroundColor: p.muted),
                                 child: Text(tr(context, 'Use a Freehand server instead', 'Подключиться к серверу Freehand')),

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9
+
+- The engine log is reachable from the first screen, not only after an error, and is
+  read from disk so it survives an app restart.
+
+
 ## 0.2.8
 
 - Saved connections now appear under Models & keys, can be activated with one tap and
