@@ -75,16 +75,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                           ),
                         ],
                       ),
-                      SizedBox(height: wide ? 100 : constraints.maxHeight * 0.13),
+                      SizedBox(height: wide ? 90 : constraints.maxHeight * 0.07),
                       Center(
                         child: Column(
                           children: [
-                            const AnimatedBrushMark(size: 92),
-                            const SizedBox(height: 30),
+                            const AnimatedBrushMark(size: 80),
+                            const SizedBox(height: 22),
                             Text(
                               'Give the model\na freehand.',
                               textAlign: TextAlign.center,
-                              style: context.text.displayLarge?.copyWith(fontSize: wide ? 62 : 44, height: 0.98, letterSpacing: -1.4),
+                              style: context.text.displayLarge?.copyWith(fontSize: wide ? 60 : 41, height: 0.98, letterSpacing: -1.2),
                             ),
                             const SizedBox(height: 18),
                             ShaderMask(
@@ -96,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                 style: TextStyle(
                                   fontFamily: 'Fraunces',
                                   fontStyle: FontStyle.italic,
-                                  fontSize: wide ? 25 : 20,
+                                  fontSize: wide ? 23 : 18.5,
                                   height: 1.2,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.white,
@@ -104,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 16),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 460),
                               child: Text(
@@ -114,7 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                 style: context.text.bodyMedium?.copyWith(color: p.muted, height: 1.6),
                               ),
                             ),
-                            const SizedBox(height: 34),
+                            const SizedBox(height: 24),
                             Wrap(
                               alignment: WrapAlignment.center,
                               spacing: 8,
@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                           ],
                         ),
                       ),
-                      const SizedBox(height: 44),
+                      const SizedBox(height: 26),
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 440),

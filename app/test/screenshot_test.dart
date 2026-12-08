@@ -30,7 +30,8 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Fraunces.ttf'))
       ..addFont(rootBundle.load('assets/fonts/Fraunces-Italic.ttf'));
     final mono = FontLoader('JetBrainsMono')..addFont(rootBundle.load('assets/fonts/JetBrainsMono.ttf'));
-    await Future.wait([manrope.load(), fraunces.load(), mono.load()]);
+    final material = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await Future.wait([manrope.load(), fraunces.load(), mono.load(), material.load()]);
   });
   final dir = Directory('build/screenshots')..createSync(recursive: true);
 
@@ -48,7 +49,7 @@ void main() {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: ThemeMode.light,
-          home: Material(color: Colors.transparent, child: child),
+          home: Scaffold(backgroundColor: AppPalette.light.bg, body: child),
         ),
       ),
     );
