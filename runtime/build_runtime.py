@@ -115,7 +115,7 @@ def safe_extract_members(tar: tarfile.TarFile, dest: Path) -> None:
             continue
         member.mode &= 0o7777
         members.append(member)
-    tar.extractall(dest, members=members, numeric_owner=True)
+    tar.extractall(dest, members=members, numeric_owner=True, filter="fully_trusted")
 
 
 def extract_tar(path: Path, dest: Path, strip: int = 0) -> None:
@@ -136,7 +136,7 @@ def safe_extract_members_single(tar: tarfile.TarFile, member: tarfile.TarInfo, d
     if member.name.startswith("/") or ".." in Path(member.name).parts or member.isdev():
         return
     member.mode &= 0o7777
-    tar.extract(member, dest, numeric_owner=True)
+    tar.extract(member, dest, numeric_owner=True, filter="fully_trusted")
 
 
 def extract_deb(deb: Path, dest: Path) -> None:
@@ -207,13 +207,17 @@ def write(path: Path, text: str, mode: int = 0o644) -> None:
 def make_tar_xz(source: Path, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if shutil.which("tar") and shutil.which("xz"):
-        tmp = dest.with_suffix(".tar")
+        tmp = dest.with_name(dest.name.removesuffix(".xz"))
+        if tmp.exists():
+            tmp.unlink()
         subprocess.run([
             "tar", "-C", str(source), "--numeric-owner", "--owner=0", "--group=0",
             "--sort=name", f"--mtime=@{SOURCE_DATE_EPOCH}", "-cf", str(tmp), ".",
         ], check=True)
         subprocess.run(["xz", "-3", "-T", "2", "-f", str(tmp)], check=True)
-        tmp.with_suffix(".tar.xz").replace(dest)
+        xz = tmp.with_name(tmp.name + ".xz")
+        if xz != dest:
+            xz.replace(dest)
         return
     # Portable fallback (used on this phone): deterministic Python tar + lzma.
     entries: list[Path] = []
