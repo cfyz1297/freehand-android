@@ -127,6 +127,9 @@ class ChatTimeline {
           entries.add(AssistantEntry(_id(), text: delta));
         }
         break;
+      case 'thought':
+        entries.add(ThoughtEntry(_id(), text: event.text)..streaming = false);
+        break;
       case 'reasoning':
         final open = _openThought();
         if (open != null) {
@@ -151,17 +154,18 @@ class ChatTimeline {
         break;
       case 'tool_end':
         _closeStreams();
+        final output = strOf(data['output']);
         final tool = _lastTool(running: true, name: event.name);
         if (tool != null) {
           tool
-            ..output = event.text.isNotEmpty ? event.text : tool.output
+            ..output = output.isNotEmpty ? output : tool.output
             ..ok = event.ok
             ..status = event.status
             ..running = false
             ..finishedAt = DateTime.now();
         } else {
           entries.add(ToolEntry(_id(),
-              name: event.name, output: event.text, ok: event.ok, status: event.status, running: false));
+              name: event.name, output: output, ok: event.ok, status: event.status, running: false));
         }
         break;
       case 'finish':

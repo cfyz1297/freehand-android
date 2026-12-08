@@ -66,6 +66,9 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
   final AppPalette palette;
 
   @override
+  bool isBlockElement() => true;
+
+  @override
   Widget? visitElementAfterWithContext(
     BuildContext context,
     md.Element element,
