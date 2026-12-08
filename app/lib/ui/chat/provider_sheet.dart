@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -96,94 +100,21 @@ class _ProviderSheetState extends State<_ProviderSheet> {
   }
 
   Future<void> _addCustom() async {
-    final p = context.colors;
-    final name = TextEditingController(text: 'OpenCode Go');
-    final base = TextEditingController(text: 'https://opencode.ai/inference/go/openai/v1');
-    final model = TextEditingController(text: 'kimi-k3');
-    final key = TextEditingController();
-    final ok = await showDialog<bool>(
+    final result = await showDialog<Map<String, Object?>>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: p.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('OpenCode / custom key', style: context.text.headlineSmall),
-        content: SingleChildScrollView(
-          child: SizedBox(
-            width: 520,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('For OpenCode Go or Console and any OpenAI-compatible gateway. Go uses /inference/go/openai/v1, Console uses /inference/openai/v1. The key stays on this phone.',
-                    style: context.text.bodySmall?.copyWith(color: p.muted)),
-                const SizedBox(height: 10),
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: base,
-                  keyboardType: TextInputType.url,
-                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://opencode.ai/inference/openai/v1'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: model,
-                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'Default model', hintText: 'kimi-k3'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: key,
-                  obscureText: true,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'API key', hintText: 'sk-…'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Save and use'),
-          ),
-        ],
-      ),
+      builder: (context) => const _CustomConnectionDialog(),
     );
-    if (ok != true) {
-      name.dispose();
-      base.dispose();
-      model.dispose();
-      key.dispose();
-      return;
-    }
+    if (result == null || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await widget.state.api!.workbenchAction('connection', {
-        'operation': 'save',
-        'name': name.text.trim(),
-        'config': {
-          'provider': 'openai-chat',
-          'auth': 'api_key',
-          'api_base': base.text.trim(),
-          'model': model.text.trim(),
-        },
-        if (key.text.trim().isNotEmpty) 'key': key.text.trim(),
-        'default': true,
-      });
+      await widget.state.api!.workbenchAction('connection', result);
       await _refresh();
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
-      name.dispose();
-      base.dispose();
-      model.dispose();
-      key.dispose();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -340,6 +271,277 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _CustomConnectionDialog extends StatefulWidget {
+  const _CustomConnectionDialog();
+
+  @override
+  State<_CustomConnectionDialog> createState() => _CustomConnectionDialogState();
+}
+
+class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
+  final _name = TextEditingController(text: 'OpenCode Go');
+  final _base = TextEditingController(text: 'https://opencode.ai/inference/go/openai/v1');
+  final _key = TextEditingController();
+  final _model = TextEditingController(text: 'kimi-k3');
+  List<Map<String, dynamic>> _models = const [];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _base.dispose();
+    _key.dispose();
+    _model.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadModels() async {
+    final base = _base.text.trim().replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty) {
+      setState(() => _error = tr(context, 'Enter the API base URL first.', 'Сначала укажи API base URL.'));
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final headers = <String, String>{'Accept': 'application/json'};
+      if (_key.text.trim().isNotEmpty) headers['Authorization'] = 'Bearer ${_key.text.trim()}';
+      final response = await http.get(Uri.parse('$base/models'), headers: headers);
+      if (response.statusCode != 200) {
+        throw StateError('HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 180).toInt())}');
+      }
+      final data = asMap(jsonDecode(response.body));
+      final items = asList(data['data']).map(asMap).where((m) {
+        final type = strOf(m['type'], 'chat');
+        return type.isEmpty || type == 'chat';
+      }).toList()
+        ..sort((a, b) => strOf(a['name'], strOf(a['id'])).compareTo(strOf(b['name'], strOf(b['id']))));
+      if (!mounted) return;
+      setState(() {
+        _models = items;
+        _loading = false;
+        if (items.isNotEmpty && !items.any((m) => strOf(m['id']) == _model.text.trim())) {
+          _model.text = strOf(items.first['id']);
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = '$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _pickModel() async {
+    if (_models.isEmpty) {
+      await _loadModels();
+      if (!mounted || _models.isEmpty) return;
+    }
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => _ModelListSheet(models: _models, current: _model.text),
+    );
+    if (chosen != null) setState(() => _model.text = chosen);
+  }
+
+  void _save() {
+    if (_name.text.trim().isEmpty || _base.text.trim().isEmpty || _model.text.trim().isEmpty) {
+      setState(() => _error = tr(context, 'Name, API base and model are required.', 'Нужны имя, API base и модель.'));
+      return;
+    }
+    Navigator.pop(context, <String, Object?>{
+      'operation': 'save',
+      'name': _name.text.trim(),
+      'config': {
+        'provider': 'openai-chat',
+        'auth': 'api_key',
+        'api_base': _base.text.trim(),
+        'model': _model.text.trim(),
+      },
+      if (_key.text.trim().isNotEmpty) 'key': _key.text.trim(),
+      'default': true,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    final selected = _models.where((m) => strOf(m['id']) == _model.text.trim()).firstOrNull;
+    return AlertDialog(
+      backgroundColor: p.bg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Text(tr(context, 'OpenCode / custom key', 'OpenCode / свой ключ'), style: context.text.headlineSmall),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 540,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr(context, 'OpenCode Go uses /inference/go/openai/v1, Console uses /inference/openai/v1. Any OpenAI-compatible gateway works too.',
+                  'OpenCode Go использует /inference/go/openai/v1, Console — /inference/openai/v1. Подойдёт и любой OpenAI-совместимый шлюз.'),
+                  style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.4)),
+              const SizedBox(height: 12),
+              TextField(controller: _name, decoration: InputDecoration(labelText: tr(context, 'Name', 'Название'))),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _base,
+                keyboardType: TextInputType.url,
+                style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                decoration: InputDecoration(
+                  labelText: 'API base',
+                  hintText: 'https://opencode.ai/inference/go/openai/v1',
+                  helperText: tr(context, 'Go: /inference/go/openai/v1 · Console: /inference/openai/v1', 'Go: /inference/go/openai/v1 · Console: /inference/openai/v1'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _key,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(labelText: tr(context, 'API key', 'API-ключ'), hintText: 'sk-…'),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _model,
+                      style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'Model', 'Модель'),
+                        helperText: selected == null ? null : strOf(selected['name']),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: _loading ? null : _pickModel,
+                    child: _loading
+                        ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent))
+                        : Text(tr(context, 'Choose', 'Выбрать')),
+                  ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(_error!, style: context.text.labelSmall?.copyWith(color: p.danger)),
+              ],
+              if (_models.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(tr(context, '${_models.length} models loaded', 'Загружено моделей: ${_models.length}'),
+                    style: context.text.labelSmall?.copyWith(color: p.faint)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
+        TextButton(onPressed: _loading ? null : _loadModels, child: Text(tr(context, 'Load models', 'Загрузить модели'))),
+        FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+          child: Text(tr(context, 'Save and use', 'Сохранить и использовать')),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModelListSheet extends StatefulWidget {
+  const _ModelListSheet({required this.models, required this.current});
+  final List<Map<String, dynamic>> models;
+  final String current;
+
+  @override
+  State<_ModelListSheet> createState() => _ModelListSheetState();
+}
+
+class _ModelListSheetState extends State<_ModelListSheet> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    final query = _search.text.trim().toLowerCase();
+    final filtered = widget.models.where((m) {
+      if (query.isEmpty) return true;
+      return strOf(m['id']).toLowerCase().contains(query) || strOf(m['name']).toLowerCase().contains(query);
+    }).toList();
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.78,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 8, 6),
+            child: Row(
+              children: [
+                Expanded(child: Text(tr(context, 'Choose a model', 'Выбери модель'), style: context.text.headlineSmall)),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                hintText: tr(context, 'Search models', 'Поиск моделей'),
+                filled: true,
+                fillColor: p.surfaceAlt,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: filtered.length,
+              itemBuilder: (context, index) {
+                final model = filtered[index];
+                final id = strOf(model['id']);
+                final name = strOf(model['name'], id);
+                final limit = intOf(asMap(model['limit'])['context']);
+                final selected = id == widget.current;
+                return ListTile(
+                  selected: selected,
+                  selectedTileColor: p.accentSoft,
+                  leading: Icon(selected ? Icons.check_circle_rounded : Icons.smart_toy_outlined,
+                      size: 19, color: selected ? p.accent : p.muted),
+                  title: Text(name, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    [id, if (limit > 0) '${compactTokens(limit)} context'].join(' · '),
+                    style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint),
+                  ),
+                  onTap: () => Navigator.pop(context, id),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

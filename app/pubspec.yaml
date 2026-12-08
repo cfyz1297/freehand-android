@@ -1,7 +1,7 @@
 name: freehand_app
 description: "Freehand on Android — the real Python agent, running on your phone."
 publish_to: 'none'
-version: 0.2.4+15
+version: 0.2.5+16
 
 environment:
   sdk: ^3.10.0

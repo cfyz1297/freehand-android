@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+- OpenCode model picker: load the Go/Console catalog with the key and choose a model
+  from a searchable list with context size, instead of typing an ID.
+
+
 ## 0.2.4
 
 - PRoot's Termux `RUNPATH` is rewritten to `$ORIGIN`, so the app-data copy finds
