@@ -36,6 +36,7 @@ class ChatScreen extends StatefulWidget {
     this.commands = const [],
     this.files = const [],
     this.onDefaultModel,
+    this.onNewConversationWithModel,
   });
 
   final ChatController? chat;
@@ -50,6 +51,7 @@ class ChatScreen extends StatefulWidget {
   final List<SlashCommand> commands;
   final List<String> files;
   final void Function(String model, String effort)? onDefaultModel;
+  final void Function(String model, String effort)? onNewConversationWithModel;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -223,11 +225,48 @@ class _ChatScreenState extends State<ChatScreen> {
     if (result == null) return;
     final (model, selectedEffort) = result;
     if (chat != null) {
+      final changedConnection = _connectionChanged(chat, app);
+      if (changedConnection && widget.onNewConversationWithModel != null) {
+        final start = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: context.colors.bg,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: Text(tr(context, 'Start a new conversation?', 'Начать новый разговор?'),
+                style: context.text.headlineSmall),
+            content: Text(
+              tr(context,
+                  'This model belongs to another connection. The current conversation keeps its old model.',
+                  'Эта модель из другого подключения. Текущий разговор останется на старой модели.'),
+              style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: FilledButton.styleFrom(backgroundColor: context.colors.ink, foregroundColor: context.colors.bg),
+                child: Text(tr(context, 'New conversation', 'Новый разговор')),
+              ),
+            ],
+          ),
+        );
+        if (start == true) widget.onNewConversationWithModel!(model, selectedEffort);
+        return;
+      }
       await chat!.configure('model', model);
       await chat!.configure('reasoning_effort', selectedEffort);
     } else {
       widget.onDefaultModel?.call(model, selectedEffort);
     }
+  }
+
+  bool _connectionChanged(ChatController? c, AppState app) {
+    final session = c?.state;
+    if (session == null) return false;
+    final activeScope = app.overview?.modelsScope ?? '';
+    final activeProvider = app.settings?.provider ?? '';
+    return (session.modelsScope.isNotEmpty && activeScope.isNotEmpty && session.modelsScope != activeScope)
+        || (session.provider.isNotEmpty && activeProvider.isNotEmpty && session.provider != activeProvider);
   }
 
   Future<void> _pickProject() async {
@@ -305,7 +344,9 @@ class _ChatScreenState extends State<ChatScreen> {
           listenable: chat ?? _noChat,
           builder: (context, _) {
             final state = chat?.state;
-            final signedIn = context.watch<AppState>().overview?.ready ?? false;
+            final app = context.watch<AppState>();
+            final signedIn = app.overview?.ready ?? false;
+            final changedConnection = _connectionChanged(chat, app);
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -362,6 +403,39 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
+                if (changedConnection)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                    child: Pressable(
+                      onTap: widget.onNewConversationWithModel == null
+                          ? null
+                          : () => widget.onNewConversationWithModel!(
+                              app.overview?.model ?? state?.model ?? '',
+                              app.overview?.reasoningEffort ?? state?.effort ?? ''),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                        decoration: BoxDecoration(
+                          color: context.colors.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.colors.accent, width: 0.8),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.swap_horiz_rounded, size: 16, color: context.colors.accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                tr(context,
+                                    'Connection changed. Start a new conversation to use ${app.overview?.model ?? 'this model'}.',
+                                    'Подключение изменено. Начни новый разговор на ${app.overview?.model ?? 'этой модели'}.'),
+                                style: context.text.labelSmall?.copyWith(color: context.colors.ink),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 Composer(
                   controller: _composer,
                   focusNode: _focus,
@@ -377,10 +451,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   commands: widget.commands,
                   files: widget.files,
                   onQueryFiles: widget.onQueryFiles,
-                  enabled: !_sendingDraft && signedIn,
-                  hint: signedIn
-                      ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
-                      : tr(context, 'Add a model key to start', 'Добавь ключ модели'),
+                  enabled: !_sendingDraft && signedIn && !changedConnection,
+                  hint: changedConnection
+                      ? tr(context, 'Start a new conversation for this connection', 'Начни новый разговор для этого подключения')
+                      : signedIn
+                          ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
+                          : tr(context, 'Add a model key to start', 'Добавь ключ модели'),
                 ),
               ],
             );

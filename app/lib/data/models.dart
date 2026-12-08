@@ -348,6 +348,7 @@ class SessionState {
     this.effort = '',
     this.efforts = const [],
     this.provider = '',
+    this.modelsScope = '',
     this.service = '',
     this.account = '',
     this.contextTokens = 0,
@@ -380,6 +381,7 @@ class SessionState {
   final String effort;
   final List<String> efforts;
   final String provider;
+  final String modelsScope;
   final String service;
   final String account;
   final int contextTokens;
@@ -414,6 +416,7 @@ class SessionState {
       effort: strOf(map['reasoning_effort']),
       efforts: asList(map['efforts']).map((e) => '$e').toList(),
       provider: strOf(map['provider']),
+      modelsScope: strOf(map['models_scope']),
       service: strOf(map['service']),
       account: strOf(map['account']),
       contextTokens: intOf(map['context_tokens']),

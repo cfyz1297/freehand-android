@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+
+- A model picked in a conversation after switching connections now starts a fresh
+  conversation on the active connection. Sending is blocked with a clear banner while
+  the open session still belongs to the old provider, so a DeepSeek pick cannot answer
+  as Claude.
+
+
 ## 0.3.2
 
 - Fixed "add a model" still blocking the composer for an active OpenCode/custom

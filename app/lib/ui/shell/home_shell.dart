@@ -79,6 +79,22 @@ class _HomeShellState extends State<HomeShell> {
     _loadPalette();
   }
 
+  void _newConversationWithModel(String model, String effort) {
+    final app = context.read<AppState>();
+    final cwd = _chat?.cwd ?? _draftCwd ?? app.overview?.cwd;
+    setState(() {
+      _chat = null;
+      _draftCwd = cwd;
+      _draftModel = model;
+      _draftEffort = effort;
+    });
+    _scaffold.currentState?.closeDrawer();
+    _loadPalette();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr(context, 'New conversation for $model', 'Новый разговор на $model'))),
+    );
+  }
+
   Future<void> _open(SessionRow row) async {
     final app = context.read<AppState>();
     final chat = app.chatFor(row);
@@ -217,6 +233,7 @@ class _HomeShellState extends State<HomeShell> {
         _draftModel = model;
         _draftEffort = effort;
       }),
+      onNewConversationWithModel: _newConversationWithModel,
     );
     final drawer = SessionDrawer(
       state: app,
