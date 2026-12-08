@@ -147,7 +147,7 @@ class _GitPanelState extends State<GitPanel> {
                     Text(file.staged ? 'staged' : 'unstaged', style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5)),
                   ],
                 ),
-              )),
+              ))),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _commitAll,
