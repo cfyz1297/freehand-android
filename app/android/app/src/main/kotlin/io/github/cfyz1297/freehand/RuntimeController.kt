@@ -56,6 +56,7 @@ class RuntimeController private constructor(private val app: Context) {
     @Volatile private var version: String = ""
     @Volatile private var error: String? = null
     @Volatile private var stopping = false
+    @Volatile private var currentLaunchMode = 0
     @Volatile private var process: Process? = null
     private var stderrTail = ArrayDeque<String>()
 
@@ -144,6 +145,9 @@ class RuntimeController private constructor(private val app: Context) {
                 Log.e(TAG, "start failed", e)
                 error = e.message ?: e.toString()
                 phase = Phase.ERROR
+                val next = (currentLaunchMode + 1) % 4
+                prefs.edit().putInt("launch_mode", next).remove("launch_mode_ok").apply()
+                currentLaunchMode = next
                 stopProcessQuietly()
                 RuntimeService.stop(app)
                 emit()
@@ -170,22 +174,29 @@ class RuntimeController private constructor(private val app: Context) {
             File(home, ".freehand").mkdirs()
             installer.writeResolvConf(dnsServers())
 
-            // Prefer the app-data copy: targetSdk 28 still allows executing it, and the loader that
-            // PRoot spawns can live beside it. Native libraries stay as a fallback for updated builds.
+            // Four launch paths, tried in order across retries: app-data or native libraries, each
+            // executed directly or through Android's linker. Some ROMs allow only one combination.
             installer.installProot()
+            currentLaunchMode = prefs.getInt("launch_mode_ok", -1).takeIf { it in 0..3 }
+                ?: (prefs.getInt("launch_mode", 0) % 4)
             val native = File(app.applicationInfo.nativeLibraryDir)
             val appProot = File(prootDir, "proot").takeIf { it.isFile }
             val appLoader = File(prootDir, "loader").takeIf { it.isFile }
             val nativeProot = File(native, "libproot.so").takeIf { it.isFile }
             val nativeLoader = File(native, "libproot-loader.so").takeIf { it.isFile }
-            val proot = appProot ?: nativeProot ?: File(prootDir, "proot")
-            val loader = appLoader ?: nativeLoader ?: File(prootDir, "loader")
-            val libDir = if (appProot != null) prootDir else native
-            // Executing the Android linker explicitly works even when the data directory is mounted
-            // without an execute bit; dsh-go uses the same fallback for its Node runtime.
+            val wantsNative = currentLaunchMode >= 2
+            val useNative = (wantsNative && nativeProot != null && nativeLoader != null) || appProot == null
+            val proot = if (useNative) nativeProot else appProot
+            val loader = if (useNative) nativeLoader else appLoader
+            if (proot == null || loader == null) {
+                throw IllegalStateException("The PRoot binaries are missing from this build.")
+            }
+            val libDir = if (useNative) native else prootDir
+            val useLinker = currentLaunchMode % 2 == 0
             val linker = File("/system/bin/linker64").takeIf { it.isFile }
+            log("launch mode $currentLaunchMode (${if (useNative) "native" else "app-data"}, ${if (useLinker) "linker" else "direct"})", "system")
             val command = mutableListOf<String>()
-            if (linker != null) {
+            if (useLinker && linker != null) {
                 command.add(linker.absolutePath)
                 command.add(proot.absolutePath)
             } else {
@@ -275,6 +286,7 @@ class RuntimeController private constructor(private val app: Context) {
             message = "Freehand is running on this phone"
             error = null
             progress = 1.0
+            prefs.edit().putInt("launch_mode_ok", currentLaunchMode).apply()
             RuntimeService.start(app)
             emit()
             log("ready at $url", "system")
@@ -346,6 +358,9 @@ class RuntimeController private constructor(private val app: Context) {
             } catch (e: Exception) {
                 error = e.message ?: e.toString()
                 phase = Phase.ERROR
+                val next = (currentLaunchMode + 1) % 4
+                prefs.edit().putInt("launch_mode", next).remove("launch_mode_ok").apply()
+                currentLaunchMode = next
                 emit()
             }
             main.post { done(statusMap()) }
