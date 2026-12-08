@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 
@@ -183,7 +184,23 @@ class RuntimeInstaller(private val context: Context) {
         val assets = context.assets
         for (name in listOf("proot", "loader", "libtalloc.so.2", "libandroid-shmem.so")) {
             val out = File(prootDir, name)
-            assets.open("runtime/proot/$name").use { input -> out.outputStream().use { input.copyTo(it) } }
+            val bytes = assets.open("runtime/proot/$name").use { it.readBytes() }
+            // Never truncate a binary that may still be executing: that is ETXTBSY. Compare first,
+            // then replace by rename so a running PRoot keeps its old inode.
+            if (out.isFile && out.length() == bytes.size.toLong() && out.readBytes().contentEquals(bytes)) {
+                out.setReadable(true, true)
+                out.setExecutable(true, false)
+                continue
+            }
+            val tmp = File(prootDir, ".$name.new")
+            tmp.writeBytes(bytes)
+            tmp.setReadable(true, true)
+            tmp.setExecutable(true, false)
+            runCatching {
+                Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            }.onFailure {
+                Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
             out.setReadable(true, true)
             out.setExecutable(true, false)
         }

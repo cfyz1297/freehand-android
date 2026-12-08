@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.7
+
+- Fixed startup failing with `ETXTBSY (Text file busy)`: PRoot assets are now compared
+  with the installed copy and replaced by atomic rename instead of truncating a binary
+  that may still be executing (for example an orphaned server from the previous app run).
+
+
 ## 0.2.6
 
 - OpenCode Go requests carry the required `x-opencode-session` header for routing and
