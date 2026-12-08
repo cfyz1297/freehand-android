@@ -185,7 +185,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
         continue;
       }
-      if (_attachments.length + next.length >= 8) break;
+      if (_attachments.length + next.length >= 9) break;
       next.add(_Attachment(file.name, bytes));
     }
     if (next.isNotEmpty && mounted) setState(() => _attachments.addAll(next));
