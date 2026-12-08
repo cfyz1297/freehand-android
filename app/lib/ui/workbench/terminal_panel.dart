@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../state/chat_controller.dart';
 import '../common/empty_view.dart';
 import '../common/pressable.dart';
@@ -24,6 +25,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
   bool _starting = true;
   String? _error;
   int _cursor = 0;
+  List<Map<String, dynamic>> _scripts = const [];
 
   @override
   void initState() {
@@ -37,6 +39,16 @@ class _TerminalPanelState extends State<TerminalPanel> {
       if (id != null) widget.chat.api.terminalResize(widget.chat.id, id, height, width);
     };
     _start();
+    _loadScripts();
+  }
+
+  Future<void> _loadScripts() async {
+    try {
+      final data = await widget.chat.api.workbenchGet('scripts', query: {'session': widget.chat.id});
+      if (mounted) setState(() => _scripts = asList(data['items']).map(asMap).toList());
+    } catch (_) {
+      // A project without saved scripts is normal; the terminal still works.
+    }
   }
 
   Future<void> _start() async {
@@ -115,6 +127,20 @@ class _TerminalPanelState extends State<TerminalPanel> {
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
           child: Row(
             children: [
+              if (_scripts.isNotEmpty)
+                PopupMenuButton<String>(
+                  tooltip: 'Run project script',
+                  icon: Icon(Icons.play_circle_outline_rounded, size: 19, color: p.accent),
+                  color: p.bg,
+                  onSelected: (command) => _send('$command\r'),
+                  itemBuilder: (context) => _scripts
+                      .where((script) => strOf(script['command']).isNotEmpty)
+                      .map((script) => PopupMenuItem(
+                            value: strOf(script['command']),
+                            child: Text(strOf(script['name'], strOf(script['command'])), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ))
+                      .toList(),
+                ),
               _Key(label: 'Esc', onTap: () => _send('\x1b')),
               _Key(label: 'Tab', onTap: () => _send('\t')),
               _Key(label: 'Ctrl-C', onTap: () => _send('\x03')),
