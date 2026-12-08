@@ -23,6 +23,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
   String? _terminalId;
   bool _starting = true;
   String? _error;
+  int _cursor = 0;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
         _starting = false;
       });
       _terminal.write(term.output);
+      _cursor = term.cursor;
       _poll = Timer.periodic(const Duration(milliseconds: 350), (_) => _read());
     } catch (e) {
       if (mounted) {
@@ -62,7 +64,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
     final id = _terminalId;
     if (id == null) return;
     try {
-      final items = await widget.chat.api.terminals(widget.chat.id);
+      final items = await widget.chat.api.terminals(widget.chat.id, after: _cursor);
       final term = items.where((t) => t.id == id).firstOrNull;
       if (term == null) return;
       if (term.reset) {
@@ -71,6 +73,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
       } else if (term.output.isNotEmpty) {
         _terminal.write(term.output);
       }
+      _cursor = term.cursor;
       if (term.exit != null && _poll != null) {
         _poll!.cancel();
         _poll = null;

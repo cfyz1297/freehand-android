@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'archived_screen.dart';
+import 'mcp_screen.dart';
+import 'skills_screen.dart';
+
 import '../../core/theme.dart';
 import '../../data/runtime.dart';
 import '../../state/app_state.dart';
@@ -123,6 +127,23 @@ class SettingsScreen extends StatelessWidget {
                         title: 'Engine logs',
                         onTap: () => _logs(context),
                       ),
+                      SettingsRow(
+                        icon: Icons.sd_card_outlined,
+                        title: 'Phone files at /sdcard',
+                        subtitle: 'Let the agent see Downloads, photos and projects',
+                        trailing: Switch.adaptive(
+                          value: app.phoneStorage,
+                          activeColor: p.accent,
+                          onChanged: (value) async {
+                            await app.setPhoneStorage(value);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Restart the engine to apply this')),
+                              );
+                            }
+                          },
+                        ),
+                      ),
                       if (runtime.running)
                         SettingsRow(
                           icon: Icons.stop_circle_outlined,
@@ -130,6 +151,36 @@ class SettingsScreen extends StatelessWidget {
                           danger: true,
                           onTap: () => app.stopRuntime(),
                         ),
+                    ],
+                  ),
+                  SettingsSection(
+                    title: 'Data',
+                    children: [
+                      SettingsRow(
+                        icon: Icons.extension_outlined,
+                        title: 'Skills',
+                        subtitle: 'Reusable task instructions the model can read',
+                        value: '${settings?.skills.length ?? 0}',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkillsScreen())),
+                      ),
+                      SettingsRow(
+                        icon: Icons.hub_outlined,
+                        title: 'MCP servers',
+                        subtitle: 'Extra tools over stdio or HTTP',
+                        value: '${settings?.mcp.length ?? 0}',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const McpScreen())),
+                      ),
+                      SettingsRow(
+                        icon: Icons.archive_outlined,
+                        title: 'Archived conversations',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ArchivedScreen())),
+                      ),
+                      SettingsRow(
+                        icon: Icons.folder_outlined,
+                        title: 'Data folder',
+                        value: settings?.home ?? '',
+                        subtitle: 'Conversations, keys and projects live here',
+                      ),
                     ],
                   ),
                   SettingsSection(
@@ -302,8 +353,14 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (value != null) {
-      await app.api?.settingsSave('reasoning_effort', value);
-      await app.refresh();
+      try {
+        await app.api?.settingsSave('reasoning_effort', value);
+        await app.refresh();
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Use the model menu in a conversation to change effort')));
+        }
+      }
     }
   }
 

@@ -75,6 +75,8 @@ void main() {
     expect(find.textContaining('ls -la'), findsWidgets);
     await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('ls -la').last);
+    await tester.pumpAndSettle();
     expect(find.text('a.txt'), findsOneWidget);
   });
 

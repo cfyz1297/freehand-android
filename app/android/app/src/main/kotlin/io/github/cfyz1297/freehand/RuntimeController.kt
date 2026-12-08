@@ -240,6 +240,10 @@ class RuntimeController private constructor(private val app: Context) {
                 stopProcessQuietly()
                 throw IllegalStateException("Freehand did not start in time. Check the engine log for details.")
             }
+            if (!started.isAlive) {
+                val tail = synchronized(stderrTail) { stderrTail.takeLast(8).joinToString("\n") }
+                throw IllegalStateException(if (tail.isBlank()) "Freehand exited during startup." else "Freehand exited during startup:\n$tail")
+            }
             phase = Phase.RUNNING
             message = "Freehand is running on this phone"
             error = null

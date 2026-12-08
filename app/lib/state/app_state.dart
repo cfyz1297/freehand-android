@@ -117,6 +117,14 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  bool get phoneStorage => _prefs?.getBool('phone_storage') ?? false;
+
+  Future<void> setPhoneStorage(bool enabled) async {
+    await _runtime.setPhoneStorage(enabled);
+    await _prefs?.setBool('phone_storage', enabled);
+    notifyListeners();
+  }
+
   Future<void> restartRuntime() async {
     runtime = await _runtime.restart();
     if (runtime.running) await _connect(runtime.url!, runtime.token!);

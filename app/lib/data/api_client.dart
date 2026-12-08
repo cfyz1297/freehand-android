@@ -238,8 +238,8 @@ class FreehandClient {
   Future<Map<String, dynamic>> workbenchGet(String name, {Map<String, Object?> query = const {}}) async =>
       asMap(await get('/api/workbench/$name', query: query));
 
-  Future<List<TerminalSession>> terminals(String session) async {
-    final data = asMap(await get('/api/workbench/terminals', query: {'session': session}));
+  Future<List<TerminalSession>> terminals(String session, {int after = 0}) async {
+    final data = asMap(await get('/api/workbench/terminals', query: {'session': session, 'after': after}));
     return asList(data['items']).map(TerminalSession.fromJson).toList();
   }
 

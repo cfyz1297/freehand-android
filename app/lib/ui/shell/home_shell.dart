@@ -86,7 +86,7 @@ class _HomeShellState extends State<HomeShell> {
     await _loadPalette();
   }
 
-  Future<void> _sendDraft(String text, String mode) async {
+  Future<void> _sendDraft(String text, String mode, List<Map<String, String>> images) async {
     final app = context.read<AppState>();
     final api = app.api;
     if (api == null) throw ApiException('Freehand is not connected');
@@ -111,7 +111,7 @@ class _HomeShellState extends State<HomeShell> {
     if (_draftModel != null) await chat.configure('model', _draftModel);
     if (_draftEffort != null) await chat.configure('reasoning_effort', _draftEffort);
     setState(() => _chat = chat);
-    await chat.send(text, mode: mode);
+    await chat.send(text, mode: mode, images: images);
     await _loadPalette();
     await app.refresh();
   }

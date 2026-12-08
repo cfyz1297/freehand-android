@@ -118,6 +118,9 @@ class RuntimeInstaller(private val context: Context) {
                                 // A symlink we cannot create is better skipped than fatal.
                             }
                         }
+                        entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO -> {
+                            // Android cannot create device nodes from an app; the guest does not need them.
+                        }
                         entry.isLink -> {
                             val target = resolve(staging, entry.linkName)
                             path.parentFile?.mkdirs()

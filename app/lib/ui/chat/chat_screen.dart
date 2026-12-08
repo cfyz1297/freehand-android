@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -37,7 +41,7 @@ class ChatScreen extends StatefulWidget {
   final ChatController? chat;
   final Overview? overview;
   final String? draftCwd;
-  final Future<void> Function(String text, String mode) onDraftSend;
+  final Future<void> Function(String text, String mode, List<Map<String, String>> images) onDraftSend;
   final ValueChanged<String?> onProject;
   final VoidCallback onMenu;
   final VoidCallback onSettings;
@@ -59,6 +63,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _scrolled = false;
   int _lastRevision = -1;
   bool _sendingDraft = false;
+  final List<_Attachment> _attachments = [];
   final _noChat = ValueNotifier<int>(0);
 
   ChatController? get chat => widget.chat;
@@ -130,13 +135,17 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _send(String text, String mode) async {
+    final images = _attachments
+        .map((a) => {'name': a.name, 'data': base64Encode(a.bytes)})
+        .toList(growable: false);
     final c = chat;
     if (c == null) {
       if (_sendingDraft) return;
       setState(() => _sendingDraft = true);
       try {
-        await widget.onDraftSend(text, mode);
+        await widget.onDraftSend(text, mode, images);
         _composer.clear();
+        setState(() => _attachments.clear());
         _stick = true;
       } catch (e) {
         if (mounted) {
@@ -148,13 +157,59 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     try {
-      await c.send(text, mode: mode);
+      await c.send(text, mode: mode, images: images);
       _composer.clear();
+      setState(() => _attachments.clear());
       _stick = true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: true,
+      withData: true,
+    );
+    if (result == null) return;
+    final next = <_Attachment>[];
+    for (final file in result.files) {
+      final bytes = file.bytes;
+      if (bytes == null) continue;
+      if (bytes.length > 4 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${file.name} is larger than 4 MB')));
+        }
+        continue;
+      }
+      if (_attachments.length + next.length >= 8) break;
+      next.add(_Attachment(file.name, bytes));
+    }
+    if (next.isNotEmpty && mounted) setState(() => _attachments.addAll(next));
+  }
+
+  Future<void> _showPicture(String name) async {
+    final c = chat;
+    if (c == null) return;
+    try {
+      final bytes = await c.api.imageBytes(c.id, name);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(16),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(bytes, fit: BoxFit.contain)),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -260,6 +315,11 @@ class _ChatScreenState extends State<ChatScreen> {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_attachments.isNotEmpty)
+                  _AttachmentStrip(
+                    attachments: _attachments,
+                    onRemove: (index) => setState(() => _attachments.removeAt(index)),
+                  ),
                 if (chat?.state != null && chat!.state!.queued.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
@@ -289,9 +349,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   projectName: pathName(state?.project ?? chat?.cwd ?? widget.draftCwd ?? widget.overview?.cwd),
                   onModelTap: _pickModel,
                   onProjectTap: _pickProject,
-                  onAttach: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Image attachments are coming next')),
-                  ),
+                  onAttach: _pickImage,
                   commands: widget.commands,
                   files: widget.files,
                   onQueryFiles: widget.onQueryFiles,
@@ -321,7 +379,7 @@ class _ChatScreenState extends State<ChatScreen> {
               final last = index == blocks.length - 1;
               Widget child;
               if (block.isUser) {
-                child = UserMessage(entry: block.user!);
+                child = UserMessage(entry: block.user!, onImage: _showPicture);
               } else if (block.isAnswer) {
                 child = AssistantMessage(
                   entry: block.answer!,
@@ -469,6 +527,64 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 2),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Attachment {
+  _Attachment(this.name, this.bytes);
+  final String name;
+  final Uint8List bytes;
+}
+
+class _AttachmentStrip extends StatelessWidget {
+  const _AttachmentStrip({required this.attachments, required this.onRemove});
+  final List<_Attachment> attachments;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 56,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: attachments.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final item = attachments[index];
+                  return Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(item.bytes, width: 52, height: 52, fit: BoxFit.cover),
+                      ),
+                      Positioned(
+                        right: -3,
+                        top: -3,
+                        child: GestureDetector(
+                          onTap: () => onRemove(index),
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
+                            child: Icon(Icons.close_rounded, size: 12, color: p.bg),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
