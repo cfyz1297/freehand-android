@@ -27,6 +27,8 @@ android {
     sourceSets.getByName("main") {
         // The runtime is built by runtime/build_runtime.py and copied here as APK assets.
         assets.srcDirs("src/main/assets", rootProject.file("../../runtime/out/android/assets"))
+        // PRoot and its libraries are native code; nativeLibraryDir stays executable on Android.
+        jniLibs.srcDirs(rootProject.file("../../runtime/out/android/jniLibs"))
     }
 
     defaultConfig {
@@ -67,6 +69,8 @@ android {
     }
 
     packaging {
+        // Extract libproot.so & friends into nativeLibraryDir so they can be executed.
+        jniLibs.useLegacyPackaging = true
         resources {
             excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
         }

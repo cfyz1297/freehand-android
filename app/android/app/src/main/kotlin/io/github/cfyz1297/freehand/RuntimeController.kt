@@ -163,8 +163,16 @@ class RuntimeController private constructor(private val app: Context) {
             File(home, ".freehand").mkdirs()
             installer.writeResolvConf(dnsServers())
 
+            // Native libraries live in nativeLibraryDir, which stays executable on every Android
+            // release; the assets copy is a fallback for debug builds without a runtime artifact.
+            val native = File(app.applicationInfo.nativeLibraryDir)
+            val nativeProot = File(native, "libproot.so").takeIf { it.isFile }
+            val nativeLoader = File(native, "libproot-loader.so").takeIf { it.isFile }
+            val proot = nativeProot ?: File(prootDir, "proot")
+            val loader = nativeLoader ?: File(prootDir, "loader")
+            val libDir = if (nativeProot != null) native else prootDir
             val command = mutableListOf(
-                File(prootDir, "proot").absolutePath,
+                proot.absolutePath,
                 "--link2symlink",
                 "-0",
                 "--kill-on-exit",
@@ -203,8 +211,8 @@ class RuntimeController private constructor(private val app: Context) {
                 put("HOME", app.filesDir.absolutePath)
                 put("TMPDIR", tmp.absolutePath)
                 put("PROOT_TMP_DIR", tmp.absolutePath)
-                put("PROOT_LOADER", File(prootDir, "loader").absolutePath)
-                put("LD_LIBRARY_PATH", prootDir.absolutePath)
+                put("PROOT_LOADER", loader.absolutePath)
+                put("LD_LIBRARY_PATH", libDir.absolutePath)
                 put("PROOT_NO_SECCOMP", "1")
                 put("ANDROID_ROOT", System.getenv("ANDROID_ROOT") ?: "/system")
                 put("ANDROID_DATA", System.getenv("ANDROID_DATA") ?: "/data")

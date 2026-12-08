@@ -395,6 +395,28 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
     for lib in ("libtalloc.so.2", "libandroid-shmem.so"):
         (proot_dir / lib).chmod(0o755)
 
+    # Android can execute native libraries from nativeLibraryDir even on modern releases, so
+    # ship PRoot there too. APKs only extract lib*.so, and the linker needs the original SONAME
+    # spelled with the same name it has on disk.
+    jni = OUT / "jniLibs" / "arm64-v8a"
+    if jni.exists():
+        shutil.rmtree(jni)
+    jni.mkdir(parents=True)
+    shutil.copy2(proot_dir / "proot", jni / "libproot.so")
+    shutil.copy2(proot_dir / "loader", jni / "libproot-loader.so")
+    shutil.copy2(proot_dir / "libandroid-shmem.so", jni / "libandroid-shmem.so")
+    talloc_bytes = (proot_dir / "libtalloc.so.2").read_bytes()
+    (jni / "libtalloc.so").write_bytes(talloc_bytes)
+    for name in ("libproot.so", "libtalloc.so"):
+        data = (jni / name).read_bytes()
+        patched = data.replace(b"libtalloc.so.2\x00", b"libtalloc.so\x00\x00\x00")
+        if patched == data:
+            raise RuntimeError(f"could not patch libtalloc SONAME in {name}")
+        (jni / name).write_bytes(patched)
+    for file in jni.iterdir():
+        file.chmod(0o755)
+    log(f"jniLibs: {jni}")
+
     log("compress root filesystem (this is the slow part)")
     rootfs_asset = FINAL / "rootfs-arm64.tar.xz"
     make_tar_xz(rootfs, rootfs_asset)
