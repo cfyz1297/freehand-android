@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,6 +23,40 @@ class _LimitsScreenState extends State<LimitsScreen> {
   List<Map<String, dynamic>> _rows = const [];
   bool _loading = true;
   String? _error;
+  final _goKey = TextEditingController();
+  Map<String, dynamic>? _goUsage;
+  bool _goLoading = false;
+  String? _goError;
+
+  @override
+  void dispose() {
+    _goKey.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkGo() async {
+    final key = _goKey.text.trim();
+    if (key.isEmpty) return;
+    setState(() {
+      _goLoading = true;
+      _goError = null;
+    });
+    try {
+      final response = await http.get(
+        Uri.parse('https://opencode.ai/inference/go/v1/usage'),
+        headers: {'Authorization': 'Bearer $key', 'Accept': 'application/json'},
+      );
+      if (response.statusCode != 200) {
+        throw StateError('HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 200).toInt())}');
+      }
+      final data = asMap(jsonDecode(response.body));
+      if (mounted) setState(() => _goUsage = asMap(data['usage']));
+    } catch (e) {
+      if (mounted) setState(() => _goError = '$e');
+    } finally {
+      if (mounted) setState(() => _goLoading = false);
+    }
+  }
 
   @override
   void initState() {
@@ -58,26 +95,163 @@ class _LimitsScreenState extends State<LimitsScreen> {
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null
               ? EmptyView(icon: Icons.speed_outlined, title: tr(context, 'Could not check limits', 'Не удалось проверить лимиты'), message: _error)
-              : _rows.isEmpty
-                  ? EmptyView(
-                      icon: Icons.speed_outlined,
-                      title: tr(context, 'No plan limits here', 'Лимиты недоступны'),
-                      message: tr(context,
-                          'Freehand can read plan limits through the Codex CLI for a ChatGPT plan. No provider on this phone reports them.',
-                          'Freehand умеет читать лимиты ChatGPT-тарифа через Codex CLI. Сейчас ни один провайдер их не отдаёт.'),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-                      children: [
-                        for (final row in _rows) _LimitCard(row: row),
-                        const SizedBox(height: 8),
-                        Text(
-                          tr(context, 'Limits are reported by the provider, not estimated by Freehand.',
-                              'Лимиты сообщает провайдер, Freehand их не оценивает.'),
-                          style: context.text.labelSmall?.copyWith(color: p.faint, height: 1.5),
-                        ),
-                      ],
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                  children: [
+                    _GoLimits(
+                      keyController: _goKey,
+                      usage: _goUsage,
+                      loading: _goLoading,
+                      error: _goError,
+                      onCheck: _checkGo,
                     ),
+                    const SizedBox(height: 14),
+                    if (_rows.isEmpty)
+                      Text(
+                        tr(context,
+                            'Freehand can also read ChatGPT plan limits through the Codex CLI. No provider on this phone reports them.',
+                            'Ещё Freehand умеет читать лимиты ChatGPT-тарифа через Codex CLI. Сейчас таких провайдеров нет.'),
+                        style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.5),
+                      )
+                    else
+                      for (final row in _rows) _LimitCard(row: row),
+                    const SizedBox(height: 8),
+                    Text(
+                      tr(context, 'Limits are reported by the provider, not estimated by Freehand.',
+                          'Лимиты сообщает провайдер, Freehand их не оценивает.'),
+                      style: context.text.labelSmall?.copyWith(color: p.faint, height: 1.5),
+                    ),
+                  ],
+                ),
+    );
+  }
+}
+
+class _GoLimits extends StatelessWidget {
+  const _GoLimits({required this.keyController, required this.usage, required this.loading, required this.error, required this.onCheck});
+  final TextEditingController keyController;
+  final Map<String, dynamic>? usage;
+  final bool loading;
+  final String? error;
+  final VoidCallback onCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.hairline, width: 0.7)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('OpenCode Go', style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+              if (usage != null) Icon(Icons.check_circle_rounded, size: 18, color: p.success),
+            ],
+          ),
+          Text(tr(context, 'Read the subscription usage directly from OpenCode. The key is not saved.',
+              'Показывает расход подписки напрямую из OpenCode. Ключ не сохраняется.'),
+              style: context.text.labelSmall?.copyWith(color: p.muted, height: 1.4)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: keyController,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'OpenCode Go API key', 'API-ключ OpenCode Go'),
+                    isDense: true,
+                    filled: true,
+                    fillColor: p.surfaceAlt,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: loading ? null : onCheck,
+                style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+                child: loading
+                    ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.bg))
+                    : Text(tr(context, 'Check', 'Проверить')),
+              ),
+            ],
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: context.text.labelSmall?.copyWith(color: p.danger)),
+            ),
+          if (usage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(
+                children: [
+                  for (final entry in usage!.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _Meter(name: entry.key, data: asMap(entry.value), color: p.accent, danger: p.danger),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Meter extends StatelessWidget {
+  const _Meter({required this.name, required this.data, required this.color, required this.danger});
+  final String name;
+  final Map<String, dynamic> data;
+  final Color color;
+  final Color danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    final percent = intOf(data['percent']).clamp(0, 100);
+    final resetRaw = strOf(data['resetsAt']);
+    final reset = DateTime.tryParse(resetRaw);
+    final label = switch (name) {
+      'rolling' => tr(context, '5-hour limit', 'Лимит на 5 часов'),
+      'weekly' => tr(context, 'Weekly limit', 'Недельный лимит'),
+      'monthly' => tr(context, 'Monthly limit', 'Месячный лимит'),
+      _ => name,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: context.text.labelSmall?.copyWith(color: p.muted))),
+            Text('$percent%', style: context.text.labelSmall?.copyWith(color: percent >= 100 ? danger : p.ink, fontWeight: FontWeight.w700)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: percent / 100,
+            minHeight: 6,
+            backgroundColor: p.surfaceAlt,
+            valueColor: AlwaysStoppedAnimation(percent >= 100 ? danger : color),
+          ),
+        ),
+        if (reset != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              tr(context, 'Resets ${_resetText(reset.millisecondsSinceEpoch / 1000)}', 'Сброс ${_resetText(reset.millisecondsSinceEpoch / 1000)}'),
+              style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5),
+            ),
+          ),
+      ],
     );
   }
 }
