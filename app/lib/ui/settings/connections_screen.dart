@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../core/i18n.dart';
 import '../../state/app_state.dart';
 import '../common/empty_view.dart';
 
@@ -101,6 +102,57 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     return base.isNotEmpty ? base : strOf(config['provider']);
   }
 
+  Future<String?> _chooseModel(String id, String current) async {
+    final api = context.read<AppState>().api;
+    if (api == null) return null;
+    try {
+      final reply = await api.models(connection: id);
+      if (!mounted) return null;
+      final p = context.colors;
+      return showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: p.bg,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(tr(context, 'Choose a model', 'Выбери модель'), style: context.text.headlineSmall)),
+                    IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: reply.models.length,
+                  itemBuilder: (context, index) {
+                    final m = reply.models[index];
+                    final active = m.id == current;
+                    return ListTile(
+                      title: Text(m.label, style: context.text.bodyMedium),
+                      subtitle: Text(m.id, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
+                      trailing: active ? Icon(Icons.check_rounded, size: 17, color: p.accent) : null,
+                      onTap: () => Navigator.pop(context, m.id),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return null;
+    }
+  }
+
   Future<void> _edit({Map<String, dynamic>? item, Map<String, dynamic>? preset}) async {
     final p = context.colors;
     final config = Map<String, dynamic>.from(asMap(item?['config'] ?? preset?['config']));
@@ -134,10 +186,26 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   decoration: const InputDecoration(labelText: 'API base', hintText: 'https://…/v1'),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: model,
-                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'Default model'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: model,
+                        style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                        decoration: const InputDecoration(labelText: 'Default model'),
+                      ),
+                    ),
+                    if (item != null) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () async {
+                          final chosen = await _chooseModel(strOf(item['id']), model.text.trim());
+                          if (chosen != null) model.text = chosen;
+                        },
+                        child: Text(tr(context, 'Choose', 'Выбрать')),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 8),
                 TextField(

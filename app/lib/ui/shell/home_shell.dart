@@ -80,8 +80,21 @@ class _HomeShellState extends State<HomeShell> {
     _loadPalette();
   }
 
-  void _newConversationWithModel(String model, String effort) {
+  Future<void> _newConversationWithModel(String connection, String model, String effort) async {
     final app = context.read<AppState>();
+    final api = app.api;
+    if (api != null && (app.overview?.connection ?? 'current') != connection) {
+      try {
+        await api.workbenchAction('connection', {'operation': 'activate', 'id': connection});
+        await app.refresh();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
     final cwd = _chat?.cwd ?? _draftCwd ?? app.overview?.cwd;
     setState(() {
       _chat = null;

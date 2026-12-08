@@ -16,6 +16,7 @@ import '../common/fade_in.dart';
 import '../common/pressable.dart';
 import 'composer.dart';
 import 'message_view.dart';
+import 'model_catalog.dart';
 import 'pickers.dart';
 import 'provider_sheet.dart';
 import 'session_sheet.dart';
@@ -51,7 +52,7 @@ class ChatScreen extends StatefulWidget {
   final List<SlashCommand> commands;
   final List<String> files;
   final void Function(String model, String effort)? onDefaultModel;
-  final void Function(String model, String effort)? onNewConversationWithModel;
+  final void Function(String connection, String model, String effort)? onNewConversationWithModel;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -215,48 +216,54 @@ class _ChatScreenState extends State<ChatScreen> {
     final state = chat?.state;
     final current = state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? '');
     final effort = state?.effort.isNotEmpty == true ? state!.effort : (widget.overview?.reasoningEffort ?? 'high');
-    final result = await showModelPicker(
+    final choice = await showModelCatalog(
       context,
-      current: current,
+      app: app,
+      connection: app.overview?.connection ?? 'current',
+      model: current,
       effort: effort,
-      efforts: state?.efforts ?? widget.overview?.efforts ?? const [],
-      reply: app.models,
     );
-    if (result == null) return;
-    final (model, selectedEffort) = result;
-    if (chat != null) {
-      final changedConnection = _connectionChanged(chat, app);
-      if (changedConnection && widget.onNewConversationWithModel != null) {
-        final start = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            backgroundColor: context.colors.bg,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            title: Text(tr(context, 'Start a new conversation?', 'Начать новый разговор?'),
-                style: context.text.headlineSmall),
-            content: Text(
-              tr(context,
-                  'This model belongs to another connection. The current conversation keeps its old model.',
-                  'Эта модель из другого подключения. Текущий разговор останется на старой модели.'),
-              style: context.text.bodySmall?.copyWith(color: context.colors.muted),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                style: FilledButton.styleFrom(backgroundColor: context.colors.ink, foregroundColor: context.colors.bg),
-                child: Text(tr(context, 'New conversation', 'Новый разговор')),
-              ),
-            ],
+    if (choice == null) return;
+    final active = app.overview?.connection ?? 'current';
+    final wantsAnotherConnection = choice.connection != active;
+    final sessionMismatch = _connectionChanged(chat, app);
+    if (chat != null && (wantsAnotherConnection || sessionMismatch)) {
+      if (widget.onNewConversationWithModel == null) return;
+      final start = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: context.colors.bg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(tr(context, 'Start a new conversation?', 'Начать новый разговор?'),
+              style: context.text.headlineSmall),
+          content: Text(
+            tr(context,
+                'This model belongs to another connection. The current conversation keeps its old model.',
+                'Эта модель из другого подключения. Текущий разговор останется на старой модели.'),
+            style: context.text.bodySmall?.copyWith(color: context.colors.muted),
           ),
-        );
-        if (start == true) widget.onNewConversationWithModel!(model, selectedEffort);
-        return;
-      }
-      await chat!.configure('model', model);
-      await chat!.configure('reasoning_effort', selectedEffort);
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(backgroundColor: context.colors.ink, foregroundColor: context.colors.bg),
+              child: Text(tr(context, 'New conversation', 'Новый разговор')),
+            ),
+          ],
+        ),
+      );
+      if (start == true) widget.onNewConversationWithModel!(choice.connection, choice.model, choice.effort);
+      return;
+    }
+    if (chat != null) {
+      await chat!.configure('model', choice.model);
+      if (choice.effort.isNotEmpty) await chat!.configure('reasoning_effort', choice.effort);
     } else {
-      widget.onDefaultModel?.call(model, selectedEffort);
+      if (wantsAnotherConnection && app.api != null) {
+        await app.api!.workbenchAction('connection', {'operation': 'activate', 'id': choice.connection});
+        await app.refresh();
+      }
+      widget.onDefaultModel?.call(choice.model, choice.effort);
     }
   }
 
@@ -410,6 +417,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onTap: widget.onNewConversationWithModel == null
                           ? null
                           : () => widget.onNewConversationWithModel!(
+                              app.overview?.connection ?? 'current',
                               app.overview?.model ?? state?.model ?? '',
                               app.overview?.reasoningEffort ?? state?.effort ?? ''),
                       child: Container(
