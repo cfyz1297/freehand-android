@@ -66,8 +66,8 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Delete permanently?', style: context.text.headlineSmall),
-        content: Text('The conversation and its context are removed. Project files stay untouched.',
+        title: Text('Move to Trash?', style: context.text.headlineSmall),
+        content: Text('The conversation leaves the archive and can be restored from Settings → Trash. Project files stay untouched.',
             style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),

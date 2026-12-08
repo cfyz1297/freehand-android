@@ -371,3 +371,102 @@ Future<void> _shareFile(String name, Uint8List bytes) async {
     // visible in the workbench, so there is nothing else to do here.
   }
 }
+class _ChangesTab extends StatefulWidget {
+  const _ChangesTab({required this.chat});
+  final ChatController chat;
+
+  @override
+  State<_ChangesTab> createState() => _ChangesTabState();
+}
+
+class _ChangesTabState extends State<_ChangesTab> {
+  Changes? _changes;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final changes = await widget.chat.api.changes(widget.chat.id);
+      if (mounted) setState(() => _changes = changes);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    if (_loading) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (_error != null) return EmptyView(icon: Icons.difference_outlined, title: 'Could not read changes', message: _error);
+    final patch = _changes?.patch ?? '';
+    if (patch.trim().isEmpty) {
+      return const EmptyView(icon: Icons.difference_outlined, title: 'No changes yet',
+          message: 'Files the agent changes during this conversation appear here.');
+    }
+    final lines = patch.split('\n');
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+          child: Row(
+            children: [
+              Text('${_changes?.files.length ?? 0} files', style: context.text.labelSmall?.copyWith(color: p.muted)),
+              const Spacer(),
+              IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 18)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(color: p.codeBg, borderRadius: BorderRadius.circular(12)),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 320),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: lines.map((line) {
+                      final color = line.startsWith('+') && !line.startsWith('+++')
+                          ? p.success
+                          : line.startsWith('-') && !line.startsWith('---')
+                              ? p.danger
+                              : line.startsWith('@@')
+                                  ? p.violet
+                                  : line.startsWith('diff') || line.startsWith('index')
+                                      ? p.faint
+                                      : p.ink;
+                      return Container(
+                        color: line.startsWith('+') && !line.startsWith('+++')
+                            ? p.success.withValues(alpha: 0.07)
+                            : line.startsWith('-') && !line.startsWith('---')
+                                ? p.danger.withValues(alpha: 0.07)
+                                : null,
+                        child: Text(line.isEmpty ? ' ' : line,
+                            style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.45, color: color)),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

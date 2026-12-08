@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'archived_screen.dart';
+import 'trash_screen.dart';
 import 'mcp_screen.dart';
 import 'skills_screen.dart';
 
@@ -167,6 +168,12 @@ class SettingsScreen extends StatelessWidget {
                         icon: Icons.archive_outlined,
                         title: 'Archived conversations',
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ArchivedScreen())),
+                      ),
+                      SettingsRow(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Trash',
+                        subtitle: 'Restore or permanently remove deleted conversations',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrashScreen())),
                       ),
                       SettingsRow(
                         icon: Icons.folder_outlined,
