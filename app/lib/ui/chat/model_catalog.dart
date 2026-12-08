@@ -188,6 +188,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
+    final shown = _channel;
     final query = _search.text.trim().toLowerCase();
     final models = (_channel?.reply.models ?? const <ModelInfo>[])
         .where((m) => query.isEmpty || m.id.toLowerCase().contains(query) || m.label.toLowerCase().contains(query))
