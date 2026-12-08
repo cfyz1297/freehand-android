@@ -46,10 +46,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump(const Duration(milliseconds: 300));
     final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 2);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    final bytes = data!.buffer.asUint8List();
-    File('${dir.path}/$name.png').writeAsBytesSync(bytes);
+    // toImage waits on the raster thread; in a fake-async test that only completes inside runAsync.
+    final bytes = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data!.buffer.asUint8List();
+    });
+    File('${dir.path}/$name.png').writeAsBytesSync(bytes!);
     expect(bytes, isNotEmpty);
   }
 
