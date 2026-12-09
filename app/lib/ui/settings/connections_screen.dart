@@ -1,8 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/opencode_models.dart';
 import '../../core/i18n.dart';
 import '../../state/app_state.dart';
 import '../common/empty_view.dart';
@@ -114,15 +116,42 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       ));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      final base = strOf(asMap(item['config'])['api_base']);
+      final text = isOpenCodeGoBase(base)
+          ? tr(context,
+              'OpenCode Go returned 403. Use a key from a workspace with an active Go subscription (or enable the model in Privacy). Built-in models are still selectable.',
+              'OpenCode Go вернул 403. Нужен ключ из workspace с активной подпиской Go (или разреши модель в Privacy). Встроенный список моделей всё равно доступен.')
+          : '$e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }
   }
 
   Future<String?> _chooseModel(String id, String current) async {
     final api = context.read<AppState>().api;
     if (api == null) return null;
+    final item = _items.where((i) => strOf(i['id']) == id).firstOrNull;
+    final base = strOf(asMap(item?['config'])['api_base']);
     try {
-      final reply = await api.models(connection: id);
+      ModelsReply reply;
+      try {
+        reply = await api.models(connection: id);
+      } catch (_) {
+        if (!isOpenCodeGoBase(base)) rethrow;
+        reply = ModelsReply(
+          models: openCodeGoModels,
+          current: current,
+          modelsScope: '',
+          efforts: const {},
+        );
+      }
+      if (reply.models.isEmpty && isOpenCodeGoBase(base)) {
+        reply = ModelsReply(
+          models: openCodeGoModels,
+          current: current,
+          modelsScope: '',
+          efforts: const {},
+        );
+      }
       if (!mounted) return null;
       final p = context.colors;
       return showModalBottomSheet<String>(

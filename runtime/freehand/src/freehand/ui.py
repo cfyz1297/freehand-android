@@ -3103,7 +3103,22 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
                                                 f"(or set ${cfg.get('api_key_env')}).")
         return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
     can_list = key or provider == "openai-chat" or cfg.get("auth") == "none"
-    return [m["slug"] for m in auth.list_models(key, cfg["api_base"])] if can_list else []
+    return [m["slug"] for m in auth.list_models(key, models_discovery_base(str(cfg.get("api_base") or "")))] if can_list else []
+
+
+def models_discovery_base(api_base: str) -> str:
+    """OpenCode serves chat at /openai/v1 but its model catalog one level up; asking the chat base for
+    /models returns 403 even with a valid Go key."""
+    base = api_base.rstrip("/")
+    from urllib.parse import urlparse
+    parsed = urlparse(base)
+    if (parsed.hostname or "").lower() == "opencode.ai":
+        path = parsed.path.rstrip("/")
+        if path.endswith("/inference/go/openai/v1"):
+            return base[: -len("/openai/v1")] + "/v1"
+        if path.endswith("/inference/openai/v1"):
+            return base[: -len("/openai/v1")] + "/v1"
+    return base
 
 
 def discard(d: Path) -> None:

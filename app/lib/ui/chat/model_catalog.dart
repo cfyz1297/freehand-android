@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/opencode_models.dart';
 import '../../state/app_state.dart';
 import '../common/pressable.dart';
 import '../settings/connections_screen.dart';
@@ -119,22 +120,48 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
       final loaded = <_Channel>[];
       for (final item in items) {
         final id = strOf(item['id']);
+        final config = asMap(item['config']);
+        final base = strOf(config['api_base']);
+        final savedModel = strOf(config['model']);
         try {
           final reply = await api.models(connection: id);
-          loaded.add(_Channel(
-            id: id,
-            name: strOf(item['name'], id),
-            reply: reply,
-            error: reply.models.isEmpty ? 'No models returned. Check the key and API base.' : null,
-          ));
+          if (reply.models.isEmpty && isOpenCodeGoBase(base)) {
+            loaded.add(_Channel(
+              id: id,
+              name: strOf(item['name'], id),
+              reply: ModelsReply(
+                models: openCodeGoModels,
+                current: savedModel,
+                modelsScope: '',
+                efforts: const {},
+              ),
+              error: 'The key cannot list models (HTTP 403), so the built-in OpenCode Go list is shown.',
+            ));
+          } else {
+            loaded.add(_Channel(
+              id: id,
+              name: strOf(item['name'], id),
+              reply: reply,
+              error: reply.models.isEmpty ? 'No models returned. Check the key and API base.' : null,
+            ));
+          }
         } catch (e) {
           // Show the broken channel instead of hiding it: otherwise an OpenCode
           // Go connection looks like it does not exist at all.
           loaded.add(_Channel(
             id: id,
             name: strOf(item['name'], id),
-            reply: const ModelsReply(models: [], current: '', modelsScope: '', efforts: {}),
-            error: '$e',
+            reply: isOpenCodeGoBase(base)
+                ? ModelsReply(
+                    models: openCodeGoModels,
+                    current: savedModel,
+                    modelsScope: '',
+                    efforts: const {},
+                  )
+                : const ModelsReply(models: [], current: '', modelsScope: '', efforts: {}),
+            error: isOpenCodeGoBase(base)
+                ? 'The key cannot list models, so the built-in OpenCode Go list is shown. $e'
+                : '$e',
           ));
         }
       }
@@ -339,7 +366,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                 ),
               const SizedBox(height: 4),
               Expanded(
-                child: shown?.error != null
+                child: shown?.error != null && models.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -350,7 +377,18 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                           ),
                         ),
                       )
-                    : GridView.builder(
+                    : Column(
+                        children: [
+                          if (shown?.error != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                              child: Text(
+                                shown!.error!,
+                                style: context.text.labelSmall?.copyWith(color: p.warning, height: 1.35),
+                              ),
+                            ),
+                          Expanded(
+                            child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -415,6 +453,9 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                     );
                   },
                 ),
+                          ),
+                        ],
+                      ),
               ),
               if (efforts.length > 1)
                 Padding(

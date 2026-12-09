@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/opencode_models.dart';
 import '../../state/app_state.dart';
 import '../common/pressable.dart';
 import '../common/status_dot.dart';
@@ -468,6 +469,22 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
         }
       });
     } catch (e) {
+      if (mounted && isOpenCodeGoBase(base)) {
+        // The key may be allowed to chat but not to list models (403).
+        // Keep a real selector instead of forcing the model ID to be typed.
+        final fallback = openCodeGoModels
+            .map((m) => <String, dynamic>{'id': m.id, 'name': m.label})
+            .toList();
+        setState(() {
+          _loading = false;
+          _models = fallback;
+          _error = null;
+          if (!fallback.any((m) => strOf(m['id']) == _model.text.trim())) {
+            _model.text = strOf(fallback.first['id']);
+          }
+        });
+        return;
+      }
       if (mounted) {
         setState(() {
           _loading = false;

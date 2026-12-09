@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2
+
+- OpenCode Go model discovery now asks `/inference/go/v1/models` instead of the chat
+  `/openai/v1/models` path, which returned HTTP 403 with a valid Go key.
+- The model picker falls back to the built-in OpenCode Go catalog when the key is
+  allowed to chat but not to list models, so choosing a model no longer requires typing.
+- Connections and the custom-provider form also use the fallback list; 403 explains
+  the Go subscription/workspace requirement.
+
+
 ## 0.5.1
 
 - Fix: the model picker opened from a connection now opens that connection, not the

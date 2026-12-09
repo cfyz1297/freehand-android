@@ -44,6 +44,8 @@ void main() {
     expect(home, contains("'model': model"));
     expect(chat, contains("'model': choice.model"));
     expect(provider, contains('/inference/go/openai/v1/models'));
+    expect(File('lib/data/opencode_models.dart').readAsStringSync(), contains('deepseek-v4.1-flash'));
+    expect(catalog, contains('openCodeGoModels'));
     expect(File('lib/ui/settings/advanced_screen.dart').existsSync(), isFalse);
   });
 
