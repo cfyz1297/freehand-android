@@ -79,11 +79,12 @@ class UserMessage extends StatelessWidget {
 }
 
 class AssistantMessage extends StatelessWidget {
-  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate, this.onQuote});
+  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate, this.onQuote, this.onSpeak});
   final AssistantEntry entry;
   final VoidCallback? onCopy;
   final VoidCallback? onRegenerate;
   final VoidCallback? onQuote;
+  final VoidCallback? onSpeak;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +118,8 @@ class AssistantMessage extends StatelessWidget {
               child: Row(
                 children: [
                   _SmallAction(icon: Icons.copy_rounded, label: 'Copy', onTap: onCopy),
+                  if (onSpeak != null) const SizedBox(width: 4),
+                  if (onSpeak != null) _SmallAction(icon: Icons.volume_up_outlined, label: 'Read aloud', onTap: onSpeak),
                   if (onQuote != null) const SizedBox(width: 4),
                   if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
                   if (onRegenerate != null) const SizedBox(width: 4),
@@ -414,9 +417,34 @@ class _ToolCardState extends State<ToolCard> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: p.codeBg, borderRadius: BorderRadius.circular(10)),
               child: SingleChildScrollView(
-                child: SelectableText(
-                  output,
-                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, height: 1.5, color: tool.ok ? p.ink : p.danger),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Pressable(
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: output));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.copy_rounded, size: 12, color: p.faint),
+                              const SizedBox(width: 4),
+                              Text('Copy', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SelectableText(
+                      output,
+                      style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, height: 1.5, color: tool.ok ? p.ink : p.danger),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -549,6 +577,17 @@ class ShellCard extends StatelessWidget {
                 child: Text('\$ ${entry.command}', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink, fontWeight: FontWeight.w600)),
               ),
               Text('exit ${entry.rc}', style: context.text.labelSmall?.copyWith(color: entry.rc == 0 ? p.faint : p.danger)),
+              if (entry.output.trim().isNotEmpty)
+                Pressable(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: stripAnsi(entry.output).trim()));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Icon(Icons.copy_rounded, size: 13, color: p.faint),
+                  ),
+                ),
             ],
           ),
           if (entry.output.trim().isNotEmpty)

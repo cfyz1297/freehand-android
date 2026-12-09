@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/motion.dart';
+import '../../core/feedback.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -126,7 +127,8 @@ class _ComposerState extends State<Composer> {
 
   void _send() {
     if (!_canSend) return;
-    HapticFeedback.lightImpact();
+    if (AppFeedback.haptics) HapticFeedback.lightImpact();
+    if (AppFeedback.sounds) SystemSound.play(SystemSoundType.click);
     widget.onSend(widget.controller.text.trim(), _mode);
     widget.controller.clear();
     setState(() => _panel = null);

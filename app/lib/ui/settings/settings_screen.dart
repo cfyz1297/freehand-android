@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'advanced_screen.dart';
 import 'all_features_screen.dart';
+import 'settings_search.dart';
 import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'archived_screen.dart';
@@ -44,6 +45,11 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(width: 2),
                   Text(tr(context, 'Settings', 'Настройки'), style: context.text.headlineMedium),
                   const Spacer(),
+                  IconButton(
+                    tooltip: tr(context, 'Search settings', 'Поиск настроек'),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsSearchScreen())),
+                    icon: const Icon(Icons.search_rounded, size: 20),
+                  ),
                   const BrushMark(size: 19),
                 ],
               ),
@@ -125,6 +131,26 @@ class SettingsScreen extends StatelessWidget {
                         title: tr(context, 'Chat text size', 'Размер текста в чате'),
                         value: '${(app.chatScale * 100).round()}%',
                         onTap: () => _chatScale(context, app),
+                      ),
+                      SettingsRow(
+                        icon: Icons.vibration_rounded,
+                        title: tr(context, 'Haptics', 'Тактильность'),
+                        subtitle: tr(context, 'Vibrate on taps and long presses', 'Вибрация при нажатиях'),
+                        trailing: Switch.adaptive(
+                          value: app.haptics,
+                          activeColor: p.accent,
+                          onChanged: (v) => app.setHaptics(v),
+                        ),
+                      ),
+                      SettingsRow(
+                        icon: Icons.volume_up_outlined,
+                        title: tr(context, 'Sounds', 'Звуки'),
+                        subtitle: tr(context, 'A quiet click when a message is sent', 'Тихий щелчок при отправке'),
+                        trailing: Switch.adaptive(
+                          value: app.sounds,
+                          activeColor: p.accent,
+                          onChanged: (v) => app.setSounds(v),
+                        ),
                       ),
                       SettingsRow(
                         icon: Icons.psychology_outlined,

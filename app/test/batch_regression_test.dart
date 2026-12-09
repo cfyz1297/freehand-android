@@ -15,6 +15,16 @@ void main() {
     expect(controller, contains('editLast'));
   });
 
+  test('settings search, feel and voice are wired', () {
+    final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
+    final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
+    expect(settings, contains('SettingsSearchScreen'));
+    expect(settings, contains('setHaptics'));
+    expect(settings, contains('setSounds'));
+    expect(chat, contains('Voice.speak'));
+    expect(File('lib/core/voice.dart').existsSync(), isTrue);
+  });
+
   test('all features hub and chat scale are reachable', () {
     final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
     expect(settings, contains('AllFeaturesScreen'));

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../data/runtime.dart';
+import '../core/feedback.dart';
 import '../core/notifications.dart';
 import 'chat_controller.dart';
 
@@ -37,6 +38,8 @@ class AppState extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   String accent = 'ember';
   bool showThinking = true;
+  bool haptics = true;
+  bool sounds = false;
 
   final Map<String, ChatController> _chats = {};
 
@@ -83,6 +86,10 @@ class AppState extends ChangeNotifier {
     showThinking = _prefs!.getBool('show_thinking') ?? true;
     language = _prefs!.getString('language') ?? 'system';
     chatScale = _prefs!.getDouble('chat_scale') ?? 1.0;
+    haptics = _prefs!.getBool('haptics') ?? true;
+    sounds = _prefs!.getBool('sounds') ?? false;
+    AppFeedback.haptics = haptics;
+    AppFeedback.sounds = sounds;
     try {
       appVersion = (await PackageInfo.fromPlatform()).version;
     } catch (_) {
@@ -338,6 +345,20 @@ class AppState extends ChangeNotifier {
   Future<void> setShowThinking(bool value) async {
     showThinking = value;
     await _prefs?.setBool('show_thinking', value);
+    notifyListeners();
+  }
+
+  Future<void> setHaptics(bool value) async {
+    haptics = value;
+    AppFeedback.haptics = value;
+    await _prefs?.setBool('haptics', value);
+    notifyListeners();
+  }
+
+  Future<void> setSounds(bool value) async {
+    sounds = value;
+    AppFeedback.sounds = value;
+    await _prefs?.setBool('sounds', value);
     notifyListeners();
   }
 

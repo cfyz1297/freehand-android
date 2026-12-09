@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../core/voice.dart';
 import '../../data/chat_timeline.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -555,6 +556,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
                   onQuote: () => _quote(block.answer!.text),
+                  onSpeak: () => Voice.speak(block.answer!.text),
                   onRegenerate: identical(lastAnswer, block.answer)
                       ? () async {
                           try {

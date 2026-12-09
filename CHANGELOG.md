@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- Settings search, haptics and sound switches.
+- Read aloud for replies through Android TextToSpeech.
+- Copy output from tool and shell cards.
+- Error notifications in the background.
+- All features hub and regression coverage for the batch.
+
+
 ## 0.4.0
 
 - Model picker rebuilt after dsh-go: channels, searchable cards, instant apply,

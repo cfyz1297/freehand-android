@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/feedback.dart';
 import '../../core/motion.dart';
 
 class Pressable extends StatefulWidget {
@@ -48,14 +49,14 @@ class _PressableState extends State<Pressable> {
         onTapUp: active
             ? (_) {
                 _set(false);
-                if (widget.haptic) HapticFeedback.lightImpact();
+                if (widget.haptic && AppFeedback.haptics) HapticFeedback.lightImpact();
                 widget.onTap?.call();
               }
             : null,
         onLongPress: widget.onLongPress == null
             ? null
             : () {
-                if (widget.haptic) HapticFeedback.mediumImpact();
+                if (widget.haptic && AppFeedback.haptics) HapticFeedback.mediumImpact();
                 widget.onLongPress!.call();
               },
         child: AnimatedScale(

@@ -11,6 +11,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val METHODS = "io.github.cfyz1297.freehand/runtime"
         private const val EVENTS = "io.github.cfyz1297.freehand/runtime/events"
+        private const val VOICE = "io.github.cfyz1297.freehand/voice"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,9 +20,12 @@ class MainActivity : FlutterActivity() {
         window.navigationBarColor = Color.TRANSPARENT
     }
 
+    private lateinit var voice: VoiceBridge
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val controller = RuntimeController.get(applicationContext)
+        voice = VoiceBridge(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHODS).setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(controller.statusMap())
@@ -35,6 +39,19 @@ class MainActivity : FlutterActivity() {
                     result.success(controller.phoneStorage())
                 }
                 "openLogs" -> result.success(true)
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOICE).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "speak" -> {
+                    voice.speak(call.argument<String>("text") ?: "")
+                    result.success(true)
+                }
+                "stop" -> {
+                    voice.stop()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -54,5 +71,10 @@ class MainActivity : FlutterActivity() {
                 }
             },
         )
+    }
+
+    override fun onDestroy() {
+        if (::voice.isInitialized) voice.shutdown()
+        super.onDestroy()
     }
 }
