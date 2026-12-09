@@ -35,6 +35,18 @@ void main() {
     expect(File('lib/ui/settings/advanced_screen.dart').existsSync(), isFalse);
   });
 
+  test('model picking uses the requested connection and persists it', () {
+    final catalog = File('lib/ui/chat/model_catalog.dart').readAsStringSync();
+    final home = File('lib/ui/shell/home_shell.dart').readAsStringSync();
+    final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
+    final provider = File('lib/ui/chat/provider_sheet.dart').readAsStringSync();
+    expect(catalog, contains('requested?.id'));
+    expect(home, contains("'model': model"));
+    expect(chat, contains("'model': choice.model"));
+    expect(provider, contains('/inference/go/openai/v1/models'));
+    expect(File('lib/ui/settings/advanced_screen.dart').existsSync(), isFalse);
+  });
+
   test('all features hub and chat scale are reachable', () {
     final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
     expect(settings, contains('AllFeaturesScreen'));

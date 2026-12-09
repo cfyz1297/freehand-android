@@ -437,12 +437,24 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
     try {
       final headers = <String, String>{'Accept': 'application/json'};
       if (_key.text.trim().isNotEmpty) headers['Authorization'] = 'Bearer ${_key.text.trim()}';
-      final response = await http.get(_modelsUrl(base), headers: headers);
-      if (response.statusCode != 200) {
-        throw StateError('HTTP ${response.statusCode}: ${response.body.substring(0, response.body.length.clamp(0, 180).toInt())}');
+      Object? lastError;
+      http.Response? response;
+      for (final url in _modelsUrls(base)) {
+        try {
+          final got = await http.get(url, headers: headers);
+          if (got.statusCode == 200) {
+            response = got;
+            break;
+          }
+          lastError = StateError('HTTP ${got.statusCode} at $url');
+        } catch (e) {
+          lastError = e;
+        }
       }
+      if (response == null) throw lastError ?? StateError('Could not load models');
       final data = asMap(jsonDecode(response.body));
-      final items = asList(data['data']).map(asMap).where((m) {
+      final raw = asList(data['data']).isNotEmpty ? asList(data['data']) : asList(data['models']);
+      final items = raw.map(asMap).where((m) {
         final type = strOf(m['type'], 'chat');
         return type.isEmpty || type == 'chat';
       }).toList()
@@ -465,17 +477,25 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
     }
   }
 
-  Uri _modelsUrl(String base) {
+  /// OpenCode has used both the chat-completions path and a sibling catalog
+  /// path for model discovery; try the known spellings before giving up.
+  List<Uri> _modelsUrls(String base) {
     final uri = Uri.parse(base);
     final path = uri.path.replaceAll(RegExp(r'/+$'), '');
-    // OpenCode's chat base ends in /openai/v1, but its catalog lives one level up.
     if (path.endsWith('/inference/go/openai/v1')) {
-      return uri.replace(path: '/inference/go/v1/models');
+      return [
+        uri.replace(path: '/inference/go/openai/v1/models'),
+        uri.replace(path: '/inference/go/v1/models'),
+        uri.replace(path: '/inference/go/models'),
+      ];
     }
     if (path.endsWith('/inference/openai/v1')) {
-      return uri.replace(path: '/inference/v1/models');
+      return [
+        uri.replace(path: '/inference/openai/v1/models'),
+        uri.replace(path: '/inference/v1/models'),
+      ];
     }
-    return Uri.parse('$base/models');
+    return [Uri.parse('$base/models')];
   }
 
   Future<void> _pickModel() async {
