@@ -15,6 +15,7 @@ class ChatController extends ChangeNotifier {
     this.onTitle,
     this.onRefreshList,
     this.onFinished,
+    this.onFailed,
   });
 
   final FreehandClient api;
@@ -22,6 +23,7 @@ class ChatController extends ChangeNotifier {
   final void Function(String title)? onTitle;
   final Future<void> Function()? onRefreshList;
   final void Function(String title)? onFinished;
+  final void Function(String message)? onFailed;
 
   SessionRow session;
   SessionState? state;
@@ -90,6 +92,9 @@ class ChatController extends ChangeNotifier {
         }
         if (event.type == 'turn_end') {
           onFinished?.call(timeline.title);
+        }
+        if (event.type == 'error') {
+          onFailed?.call(strOf(event.data['error'], strOf(event.data['message'])));
         }
         if (wasBusy != busy || event.type == 'hello') notifyListeners();
         notifyListeners();

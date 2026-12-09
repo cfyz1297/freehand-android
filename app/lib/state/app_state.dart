@@ -273,6 +273,7 @@ class AppState extends ChangeNotifier {
       },
       onRefreshList: refresh,
       onFinished: (title) => Notifications.turnFinished(title),
+      onFailed: (message) => Notifications.failed(message),
     );
     _chats[row.id] = controller;
     controller.load();

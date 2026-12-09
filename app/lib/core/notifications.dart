@@ -30,6 +30,29 @@ class Notifications {
     }
   }
 
+  static Future<void> failed(String message) async {
+    if (!_ready) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final ru = WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ru';
+    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) return;
+    try {
+      await _plugin.show(
+        id: 42,
+        title: ru ? 'Freehand: ошибка' : 'Freehand error',
+        body: message.trim().isEmpty ? (ru ? 'Ход завершился с ошибкой.' : 'The turn failed.') : message.trim(),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'freehand_turns',
+            'Finished turns',
+            channelDescription: 'Tells you when Freehand has finished a task',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
   static Future<void> turnFinished(String title) async {
     if (!_ready) return;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
