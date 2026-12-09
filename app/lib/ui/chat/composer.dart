@@ -52,6 +52,7 @@ class Composer extends StatefulWidget {
 class _ComposerState extends State<Composer> {
   String _mode = 'steer';
   String? _panel; // slash | files
+  int _lastEscape = 0;
 
   @override
   void initState() {
@@ -184,21 +185,35 @@ class _ComposerState extends State<Composer> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
-                  child: TextField(
-                    controller: widget.controller,
-                    focusNode: widget.focusNode,
-                    enabled: widget.enabled,
-                    minLines: 1,
-                    maxLines: 8,
-                    textInputAction: TextInputAction.newline,
-                    keyboardType: TextInputType.multiline,
-                    style: context.text.bodyLarge?.copyWith(fontSize: 15.5, height: 1.45),
-                    cursorColor: p.accent,
-                    onSubmitted: (_) => _send(),
-                    decoration: InputDecoration(
-                      hintText: widget.hint,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.only(bottom: 10),
+                  child: CallbackShortcuts(
+                    bindings: {
+                      const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
+                      const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
+                      const SingleActivator(LogicalKeyboardKey.escape): () {
+                        final now = DateTime.now().millisecondsSinceEpoch;
+                        if (now - _lastEscape < 500) {
+                          _lastEscape = 0;
+                          widget.onStop();
+                        } else {
+                          _lastEscape = now;
+                        }
+                      },
+                    },
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: widget.focusNode,
+                      enabled: widget.enabled,
+                      minLines: 1,
+                      maxLines: 8,
+                      textInputAction: TextInputAction.newline,
+                      keyboardType: TextInputType.multiline,
+                      style: context.text.bodyLarge?.copyWith(fontSize: 15.5, height: 1.45),
+                      cursorColor: p.accent,
+                      decoration: InputDecoration(
+                        hintText: widget.hint,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.only(bottom: 10),
+                      ),
                     ),
                   ),
                 ),
