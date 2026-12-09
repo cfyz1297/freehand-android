@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3
+
+- The connection model field is now a selector: tap it to pick from the provider
+  list (with the OpenCode Go fallback); no model ID typing.
+- The custom OpenCode form uses the same tap-to-choose selector.
+
+
 ## 0.5.2
 
 - OpenCode Go model discovery now asks `/inference/go/v1/models` instead of the chat

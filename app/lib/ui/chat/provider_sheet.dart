@@ -594,10 +594,15 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
                   Expanded(
                     child: TextField(
                       controller: _model,
+                      readOnly: true,
+                      onTap: _loading ? null : _pickModel,
                       style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
                       decoration: InputDecoration(
                         labelText: tr(context, 'Model', 'Модель'),
-                        helperText: selected == null ? null : strOf(selected['name']),
+                        suffixIcon: const Icon(Icons.expand_more_rounded, size: 18),
+                        helperText: selected == null
+                            ? tr(context, 'Tap to choose a model', 'Нажми, чтобы выбрать модель')
+                            : strOf(selected['name']),
                       ),
                     ),
                   ),

@@ -231,26 +231,21 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   decoration: const InputDecoration(labelText: 'API base', hintText: 'https://…/v1'),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: model,
-                        style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                        decoration: const InputDecoration(labelText: 'Default model'),
-                      ),
-                    ),
-                    if (item != null) ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () async {
+                TextField(
+                  controller: model,
+                  readOnly: item != null,
+                  onTap: item == null
+                      ? null
+                      : () async {
                           final chosen = await _chooseModel(strOf(item['id']), model.text.trim());
                           if (chosen != null) model.text = chosen;
                         },
-                        child: Text(tr(context, 'Choose', 'Выбрать')),
-                      ),
-                    ],
-                  ],
+                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
+                  decoration: InputDecoration(
+                    labelText: 'Default model',
+                    suffixIcon: item == null ? null : const Icon(Icons.expand_more_rounded, size: 18),
+                    helperText: item == null ? null : tr(context, 'Tap to choose from the provider list', 'Нажми, чтобы выбрать из списка провайдера'),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
