@@ -10,9 +10,11 @@ import '../common/pressable.dart';
 import 'markdown_view.dart';
 
 class UserMessage extends StatelessWidget {
-  const UserMessage({super.key, required this.entry, this.onImage});
+  const UserMessage({super.key, required this.entry, this.onImage, this.onEdit, this.onQuote});
   final UserEntry entry;
   final void Function(String name)? onImage;
+  final VoidCallback? onEdit;
+  final VoidCallback? onQuote;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +59,18 @@ class UserMessage extends StatelessWidget {
               entry.text,
               style: context.text.bodyLarge?.copyWith(fontSize: 15, height: 1.45, color: p.ink),
             ),
+            if (onEdit != null || onQuote != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
+                    if (onEdit != null) const SizedBox(width: 4),
+                    if (onEdit != null) _SmallAction(icon: Icons.edit_outlined, label: 'Edit', onTap: onEdit),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -65,10 +79,11 @@ class UserMessage extends StatelessWidget {
 }
 
 class AssistantMessage extends StatelessWidget {
-  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate});
+  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate, this.onQuote});
   final AssistantEntry entry;
   final VoidCallback? onCopy;
   final VoidCallback? onRegenerate;
+  final VoidCallback? onQuote;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +117,8 @@ class AssistantMessage extends StatelessWidget {
               child: Row(
                 children: [
                   _SmallAction(icon: Icons.copy_rounded, label: 'Copy', onTap: onCopy),
+                  if (onQuote != null) const SizedBox(width: 4),
+                  if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
                   if (onRegenerate != null) const SizedBox(width: 4),
                   if (onRegenerate != null)
                     _SmallAction(icon: Icons.refresh_rounded, label: 'Regenerate', onTap: onRegenerate),

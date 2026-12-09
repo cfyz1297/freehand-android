@@ -269,6 +269,26 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  void _quote(String text) {
+    final quoted = text.trim().split('\n').take(6).map((line) => '> $line').join('\n');
+    final existing = _composer.text.trim();
+    _composer.text = existing.isEmpty ? '$quoted\n\n' : '${_composer.text}\n$quoted\n\n';
+    _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
+    _focus.requestFocus();
+  }
+
+  Future<void> _editLast(ChatController c) async {
+    try {
+      final text = await c.editLast();
+      if (text == null) return;
+      _composer.text = text;
+      _composer.selection = TextSelection.collapsed(offset: text.length);
+      _focus.requestFocus();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _sendQueuedNow(ChatController c, String text) async {
     await c.unqueue(text: text);
     await c.send(text, mode: 'steer');
@@ -517,7 +537,15 @@ class _ChatScreenState extends State<ChatScreen> {
               final last = index == blocks.length - 1;
               Widget child;
               if (block.isUser) {
-                child = UserMessage(entry: block.user!, onImage: _showPicture);
+                final lastUser = c.timeline.entries.whereType<UserEntry>().lastOrNull;
+                child = UserMessage(
+                  entry: block.user!,
+                  onImage: _showPicture,
+                  onQuote: () => _quote(block.user!.text),
+                  onEdit: identical(lastUser, block.user) && (block.user!.n ?? 0) > 0
+                      ? () => _editLast(c)
+                      : null,
+                );
               } else if (block.isAnswer) {
                 final lastAnswer = c.timeline.entries.whereType<AssistantEntry>().lastOrNull;
                 child = AssistantMessage(
@@ -526,6 +554,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     Clipboard.setData(ClipboardData(text: block.answer!.text));
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
+                  onQuote: () => _quote(block.answer!.text),
                   onRegenerate: identical(lastAnswer, block.answer)
                       ? () async {
                           try {

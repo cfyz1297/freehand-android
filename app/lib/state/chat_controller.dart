@@ -154,6 +154,15 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  Future<String?> editLast() async {
+    if (busy) return null;
+    final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
+    if (user == null || user.n == null || user.n! <= 0) return null;
+    await api.rewind(id, user.n! - 1, what: 'conversation');
+    await refresh();
+    return user.text;
+  }
+
   Future<void> regenerate() async {
     if (busy) return;
     final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
