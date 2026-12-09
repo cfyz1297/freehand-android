@@ -70,6 +70,12 @@ class SettingsScreen extends StatelessWidget {
                     title: tr(context, 'AI', 'ИИ'),
                     children: [
                       SettingsRow(
+                        icon: Icons.apps_rounded,
+                        title: tr(context, 'All features', 'Все функции'),
+                        subtitle: tr(context, 'Every screen in one place', 'Все экраны в одном месте'),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllFeaturesScreen())),
+                      ),
+                      SettingsRow(
                         icon: Icons.key_rounded,
                         title: tr(context, 'Models & keys', 'Модели и ключи'),
                         subtitle: account.isEmpty
