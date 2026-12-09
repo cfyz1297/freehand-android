@@ -1,13 +1,17 @@
 # Changelog
 
-## 0.4.0 (unreleased batch)
+## 0.4.0
 
-- Composer: Steer / Interrupt and send / Queue selected by long-press; queued messages
-  can be sent now or undone into the composer.
-- Chat: regenerate the last answer; chat text size setting; send modes.
-- Models: saved connections can be tested; model picker has grouped channels, search,
-  favourites, recents and effort pills.
-- Settings: provider test and chat text size.
+- Model picker rebuilt after dsh-go: channels, searchable cards, instant apply,
+  favourites and recents per connection, effort pills, Manage connections.
+- Custom connections are visible and selectable; choosing a model from another
+  connection activates it and starts a fresh conversation on the right provider.
+- Composer: Steer / Interrupt and send / Queue by long-press; queued messages can be
+  sent now or undone; Ctrl/Cmd+Enter sends; Esc twice stops; nine attachments.
+- Chat: regenerate the last answer, quote or edit the last message, chat text size.
+- Settings: provider test, All features hub, Russian localization additions.
+- Setup: persistent errors/logs, atomic PRoot replacement, reconnect instead of
+  starting a second engine after the first is ready.
 
 
 ## 0.3.6
