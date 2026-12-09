@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'advanced_screen.dart';
+import 'all_features_screen.dart';
 import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'archived_screen.dart';
