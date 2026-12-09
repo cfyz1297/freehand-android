@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+- Fix: the model picker opened from a connection now opens that connection, not the
+  globally active one.
+- Fix: switching to an OpenCode Go (or other) connection sends the picked model during
+  activation, so the new session really uses it; the choice is saved on the connection.
+- Fix: failed model discovery is shown for the connection instead of hiding it.
+- Removed the duplicate “New conversation defaults” model/provider screen; the chat
+  picker and Connections are the single place to choose models.
+
+
 ## 0.5.0
 
 - Settings search, haptics and sound switches.

@@ -25,6 +25,16 @@ void main() {
     expect(File('lib/core/voice.dart').existsSync(), isTrue);
   });
 
+  test('model picking uses the requested connection and persists it', () {
+    final catalog = File('lib/ui/chat/model_catalog.dart').readAsStringSync();
+    final home = File('lib/ui/shell/home_shell.dart').readAsStringSync();
+    final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
+    expect(catalog, contains('requested?.id'));
+    expect(home, contains("'model': model"));
+    expect(chat, contains("'model': choice.model"));
+    expect(File('lib/ui/settings/advanced_screen.dart').existsSync(), isFalse);
+  });
+
   test('all features hub and chat scale are reachable', () {
     final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
     expect(settings, contains('AllFeaturesScreen'));

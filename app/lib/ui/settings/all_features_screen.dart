@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../common/pressable.dart';
-import 'advanced_screen.dart';
 import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'mcp_screen.dart';
@@ -27,7 +26,6 @@ class AllFeaturesScreen extends StatelessWidget {
           _Section(title: tr(context, 'Models', 'Модели'), children: [
             _Card(icon: Icons.hub_outlined, title: tr(context, 'Connections', 'Подключения'), subtitle: tr(context, 'Providers, keys and their models', 'Провайдеры, ключи и модели'), onTap: () => _open(context, const ConnectionsScreen())),
             _Card(icon: Icons.speed_outlined, title: tr(context, 'Plan limits', 'Лимиты тарифа'), subtitle: tr(context, 'Provider quotas and OpenCode Go usage', 'Квоты и расход OpenCode Go'), onTap: () => _open(context, const LimitsScreen())),
-            _Card(icon: Icons.tune_rounded, title: tr(context, 'New conversation defaults', 'Новый разговор по умолчанию'), subtitle: tr(context, 'Model, effort and connection', 'Модель, effort и подключение'), onTap: () => _open(context, const AdvancedScreen())),
           ]),
           _Section(title: tr(context, 'Agent', 'Агент'), children: [
             _Card(icon: Icons.extension_outlined, title: tr(context, 'Skills', 'Скиллы'), subtitle: tr(context, 'Instructions the agent can load', 'Инструкции агента'), onTap: () => _open(context, const SkillsScreen())),

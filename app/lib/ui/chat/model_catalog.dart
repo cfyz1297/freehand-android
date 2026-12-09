@@ -18,10 +18,11 @@ class ModelChoice {
 }
 
 class _Channel {
-  const _Channel({required this.id, required this.name, required this.reply});
+  const _Channel({required this.id, required this.name, required this.reply, this.error});
   final String id;
   final String name;
   final ModelsReply reply;
+  final String? error;
 }
 
 /// A grouped model picker modelled after dsh-go: channels (connections) filter
@@ -120,9 +121,21 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
         final id = strOf(item['id']);
         try {
           final reply = await api.models(connection: id);
-          if (reply.models.isNotEmpty) loaded.add(_Channel(id: id, name: strOf(item['name'], id), reply: reply));
-        } catch (_) {
-          // A broken provider must not hide the others.
+          loaded.add(_Channel(
+            id: id,
+            name: strOf(item['name'], id),
+            reply: reply,
+            error: reply.models.isEmpty ? 'No models returned. Check the key and API base.' : null,
+          ));
+        } catch (e) {
+          // Show the broken channel instead of hiding it: otherwise an OpenCode
+          // Go connection looks like it does not exist at all.
+          loaded.add(_Channel(
+            id: id,
+            name: strOf(item['name'], id),
+            reply: const ModelsReply(models: [], current: '', modelsScope: '', efforts: {}),
+            error: '$e',
+          ));
         }
       }
       if (!loaded.any((c) => c.id == active) && (widget.app.models?.models.isNotEmpty ?? false)) {
@@ -131,9 +144,13 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
       if (!mounted) return;
       setState(() {
         _channels = loaded;
-        _shown = loaded.any((c) => c.id == active) ? active : loaded.firstOrNull?.id;
+        // A picker opened for a specific connection (Connections → Choose) must
+        // open that channel, not whichever connection is globally active.
+        final requested = loaded.where((c) => c.id == widget.connection).firstOrNull;
+        _shown = requested?.id ??
+            (loaded.where((c) => c.id == active).firstOrNull?.id ?? loaded.firstOrNull?.id);
         final shown = loaded.where((c) => c.id == _shown).firstOrNull;
-        if (shown != null && !shown.reply.models.any((m) => m.id == _selected)) {
+        if (shown != null && shown.reply.models.isNotEmpty && !shown.reply.models.any((m) => m.id == _selected)) {
           _selected = shown.reply.current.isNotEmpty ? shown.reply.current : shown.reply.models.first.id;
         }
         _loading = false;
@@ -259,7 +276,9 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                           child: Pressable(
                             onTap: () => setState(() {
                               _shown = channel.id;
-                              if (!channel.reply.models.any((m) => m.id == _selected)) {
+                              if (channel.reply.models.isEmpty) {
+                                _selected = '';
+                              } else if (!channel.reply.models.any((m) => m.id == _selected)) {
                                 _selected = channel.reply.current.isNotEmpty ? channel.reply.current : channel.reply.models.first.id;
                               }
                             }),
@@ -320,7 +339,18 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                 ),
               const SizedBox(height: 4),
               Expanded(
-                child: GridView.builder(
+                child: shown?.error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            '${tr(context, 'Could not load models for', 'Не удалось загрузить модели для')} ${shown!.name}:\n${shown.error}',
+                            textAlign: TextAlign.center,
+                            style: context.text.bodySmall?.copyWith(color: p.danger),
+                          ),
+                        ),
+                      )
+                    : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../common/pressable.dart';
-import 'advanced_screen.dart';
 import 'all_features_screen.dart';
 import 'archived_screen.dart';
 import 'connections_screen.dart';
@@ -36,7 +35,6 @@ class _SettingsSearchScreenState extends State<SettingsSearchScreen> {
     final entries = <_Entry>[
       _Entry(Icons.hub_outlined, tr(context, 'Connections', 'Подключения'), tr(context, 'Providers, keys and models', 'Провайдеры, ключи и модели'), const ConnectionsScreen()),
       _Entry(Icons.speed_outlined, tr(context, 'Plan limits', 'Лимиты тарифа'), tr(context, 'Provider quotas, OpenCode Go usage', 'Квоты и расход OpenCode Go'), const LimitsScreen()),
-      _Entry(Icons.tune_rounded, tr(context, 'New conversation defaults', 'Новый разговор по умолчанию'), tr(context, 'Default model and effort', 'Модель и effort по умолчанию'), const AdvancedScreen()),
       _Entry(Icons.extension_outlined, tr(context, 'Skills', 'Скиллы'), tr(context, 'Instructions the agent can load', 'Инструкции агента'), const SkillsScreen()),
       _Entry(Icons.cable_rounded, 'MCP', tr(context, 'Tools from MCP servers', 'Инструменты MCP'), const McpScreen()),
       _Entry(Icons.workspaces_outline, tr(context, 'Workspaces', 'Workspaces'), tr(context, 'Temporary worktrees and disk space', 'Worktree и место'), const WorkspacesScreen()),

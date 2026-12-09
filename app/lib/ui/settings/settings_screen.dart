@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'advanced_screen.dart';
 import 'all_features_screen.dart';
 import 'settings_search.dart';
 import 'connections_screen.dart';
@@ -94,12 +93,6 @@ class SettingsScreen extends StatelessWidget {
                         title: tr(context, 'Plan limits', 'Лимиты тарифа'),
                         subtitle: tr(context, 'Quota reported by the provider', 'Квота от провайдера'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LimitsScreen())),
-                      ),
-                      SettingsRow(
-                        icon: Icons.tune_rounded,
-                        title: tr(context, 'New conversation defaults', 'Настройки новых разговоров'),
-                        subtitle: tr(context, 'Provider, model and reasoning effort', 'Провайдер, модель и reasoning effort'),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdvancedScreen())),
                       ),
                     ],
                   ),

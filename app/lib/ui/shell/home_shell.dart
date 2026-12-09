@@ -85,7 +85,11 @@ class _HomeShellState extends State<HomeShell> {
     final api = app.api;
     if (api != null && (app.overview?.connection ?? 'current') != connection) {
       try {
-        await api.workbenchAction('connection', {'operation': 'activate', 'id': connection});
+        await api.workbenchAction('connection', {
+          'operation': 'activate',
+          'id': connection,
+          'model': model,
+        });
         await app.refresh();
       } catch (e) {
         if (mounted) {

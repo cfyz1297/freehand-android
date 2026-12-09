@@ -261,9 +261,24 @@ class _ChatScreenState extends State<ChatScreen> {
     if (chat != null) {
       await chat!.configure('model', choice.model);
       if (choice.effort.isNotEmpty) await chat!.configure('reasoning_effort', choice.effort);
+      // Keep the connection's default in step with the chat choice, so the
+      // next new conversation does not silently fall back to the old model.
+      if (active.isNotEmpty) {
+        try {
+          await app.api?.workbenchAction('connection', {
+            'operation': 'activate',
+            'id': active,
+            'model': choice.model,
+          });
+        } catch (_) {}
+      }
     } else {
       if (wantsAnotherConnection && app.api != null) {
-        await app.api!.workbenchAction('connection', {'operation': 'activate', 'id': choice.connection});
+        await app.api!.workbenchAction('connection', {
+          'operation': 'activate',
+          'id': choice.connection,
+          'model': choice.model,
+        });
         await app.refresh();
       }
       widget.onDefaultModel?.call(choice.model, choice.effort);
