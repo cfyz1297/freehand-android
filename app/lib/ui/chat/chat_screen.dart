@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -7,8 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/draft_text.dart';
+import '../../core/camera.dart';
+import '../../core/image_metadata.dart';
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
+import '../../core/share_card.dart';
 import '../../core/theme.dart';
 import '../../core/voice.dart';
 import '../../data/chat_timeline.dart';
@@ -16,6 +21,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../state/chat_controller.dart';
 import '../common/fade_in.dart';
+import '../common/image_viewer.dart';
 import '../common/pressable.dart';
 import 'composer.dart';
 import 'message_view.dart';
@@ -23,6 +29,7 @@ import 'model_catalog.dart';
 import 'pickers.dart';
 import 'provider_sheet.dart';
 import 'session_sheet.dart';
+import 'share_card.dart';
 import 'welcome_view.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -70,6 +77,9 @@ class _ChatScreenState extends State<ChatScreen> {
   int _lastRevision = -1;
   bool _sendingDraft = false;
   bool _listening = false;
+  bool _dictateCancelled = false;
+  TextEditingValue? _dictateBase;
+  StreamSubscription<String>? _partialSub;
   final List<_Attachment> _attachments = [];
   final _noChat = ValueNotifier<int>(0);
 
@@ -81,6 +91,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _scroll.addListener(_onScroll);
     _attach(chat);
     WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(force: true));
+    unawaited(_recoverLostPhotos());
   }
 
   @override
@@ -134,6 +145,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     chat?.removeListener(_onChat);
+    _partialSub?.cancel();
     _composer.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -151,13 +163,16 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _sendingDraft = true);
       try {
         await widget.onDraftSend(text, mode, images);
-        _composer.clear();
-        setState(() => _attachments.clear());
-        _stick = true;
+        if (!mounted) return;
+        setState(() {
+          _attachments.clear();
+          _stick = true;
+        });
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
         }
+        rethrow;
       } finally {
         if (mounted) setState(() => _sendingDraft = false);
       }
@@ -165,47 +180,186 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     try {
       await c.send(text, mode: mode, images: images);
-      _composer.clear();
-      setState(() => _attachments.clear());
-      _stick = true;
+      if (!mounted) return;
+      setState(() {
+        _attachments.clear();
+        _stick = true;
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _recoverDraft(DraftRecovery recovery) async {
+    if (!mounted) return;
+    final merged = mergeRecoveredDraft(_composer.text, recovery.text);
+    if (merged != _composer.text) {
+      _composer.text = merged;
+      _composer.selection = TextSelection.collapsed(offset: merged.length);
+      _focus.requestFocus();
+    }
+    final c = chat;
+    if (c == null) return;
+    for (final name in recovery.pictures) {
+      if (_attachments.length >= 9) break;
+      if (_attachments.any((a) => a.name == name)) continue;
+      try {
+        final bytes = await c.api.imageBytes(c.id, name);
+        if (!mounted) return;
+        setState(() => _attachments.add(_Attachment(name, bytes)));
+      } catch (_) {
+        // The text is still restored; the user can attach the picture again.
       }
     }
   }
 
   Future<void> _dictate() async {
-    if (_listening) return;
+    if (_listening) {
+      _dictateCancelled = true;
+      await Voice.cancel();
+      return;
+    }
+    _dictateBase = _composer.value;
+    _dictateCancelled = false;
     setState(() => _listening = true);
+    _partialSub = Voice.partials.listen((text) {
+      if (mounted && !_dictateCancelled) _applyDictation(text);
+    });
+    final app = context.read<AppState>();
     try {
-      final text = await Voice.listen();
+      final text = await Voice.listen(
+        locale: app.voiceLocale,
+        preferOffline: app.voiceOffline,
+        service: app.speechService,
+      );
+      if (!mounted) return;
+      if (_dictateCancelled) return;
+      await _partialSub?.cancel();
+      _partialSub = null;
       if (!mounted) return;
       if (text == null) {
+        _restoreDictation();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(tr(context, 'Voice input is unavailable or nothing was recognized', 'Голосовой ввод недоступен или речь не распознана')),
         ));
         return;
       }
-      final value = _composer.value;
-      final start = value.selection.start >= 0 ? value.selection.start : value.text.length;
-      final end = value.selection.end >= 0 ? value.selection.end : value.text.length;
-      _composer.value = TextEditingValue(
-        text: value.text.replaceRange(start, end, text),
-        selection: TextSelection.collapsed(offset: start + text.length),
-      );
+      _applyDictation(text);
       _focus.requestFocus();
     } finally {
+      await _partialSub?.cancel();
+      _partialSub = null;
+      if (_dictateCancelled && mounted) _restoreDictation();
+      _dictateBase = null;
       if (mounted) setState(() => _listening = false);
     }
   }
 
+  void _applyDictation(String text) {
+    final base = _dictateBase;
+    if (base == null) return;
+    final start = (base.selection.start >= 0 ? base.selection.start : base.text.length).clamp(0, base.text.length);
+    final end = (base.selection.end >= 0 ? base.selection.end : base.text.length).clamp(start, base.text.length);
+    _composer.value = TextEditingValue(
+      text: base.text.replaceRange(start, end, text),
+      selection: TextSelection.collapsed(offset: start + text.length),
+    );
+  }
+
+  void _restoreDictation() {
+    final base = _dictateBase;
+    if (base != null) _composer.value = base;
+  }
+
+  Future<void> _openAttachmentMenu() async {
+    final p = context.colors;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.photo_library_outlined, color: p.ink),
+              title: Text(tr(context, 'Photo library', 'Галерея')),
+              onTap: () => Navigator.pop(context, 'library'),
+            ),
+            ListTile(
+              leading: Icon(Icons.photo_camera_outlined, color: p.ink),
+              title: Text(tr(context, 'Take a photo', 'Сделать фото')),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'library') {
+      await _pickImage();
+    } else if (choice == 'camera') {
+      await _takePhoto();
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    if (_attachments.length >= 9) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+      return;
+    }
+    try {
+      final photo = await capturePhoto();
+      if (photo == null || !mounted) return;
+      if (_attachments.length >= 9) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+        return;
+      }
+      if (photo.bytes.length > 4 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${photo.name} is larger than 4 MB')));
+        return;
+      }
+      setState(() => _attachments.add(_Attachment(photo.name, photo.bytes)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _recoverLostPhotos() async {
+    try {
+      final photos = await recoverLostCameraImages();
+      if (!mounted || photos.isEmpty) return;
+      for (final photo in photos) {
+        if (_attachments.length >= 9) break;
+        if (photo.bytes.length > 4 * 1024 * 1024) continue;
+        setState(() => _attachments.add(_Attachment(photo.name, photo.bytes)));
+      }
+    } catch (_) {
+      // Losing a recovered camera result must not break opening the composer.
+    }
+  }
+
   Future<void> _pickImage() async {
+    if (_attachments.length >= 9) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+      return;
+    }
     final files = await FilePicker.pickFiles(type: FileType.image);
     if (files.isEmpty) return;
     final next = <_Attachment>[];
     for (final file in files) {
-      final bytes = await file.readAsBytes();
+      final Uint8List bytes;
+      try {
+        bytes = stripImageMetadata(await file.readAsBytes());
+      } on ImageSanitizeException catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${file.name}: $e')));
+        }
+        continue;
+      }
       if (bytes.length > 4 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${file.name} is larger than 4 MB')));
@@ -222,18 +376,22 @@ class _ChatScreenState extends State<ChatScreen> {
     final c = chat;
     if (c == null) return;
     try {
-      final bytes = await c.api.imageBytes(c.id, name);
+      final entries = c.timeline.entries.whereType<UserEntry>().toList().reversed;
+      var group = <String>[name];
+      for (final entry in entries) {
+        if (entry.pictures.contains(name)) {
+          group = entry.pictures;
+          break;
+        }
+      }
+      final bytes = await Future.wait(group.map((item) => c.api.imageBytes(c.id, item)));
       if (!mounted) return;
-      await showDialog<void>(
+      await showImageGallery(
         context: context,
-        builder: (context) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(16),
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(bytes, fit: BoxFit.contain)),
-          ),
-        ),
+        items: [
+          for (var i = 0; i < group.length; i++) ImageGalleryItem(name: group[i], bytes: bytes[i]),
+        ],
+        initialIndex: group.indexOf(name),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -258,6 +416,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final sessionMismatch = _connectionChanged(chat, app);
     if (chat != null && (wantsAnotherConnection || sessionMismatch)) {
       if (widget.onNewConversationWithModel == null) return;
+      if (!mounted) return;
       final start = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -327,6 +486,16 @@ class _ChatScreenState extends State<ChatScreen> {
       _composer.selection = TextSelection.collapsed(offset: text.length);
       _focus.requestFocus();
     } catch (e) {
+      if (e is DraftRecovery) await _recoverDraft(e);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _retryTurn(ChatController c) async {
+    try {
+      await c.retryLast();
+    } catch (e) {
+      if (e is DraftRecovery) await _recoverDraft(e);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
@@ -364,7 +533,14 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _openSessionMenu() async {
     final c = chat;
     if (c == null) return;
-    await showSessionSheet(context, app: context.read<AppState>(), chat: c);
+    await showSessionSheet(
+      context,
+      app: context.read<AppState>(),
+      chat: c,
+      onRewindDraft: (text, pictures) {
+        unawaited(_recoverDraft(DraftRecovery(text: text, pictures: pictures, cause: const FormatException(''))));
+      },
+    );
   }
 
   @override
@@ -545,7 +721,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   projectName: pathName(state?.project ?? chat?.cwd ?? widget.draftCwd ?? widget.overview?.cwd),
                   onModelTap: _pickModel,
                   onProjectTap: _pickProject,
-                  onAttach: _pickImage,
+                  onAttach: _openAttachmentMenu,
                   onVoice: _dictate,
                   listening: _listening,
                   enterSends: app.enterSends,
@@ -565,6 +741,23 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _shareAnswer(ChatController c, AssistantEntry answer) async {
+    UserEntry? question;
+    for (final entry in c.timeline.entries) {
+      if (identical(entry, answer)) break;
+      if (entry is UserEntry) question = entry;
+    }
+    final content = ShareCardContent.fromConversation(
+      title: c.timeline.title.isNotEmpty ? c.timeline.title : (c.state?.title ?? ''),
+      question: question?.text ?? '',
+      answer: answer.text,
+      model: c.state?.model.isNotEmpty == true ? c.state!.model : (widget.overview?.model ?? ''),
+      at: answer.at ?? DateTime.now(),
+    );
+    if (!mounted) return;
+    await showShareCardDialog(context, content: content);
   }
 
   Widget _transcript(ChatController c) {
@@ -587,7 +780,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   entry: block.user!,
                   onImage: _showPicture,
                   onQuote: () => _quote(block.user!.text),
-                  onEdit: identical(lastUser, block.user) && (block.user!.n ?? 0) > 0
+                  onEdit: identical(lastUser, block.user) && block.user!.n != null
                       ? () => _editLast(c)
                       : null,
                 );
@@ -600,12 +793,18 @@ class _ChatScreenState extends State<ChatScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
                   onQuote: () => _quote(block.answer!.text),
-                  onSpeak: () => Voice.speak(block.answer!.text),
+                  onShare: () => _shareAnswer(c, block.answer!),
+                  onSpeak: () => Voice.speak(
+                    block.answer!.text,
+                    locale: context.read<AppState>().voiceLocale,
+                    voice: context.read<AppState>().voiceName,
+                  ),
                   onRegenerate: identical(lastAnswer, block.answer)
                       ? () async {
                           try {
                             await c.regenerate();
                           } catch (e) {
+                            if (e is DraftRecovery) await _recoverDraft(e);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
                             }
@@ -614,7 +813,13 @@ class _ChatScreenState extends State<ChatScreen> {
                       : null,
                 );
               } else {
-                child = ActivityBlock(entries: block.activity!, live: last && c.busy);
+                final failed = block.activity!.any((e) => e is NoteEntry && e.kind == 'turn_end' && e.data['status'] == 'error');
+                final lastUser = c.timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
+                child = ActivityBlock(
+                  entries: block.activity!,
+                  live: last && c.busy,
+                  onRetry: failed && last && !c.busy && lastUser != null ? () => _retryTurn(c) : null,
+                );
               }
               return FadeSlideIn(index: index, child: child);
             },

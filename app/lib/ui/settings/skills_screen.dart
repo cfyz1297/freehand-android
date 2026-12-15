@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import '../common/controlled_dialog.dart';
 import '../common/empty_view.dart';
 
 class SkillsScreen extends StatefulWidget {
@@ -52,50 +53,51 @@ class _SkillsScreenState extends State<SkillsScreen> {
     final text = TextEditingController(text: strOf(skill?['text']));
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: p.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(skill == null ? 'New skill' : 'Edit skill', style: context.text.headlineSmall),
-        content: SingleChildScrollView(
-          child: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                readOnly: skill != null,
-                decoration: const InputDecoration(labelText: 'Name', hintText: 'release-checklist'),
+      builder: (context) => ControlledDialog(
+        controllers: [name, text],
+        child: AlertDialog(
+          backgroundColor: p.bg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(skill == null ? 'New skill' : 'Edit skill', style: context.text.headlineSmall),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 520,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: name,
+                    readOnly: skill != null,
+                    decoration: const InputDecoration(labelText: 'Name', hintText: 'release-checklist'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: text,
+                    minLines: 8,
+                    maxLines: 14,
+                    style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
+                    decoration: const InputDecoration(
+                      labelText: 'SKILL.md',
+                      alignLabelWithHint: true,
+                      hintText: '---\ndescription: ...\n---\n\nInstructions for the model.',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: text,
-                minLines: 8,
-                maxLines: 14,
-                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
-                decoration: const InputDecoration(
-                  labelText: 'SKILL.md',
-                  alignLabelWithHint: true,
-                  hintText: '---\ndescription: ...\n---\n\nInstructions for the model.',
-                ),
-              ),
-            ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
     if (ok != true || name.text.trim().isEmpty || text.text.trim().isEmpty) {
-      name.dispose();
-      text.dispose();
       return;
     }
     try {
@@ -109,9 +111,6 @@ class _SkillsScreenState extends State<SkillsScreen> {
       await _load();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    } finally {
-      name.dispose();
-      text.dispose();
     }
   }
 
@@ -137,8 +136,9 @@ class _SkillsScreenState extends State<SkillsScreen> {
       ),
     );
     if (ok != true) return;
+    if (!context.mounted) return;
     try {
-      await context.read<AppState>().api?.workbenchAction('skill', {'name': name, 'remove': true, 'confirm': true});
+      await app.api?.workbenchAction('skill', {'name': name, 'remove': true, 'confirm': true});
       await app.refresh();
       if (!mounted) return;
       await _load();

@@ -39,8 +39,12 @@ Freehand:   Flutter/Provider UI -> REST /api/* + SSE -> свой PRoot+FreeHand
   с Shift+Enter.
 - Streaming: мысли, tool cards (сворачивание, статус, output, copy), shell cards,
   activity block, остановка/interrupt, ошибки и retry, подсказки.
-- Сообщения: Markdown/код, copy, quote, select, Read aloud (Android TTS),
-  regenerate последнего ответа, edit последнего сообщения, branch.
+- Сообщения: Markdown/GFM (код, таблицы, безопасные изображения и формулы
+  `$...$`/`$$...$$`/`\(...\)`/`\[...\]`), copy, quote, select, Read aloud
+  (Android TTS), regenerate последнего ответа, edit последнего сообщения, branch.
+- Сообщения: полноэкранный черновик по удержанию `+`, Try again для упавшего хода,
+  conflict-safe rewind с предпросмотром файлов и Put them back; share card ответа
+  (PNG light/dark, вопрос + Markdown/формулы, редакция секретов и путей).
 - Сессии: rename, pin, archive, delete/trash, rewind (conversation/code/both),
   context модели, экспорт/шеринг Markdown и HTML, branch.
 - Workbench: файлы, изображения, PDF/HTML, изменения, git (ветки/worktrees/diff/
@@ -55,7 +59,8 @@ Freehand:   Flutter/Provider UI -> REST /api/* + SSE -> свой PRoot+FreeHand
 - Настройки: тема (system/light/dark), accent, язык system/ru/en, размер текста
   чата, звуки, тактильность, рассуждения, уведомления по событиям (finished/error),
   Enter-to-send, поиск по экранам настроек, All features hub с Workbench активного
-  чата, логи движка, перезапуск/стоп, phone storage.
+  чата, логи движка, диагностический ZIP, поиск по строкам с переходом, перезапуск/стоп, reset среды с
+  сохранением данных, удаление локальных данных с подтверждением, phone storage.
 - Skills (создание/редактирование/удаление) и MCP-серверы (добавление/удаление,
   инструменты), Plan limits (квоты провайдера и OpenCode Go usage).
 - Ручное подключение к удалённому Freehand-серверу по URL+token; токен хранится
@@ -66,6 +71,8 @@ Freehand:   Flutter/Provider UI -> REST /api/* + SSE -> свой PRoot+FreeHand
 
 - Локальный PRoot runtime: установка rootfs, 4 режима запуска с fallback,
   foreground service, персистентные ошибки/логи, phone storage `/sdcard`.
+- Runtime ставит pinned optional-колёса Copilot SDK и Google auth для
+  заявленных сценариев входа; OpenCode-заголовок покрыт тестом.
 - Сборка: `runtime/build_runtime.py` с pinned SHA для Ubuntu/CPython/PRoot,
   pinned Python wheels с `--require-hashes`; CI analyze/test + APK.
 
@@ -102,16 +109,16 @@ Freehand:   Flutter/Provider UI -> REST /api/* + SSE -> свой PRoot+FreeHand
 **Batch A — надёжность и тесты**
 - Widget-тесты новых настроек (Enter-to-send, уведомления, голосовая кнопка),
   обновление screenshot-снимков, проверка миграции токена.
-- Golden/pixel-сравнение ключевых экранов.
+- Светлые и тёмные pixel-снимки и motion-тесты уже есть; добавлять новые при
+  изменении ключевых экранов.
 
 **Batch B — UX чата и списка**
-- Клавиатурная навигация в палитрах `/` и `@` (↑/↓/Enter/Esc).
-- Фильтр Running в drawer и контекстное меню pin/archive/delete по long-press.
-- Улучшенный image viewer (zoom/swipe/save/share).
+- Папки и batch pin/rename/share — только при поддержке upstream.
+- Голос: облачные/модельные движки распознавания и облачные голоса.
 
 **Batch C — движок и диагностика**
-- Reset/uninstall runtime с явным подтверждением и сохранением/удалением данных.
-- Диагностический bundle (логи + версии + манифест) и экспорт ZIP.
+- ИИ-разбор через Ask AI уже есть; остаётся автоматическая отправка отчёта.
+- Метаданные моделей (context/cost/input/thinking), когда upstream расширит API.
 
 **Batch D — только через upstream**
 - Если понадобятся approvals/permissions/plan mode/versions/folders — сначала

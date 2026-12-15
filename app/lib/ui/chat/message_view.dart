@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/chat_timeline.dart';
@@ -79,12 +80,13 @@ class UserMessage extends StatelessWidget {
 }
 
 class AssistantMessage extends StatelessWidget {
-  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate, this.onQuote, this.onSpeak});
+  const AssistantMessage({super.key, required this.entry, this.onCopy, this.onRegenerate, this.onQuote, this.onSpeak, this.onShare});
   final AssistantEntry entry;
   final VoidCallback? onCopy;
   final VoidCallback? onRegenerate;
   final VoidCallback? onQuote;
   final VoidCallback? onSpeak;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -115,16 +117,18 @@ class AssistantMessage extends StatelessWidget {
           if (!entry.streaming && entry.text.trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Row(
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _SmallAction(icon: Icons.copy_rounded, label: 'Copy', onTap: onCopy),
-                  if (onSpeak != null) const SizedBox(width: 4),
                   if (onSpeak != null) _SmallAction(icon: Icons.volume_up_outlined, label: 'Read aloud', onTap: onSpeak),
-                  if (onQuote != null) const SizedBox(width: 4),
                   if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
-                  if (onRegenerate != null) const SizedBox(width: 4),
                   if (onRegenerate != null)
                     _SmallAction(icon: Icons.refresh_rounded, label: 'Regenerate', onTap: onRegenerate),
+                  if (onShare != null)
+                    _SmallAction(icon: Icons.ios_share_rounded, label: tr(context, 'Share', 'Поделиться'), onTap: onShare),
                 ],
               ),
             ),
@@ -194,9 +198,10 @@ class _SmallAction extends StatelessWidget {
 }
 
 class ActivityBlock extends StatefulWidget {
-  const ActivityBlock({super.key, required this.entries, this.live = false});
+  const ActivityBlock({super.key, required this.entries, this.live = false, this.onRetry});
   final List<ChatEntry> entries;
   final bool live;
+  final VoidCallback? onRetry;
 
   @override
   State<ActivityBlock> createState() => _ActivityBlockState();
@@ -242,6 +247,7 @@ class _ActivityBlockState extends State<ActivityBlock> {
     final failed = tools.any((t) => !t.running && !t.ok);
     final thoughts = widget.entries.whereType<ThoughtEntry>().length;
     final notes = widget.entries.whereType<NoteEntry>().toList();
+    final failure = notes.where((n) => n.kind == 'turn_end' && n.data['status'] == 'error').lastOrNull;
     final summary = _summary(tools, thoughts, notes);
     final started = tools.where((t) => t.startedAt != null).map((t) => t.startedAt!).fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
     final seconds = started == null ? 0 : DateTime.now().difference(started).inSeconds;
@@ -293,6 +299,32 @@ class _ActivityBlockState extends State<ActivityBlock> {
               ),
             ),
           ),
+          if (failure != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline_rounded, size: 14, color: p.danger),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Error: ${failure.data['summary'] ?? 'the turn did not finish'}',
+                      style: context.text.labelMedium?.copyWith(color: p.danger, fontSize: 12, height: 1.4),
+                    ),
+                  ),
+                  if (widget.onRetry != null)
+                    TextButton(
+                      onPressed: widget.onRetry,
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text('Try again', style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w700)),
+                    ),
+                ],
+              ),
+            ),
           AnimatedCrossFade(
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Padding(
@@ -332,6 +364,9 @@ class _ActivityBlockState extends State<ActivityBlock> {
   }
 
   Widget _entryView(ChatEntry entry) {
+    if (entry is NoteEntry && entry.kind == 'turn_end' && entry.data['status'] == 'error') {
+      return const SizedBox.shrink();
+    }
     if (entry is ToolEntry) return ToolCard(entry: entry);
     if (entry is ThoughtEntry) return ThoughtCard(entry: entry);
     if (entry is NoteEntry) return NoteRow(entry: entry);

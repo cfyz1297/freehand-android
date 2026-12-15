@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import '../common/controlled_dialog.dart';
 import '../common/empty_view.dart';
 import '../common/pressable.dart';
 
@@ -178,36 +179,36 @@ class McpScreen extends StatelessWidget {
     final url = TextEditingController();
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: p.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Add an MCP server', style: context.text.headlineSmall),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _field(context, name, 'Name', 'my-tools'),
-              const SizedBox(height: 8),
-              _field(context, command, 'Command (stdio)', 'npx -y @modelcontextprotocol/server-filesystem'),
-              const SizedBox(height: 8),
-              _field(context, url, 'or HTTP URL', 'https://example.com/mcp'),
-            ],
+      builder: (context) => ControlledDialog(
+        controllers: [name, command, url],
+        child: AlertDialog(
+          backgroundColor: p.bg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text('Add an MCP server', style: context.text.headlineSmall),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _field(context, name, 'Name', 'my-tools'),
+                const SizedBox(height: 8),
+                _field(context, command, 'Command (stdio)', 'npx -y @modelcontextprotocol/server-filesystem'),
+                const SizedBox(height: 8),
+                _field(context, url, 'or HTTP URL', 'https://example.com/mcp'),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
+              child: const Text('Add'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
     final values = (name.text.trim(), command.text.trim(), url.text.trim());
-    name.dispose();
-    command.dispose();
-    url.dispose();
     if (result != true) return;
     try {
       await app.api?.mcpAdd(

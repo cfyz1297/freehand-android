@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freehand_app/core/theme.dart';
@@ -38,7 +40,7 @@ void main() {
     await tester.pumpWidget(wrap(Composer(
       controller: controller,
       focusNode: focus,
-      onSend: (text, m) {
+      onSend: (text, m) async {
         sent = text;
         mode = m;
       },
@@ -87,7 +89,7 @@ void main() {
     await tester.pumpWidget(wrap(Composer(
       controller: controller,
       focusNode: focus,
-      onSend: (_, __) {},
+      onSend: (_, __) async {},
       onStop: () => stopped = true,
       busy: true,
       model: 'gpt-6',
@@ -99,5 +101,63 @@ void main() {
     )));
     await tester.tap(find.byIcon(Icons.stop_rounded));
     expect(stopped, isTrue);
+  });
+
+  testWidgets('composer keeps the draft when sending fails', (tester) async {
+    final controller = TextEditingController();
+    final focus = FocusNode();
+    await tester.pumpWidget(wrap(Composer(
+      controller: controller,
+      focusNode: focus,
+      onSend: (_, __) async => throw StateError('network down'),
+      onStop: () {},
+      busy: false,
+      model: 'gpt-6',
+      effort: 'high',
+      projectName: 'workspace',
+      onModelTap: () {},
+      onProjectTap: () {},
+      onAttach: () {},
+    )));
+    await tester.enterText(find.byType(TextField), 'keep me');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    expect(controller.text, 'keep me');
+  });
+
+  testWidgets('composer ignores a second send while the first is in flight', (tester) async {
+    final controller = TextEditingController();
+    final focus = FocusNode();
+    final gate = Completer<void>();
+    var calls = 0;
+    await tester.pumpWidget(wrap(Composer(
+      controller: controller,
+      focusNode: focus,
+      onSend: (_, __) async {
+        calls++;
+        await gate.future;
+      },
+      onStop: () {},
+      busy: false,
+      model: 'gpt-5',
+      effort: 'high',
+      projectName: 'workspace',
+      onModelTap: () {},
+      onProjectTap: () {},
+      onAttach: () {},
+    )));
+    await tester.enterText(find.byType(TextField), 'send once');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    expect(calls, 1);
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded), warnIfMissed: false);
+    await tester.pump();
+    expect(calls, 1);
+    gate.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(controller.text, isEmpty);
   });
 }

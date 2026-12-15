@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-16
 
 - Bundled Freehand updated from 0.1.3 to 0.1.5 (upstream `a5e3ebe`): ACP sessions,
   safer web token and file permissions, stream stall timeouts, undo/rewind protection,
@@ -18,6 +18,105 @@
   All features hub opens the active conversation's workbench.
 - dsh-go parity/spec documents brought up to date with the shipped functionality and
   upstream Freehand boundaries.
+- Composer: hold the attach button for a full-screen draft editor, navigate `/` and `@`
+  suggestions with ↑/↓/Tab/Enter, and close the picker with Esc before stopping a turn.
+- Composer attachments: tap `+` to choose the photo library or take a photo with the
+  system camera; photos share the 9-image and 4 MB limits and are sent through the
+  same Freehand image path. EXIF/XMP/text metadata is stripped from JPEG/PNG/WebP
+  before upload (other or malformed image formats are rejected), EXIF orientation
+  is preserved, temporary camera files are removed, and lost camera results are
+  recovered after Activity recreation.
+- Chat: failed turns offer **Try again** (rewind and resend with stored pictures); rewind
+  shows Freehand's file preview and asks before overwriting conflicting edits, with
+  **Put them back** afterwards; undo reports restored files.
+- Chat export adds a ZIP with Markdown and HTML logs; diagnostics produce a shareable ZIP
+  of app/engine versions, runtime status and token-redacted engine logs; it also runs
+  a local analysis for known failures (storage, startup, TLS, auth, context,
+  permissions, busy binaries).
+- Image preview now swipes through a group, zooms, and can save or share from the viewer.
+- Session drawer adds an All/Running filter and a long-press menu for pin, archive and
+  delete with confirmation.
+- Voice input streams partial results, cancels cleanly (restoring the draft), and
+  read-aloud skips code blocks, tables, inline code and raw URLs; the read-aloud
+  language can be System, English or Russian, and a specific installed system voice
+  can be picked from Settings. Recognition follows that language and can prefer
+  Android's on-device recognizer.
+- Screenshot tests now compare the five light-theme screens with the refreshed
+  `docs/screenshots` baselines using a small pixel tolerance; the activity screenshot
+  was added to the docs.
+- Added dark-theme screenshot baselines, motion tests for `AppMotion`/`FadeSlideIn`,
+  recognition-service selection (installed Android speech services), and a fail-closed
+  GitHub release update check that opens the release page without auto-installing.
+- Diagnostics can now send a redacted snapshot to a new chat with the active model
+  (**Ask AI**); the prompt is capped and keeps the local findings.
+- Settings search now includes individual rows (theme, voice, diagnostics, engine,
+  updates and more) and scrolls the settings screen to the chosen row.
+- Session drawer adds batch selection: long-press Select, pick conversations, then
+  archive or delete the batch with one confirmation.
+- Markdown now renders LaTeX formulas with `flutter_math_fork` (`$...$`,
+  `$$...$$`, `\(...\)`, `\[...\]`); currency, inline/fenced code and escaped
+  dollars/ranges stay plain text, malformed formulas fall back to their source,
+  macro definitions are not expanded, and overly long inputs are not parsed as
+  TeX. In GFM tables a pipe inside math is written `\|`, as in code spans. The
+  renderer moved from the discontinued `flutter_markdown` package to
+  `flutter_markdown_plus`; model images still use the safe placeholder builder
+  and never auto-fetch.
+- Assistant replies can be shared as a PNG card from the message actions, with a
+  light/dark preview, the preceding question, Markdown/math answer, model, date and
+  Freehand branding. Card text is redacted for common secrets and local paths,
+  answers are capped at 4000 characters / 80 lines (long answers render as a
+  plain-text excerpt so Markdown/math is not cut mid-block), and model images still
+  never auto-fetch.
+- CI now enforces Flutter line coverage floors with `tools/check_coverage.py`
+  (80% overall, 85% `lib/core`, 80% `lib/data`, 65% `lib/state`) and runs the
+  gate's own tests. Added native-channel tests for the runtime bridge and the
+  OpenCode Go fallback catalog plus widget/unit tests for settings/data screens,
+  provider/session/model/workbench sheets, pickers, onboarding, activity, API
+  helpers and timeline events; measured coverage is 82.1% overall (6745/8215),
+  89.7% core, 94.0% data, 70.1% state with 246 Flutter tests.
+- Connection and session lifecycle is now hardened: switching servers or a failed
+  manual connection restores the previous client/credentials, an in-flight
+  connect is cancelled by logout/disconnect, stale refreshes cannot overwrite the
+  new server, session creation aborts or cleans up if the client changes, and
+  HomeShell clears stale drafts/palette while ignoring late palette and file
+  responses. Added focused `ChatController`/`AppState`/`HomeShell` race tests.
+- Session drawer batch selection now also pins or unpins the chosen conversations
+  from the batch menu and exports the selected conversations as one ZIP with
+  Markdown/HTML logs.
+- Engine settings add Reset Linux runtime (keeps conversations and keys) and Delete local
+  data (explicit destructive confirmation); process replacement no longer races state.
+- Runtime requirements now pin the optional Copilot SDK and Google auth wheels, so the
+  advertised Copilot and Vertex sign-in paths are installed; the OpenCode session-header
+  patch has its own regression test.
+- Security audit (two review passes): model markdown images no longer fetch URLs or local
+  files automatically; remote manual servers and custom provider endpoints require HTTPS
+  (cleartext only for loopback); diagnostics and native engine logs redact more token
+  shapes, OAuth fields and headers; legacy token migration fails closed; deleting all
+  local data also clears the manual server URL and Keystore token; rootfs installation
+  verifies the asset SHA-256 and blocks symlink traversal; release workflow requires
+  signing secrets, verifies a non-debug certificate and pins actions by commit SHA.
+- Code review fixes: Edit last rewinds the right message and restores it on failed retry;
+  failed sends keep the draft and double-send is blocked; rewrite/retry failures return
+  text and pictures to the composer; VoiceBridge no longer hangs when TTS init fails;
+  batch selection prunes hidden sessions and handles partial failures; speech callbacks
+  are generation-guarded; update checker validates tags and prerelease ordering; rewind
+  restores the message to the composer. Reports: `docs/security-review-0.6.0.md`,
+  `docs/review-0.6.0.md`.
+- `app/pubspec.lock` is now kept in the repository and CI/release run
+  `flutter pub get --enforce-lockfile`.
+- Full-tree review and security audit fixes: runtime updates/reset and home
+  preparation no longer follow guest symlinks; Ubuntu runtime packages are
+  installed only after GPG-verifying signed `InRelease` metadata and checking the
+  signed `Packages.xz` SHA-256 (vendored archive keyring, fail-closed host CA
+  bundle); CI PR builds no longer receive release-signing secrets, release
+  signing secrets are scoped to signing steps, and the release certificate
+  SHA-256 fingerprint is mandatory and checked exactly; CI Python test
+  dependencies are pinned; JPEG sanitization rejects incomplete scans and drops
+  metadata after EOI or between progressive scans; `SearchScreen` ignores stale
+  responses and clears old results while loading; controllers in dialogs and
+  sheets are disposed with `ControlledDialog`; release notes are bilingual and
+  checked into `docs/release-notes/v0.6.0.md`. Reports updated in
+  `docs/review-0.6.0.md` and `docs/security-review-0.6.0.md`.
 
 ## 0.5.3
 

@@ -57,7 +57,7 @@ const openCodeGoModels = <ModelInfo>[
 
 bool isOpenCodeGoBase(String base) {
   final uri = Uri.tryParse(base);
-  return uri != null &&
-      uri.host.toLowerCase() == 'opencode.ai' &&
-      uri.path.replaceAll(RegExp(r'/+$'), '').startsWith('/inference/go');
+  if (uri == null || uri.scheme != 'https' || uri.host.toLowerCase() != 'opencode.ai') return false;
+  final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+  return path == '/inference/go' || path.startsWith('/inference/go/');
 }

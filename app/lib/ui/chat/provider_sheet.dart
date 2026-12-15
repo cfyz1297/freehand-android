@@ -4,14 +4,16 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../core/url_utils.dart';
+import '../../core/server_url.dart';
 import '../../data/models.dart';
 import '../../data/opencode_models.dart';
 import '../../state/app_state.dart';
+import '../common/controlled_dialog.dart';
 import '../common/pressable.dart';
 import '../common/status_dot.dart';
 
@@ -107,7 +109,9 @@ class _ProviderSheetState extends State<_ProviderSheet> {
       context: context,
       builder: (context) {
         final p = context.colors;
-        return AlertDialog(
+        return ControlledDialog(
+          controllers: [controller],
+          child: AlertDialog(
           backgroundColor: p.bg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Text(credential.label, style: context.text.headlineSmall),
@@ -142,10 +146,10 @@ class _ProviderSheetState extends State<_ProviderSheet> {
               child: const Text('Save'),
             ),
           ],
+          ),
         );
       },
     );
-    controller.dispose();
     if (key == null || key.isEmpty) return;
     setState(() {
       _busy = true;
@@ -191,7 +195,7 @@ class _ProviderSheetState extends State<_ProviderSheet> {
       final signin = asMap(result['signin']);
       final url = strOf(signin['url']);
       if (url.isEmpty) throw StateError(strOf(signin['error'], 'The sign-in could not start'));
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!await openExternalUrl(url)) throw StateError('The sign-in link is not an http(s) address');
       for (var i = 0; i < 90; i++) {
         await Future<void>.delayed(const Duration(seconds: 2));
         await widget.state.refresh();
@@ -431,6 +435,11 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
       setState(() => _error = tr(context, 'Enter the API base URL first.', 'Сначала укажи API base URL.'));
       return;
     }
+    if (safeHttpBase(base) == null) {
+      setState(() => _error = tr(context, 'Use https:// for a remote API; http:// is allowed only for localhost.',
+          'Используй https:// для удалённого API; http:// разрешён только для localhost.'));
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -533,6 +542,11 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
   void _save() {
     if (_name.text.trim().isEmpty || _base.text.trim().isEmpty || _model.text.trim().isEmpty) {
       setState(() => _error = tr(context, 'Name, API base and model are required.', 'Нужны имя, API base и модель.'));
+      return;
+    }
+    if (safeHttpBase(_base.text.trim()) == null) {
+      setState(() => _error = tr(context, 'Use https:// for a remote API; http:// is allowed only for localhost.',
+          'Используй https:// для удалённого API; http:// разрешён только для localhost.'));
       return;
     }
     Navigator.pop(context, <String, Object?>{

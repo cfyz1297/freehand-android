@@ -36,7 +36,7 @@
 
 - Test file naming/location rule: Flutter `app/test/*_test.dart`; Python `runtime/tests/test_*.py`; screenshot tests render to `app/build/screenshots`.
 - Mocking strategy norm: `package:http/testing.dart` `MockClient`/custom `BaseClient` for HTTP/SSE; model/timeline tests use plain data; widget tests use deterministic fake `AppState`; Python runtime tests launch real `freehand web` on temp HOME and call real HTTP endpoints; source-scan regression tests assert wiring in batch tests.
-- Coverage expectation: no numeric threshold configured; CI runs analyze + all tests; `AGENTS.md` requires RED test then minimal fix and no secrets in tests.
+- Coverage expectation: CI runs analyze + all tests and enforces line floors via `tools/check_coverage.py` (80% overall, 85% `lib/core`, 80% `lib/data`, 65% `lib/state`). Raise the floors as tests are added; `AGENTS.md` requires RED test then minimal fix and no secrets in tests.
 
 ### 6) Evidence
 

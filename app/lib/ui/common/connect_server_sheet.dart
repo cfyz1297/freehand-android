@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../core/server_url.dart';
 import '../../state/app_state.dart';
+import 'controlled_dialog.dart';
 
 Future<void> showConnectServerSheet(BuildContext context) async {
   final state = context.read<AppState>();
@@ -15,7 +17,9 @@ Future<void> showConnectServerSheet(BuildContext context) async {
     builder: (context) {
       var busy = false;
       String? error;
-      return StatefulBuilder(builder: (context, setState) {
+      return ControlledDialog(
+        controllers: [url, token],
+        child: StatefulBuilder(builder: (context, setState) {
         final p = context.colors;
         return Padding(
           padding: EdgeInsets.fromLTRB(22, 14, 22, MediaQuery.viewInsetsOf(context).bottom + 24),
@@ -48,7 +52,14 @@ Future<void> showConnectServerSheet(BuildContext context) async {
                     hintText: 'http://127.0.0.1:4096',
                     filled: true,
                   ).copyWith(filled: true, fillColor: p.surfaceAlt, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
-                  validator: (v) => v == null || !v.startsWith('http') ? 'Start with http:// or https://' : null,
+                  validator: (v) {
+                    try {
+                      parseServerUrl(v ?? '');
+                      return null;
+                    } on FormatException catch (e) {
+                      return e.message;
+                    }
+                  },
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -100,7 +111,8 @@ Future<void> showConnectServerSheet(BuildContext context) async {
             ),
           ),
         );
-      });
+        }),
+      );
     },
   );
 }

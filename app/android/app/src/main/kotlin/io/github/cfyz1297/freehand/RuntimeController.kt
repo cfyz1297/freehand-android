@@ -274,22 +274,26 @@ class RuntimeController private constructor(private val app: Context) {
             Thread({ pump(started.errorStream, "stderr", ready, replied) }, "freehand-stderr").start()
             Thread({
                 val code = runCatching { started.waitFor() }.getOrDefault(-1)
-                val wasStopping = stopping
-                process = null
-                if (!wasStopping) {
-                    val tail = synchronized(stderrTail) { stderrTail.toList().takeLast(6).joinToString("\n") }
-                    error = if (tail.isNotBlank()) "Freehand stopped (exit $code)\n$tail" else "Freehand stopped (exit $code)"
-                    prefs.edit().putString("last_error", error).apply()
-                    phase = Phase.ERROR
-                    url = null
-                    token = null
-                    RuntimeService.stop(app)
-                    emit()
-                } else {
-                    phase = Phase.INSTALLED
-                    url = null
-                    token = null
-                    emit()
+                synchronized(lock) {
+                    // stop/reset/restart may already have replaced this process; do not clobber their state.
+                    if (process !== started) return@Thread
+                    process = null
+                    val wasStopping = stopping
+                    if (!wasStopping) {
+                        val tail = synchronized(stderrTail) { stderrTail.toList().takeLast(6).joinToString("\n") }
+                        error = if (tail.isNotBlank()) "Freehand stopped (exit $code)\n$tail" else "Freehand stopped (exit $code)"
+                        prefs.edit().putString("last_error", error).apply()
+                        phase = Phase.ERROR
+                        url = null
+                        token = null
+                        RuntimeService.stop(app)
+                        emit()
+                    } else {
+                        phase = Phase.INSTALLED
+                        url = null
+                        token = null
+                        emit()
+                    }
                 }
             }, "freehand-wait").start()
 
@@ -344,10 +348,18 @@ class RuntimeController private constructor(private val app: Context) {
     }.getOrNull()
 
     private fun stopProcessQuietly() {
-        val p = process ?: return
+        val p = synchronized(lock) {
+            val current = process
+            process = null
+            current
+        } ?: return
         runCatching { p.destroy() }
-        runCatching { if (!p.waitFor(6, TimeUnit.SECONDS)) p.destroyForcibly() }
-        process = null
+        runCatching {
+            if (!p.waitFor(6, TimeUnit.SECONDS)) {
+                p.destroyForcibly()
+                p.waitFor(6, TimeUnit.SECONDS)
+            }
+        }
     }
 
     fun stopAsync(done: (Map<String, Any?>) -> Unit) {
@@ -387,6 +399,38 @@ class RuntimeController private constructor(private val app: Context) {
         }
     }
 
+    fun resetAsync(deleteData: Boolean, done: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            stopping = true
+            stopProcessQuietly()
+            url = null
+            token = null
+            progress = 0.0
+            version = ""
+            RuntimeService.stop(app)
+            val ok = installer.deleteRuntime(deleteData)
+            prefs.edit()
+                .remove("install_in_progress")
+                .remove("last_error")
+                .remove("launch_mode")
+                .remove("launch_mode_ok")
+                .apply()
+            synchronized(logs) { logs.clear() }
+            runCatching { logFile.delete() }
+            if (ok) {
+                phase = Phase.NOT_INSTALLED
+                message = if (deleteData) "Local data was deleted" else "The Linux runtime was reset"
+                error = null
+            } else {
+                phase = if (installer.isInstalled()) Phase.INSTALLED else Phase.NOT_INSTALLED
+                error = "Could not remove all local files. Close the app and try again."
+                prefs.edit().putString("last_error", error).apply()
+            }
+            emit()
+            main.post { done(statusMap()) }
+        }
+    }
+
     fun logs(): String = runCatching {
         if (logFile.isFile) logFile.readText().takeLast(200_000) else synchronized(logs) { logs.joinToString("\n") }
     }.getOrElse { synchronized(logs) { logs.joinToString("\n") } }
@@ -407,6 +451,18 @@ class RuntimeController private constructor(private val app: Context) {
 
     private fun log(line: String, stream: String) {
         val clean = line.replace(Regex("\u001B\\[[0-9;]*m"), "")
+            .replace(Regex("(?i)([?&]?\\btoken=)[^&\\s]+"), "$1***")
+            .replace(Regex("(?i)([?&]key=)[^&\\s]+"), "$1***")
+            .replace(Regex("(?i)((?:https?|wss?)://)[^/\\s@]+@"), "$1***@")
+            .replace(Regex("(?i)(Bearer\\s+)\\S+"), "$1***")
+            .replace(Regex("(?i)sk-[A-Za-z0-9_-]{8,}"), "***")
+            .replace(Regex("(?i)AIza[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}"), "***")
+            .replace(Regex("(?i)(Authorization:\\s*(?:Basic|Token|Digest)\\s+)\\S+"), "$1***")
+            .replace(Regex("(?i)(Cookie:\\s*)[^\\n]+"), "$1***")
+            .replace(Regex("(?i)(x-api-key\\s*:\\s*)\\S+"), "$1***")
+            .replace(Regex("(?i)((?:[A-Za-z0-9_-]*(?:api[_-]?key|apikey|password|passwd|secret|token)[A-Za-z0-9_-]*)\\s*[:=]\\s*)[\"']?[^\\s&\"']+"), "$1***")
+            .replace(Regex("(?i)(\"[A-Za-z0-9_-]*(?:token|api[_-]?key|apikey|password|secret|authorization|credential)[A-Za-z0-9_-]*\"\\s*:\\s*\")[^\"]*(\")"), "$1***$2")
+            .replace(Regex("(?i)hf_[A-Za-z0-9]{8,}|xai-[A-Za-z0-9_-]{8,}|glpat-[A-Za-z0-9_-]{8,}|AKIA[0-9A-Z]{12,}|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+"), "***")
         val stamped = "[${stream}] $clean"
         synchronized(logs) {
             logs.addLast(stamped.take(4000))

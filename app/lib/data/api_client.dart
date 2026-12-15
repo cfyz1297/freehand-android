@@ -161,8 +161,10 @@ class FreehandClient {
     return SessionState.fromJson(data['state']);
   }
 
-  Future<void> configure(String id, String key, Object? value) async =>
-      post('/api/sessions/$id/config', {'key': key, 'value': value});
+  Future<SessionState> configure(String id, String key, Object? value) async {
+    final data = asMap(await post('/api/sessions/$id/config', {'key': key, 'value': value}));
+    return SessionState.fromJson(data['state']);
+  }
 
   Future<void> rename(String id, String title) async => post('/api/sessions/$id/title', {'title': title});
 
@@ -184,6 +186,11 @@ class FreehandClient {
   Future<Map<String, dynamic>> context(String id) async => asMap(await get('/api/sessions/$id/context'));
 
   Future<Map<String, dynamic>> undo(String id) async => asMap(await post('/api/sessions/$id/undo'));
+
+  Future<Map<String, dynamic>> putBack(String id) async => asMap(await post('/api/sessions/$id/put-back'));
+
+  Future<Map<String, dynamic>> revertFiles(String id, List<String> paths) async =>
+      asMap(await post('/api/sessions/$id/revert-files', {'paths': paths}));
 
   Future<Map<String, dynamic>> rewindPreview(String id, int n) async =>
       asMap(await get('/api/sessions/$id/rewind-preview', query: {'n': n}));

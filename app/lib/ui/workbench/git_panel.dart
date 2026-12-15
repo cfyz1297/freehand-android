@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/chat_controller.dart';
 import '../common/empty_view.dart';
+import '../common/controlled_dialog.dart';
 
 class GitPanel extends StatefulWidget {
   const GitPanel({super.key, required this.chat});
@@ -81,7 +82,9 @@ class _GitPanelState extends State<GitPanel> {
     final controller = TextEditingController();
     final message = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => ControlledDialog(
+        controllers: [controller],
+        child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text('Commit all changes', style: context.text.headlineSmall),
@@ -105,9 +108,9 @@ class _GitPanelState extends State<GitPanel> {
             child: const Text('Commit'),
           ),
         ],
+        ),
       ),
     );
-    controller.dispose();
     if (message == null || message.isEmpty) return;
     await _git('commit-all', message: message);
   }
@@ -168,7 +171,9 @@ class _GitPanelState extends State<GitPanel> {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => ControlledDialog(
+        controllers: [controller],
+        child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(choice == 'new' ? 'New branch' : 'New worktree', style: context.text.headlineSmall),
@@ -190,9 +195,9 @@ class _GitPanelState extends State<GitPanel> {
             child: const Text('Create'),
           ),
         ],
+        ),
       ),
     );
-    controller.dispose();
     if (name == null || name.isEmpty || !mounted) return;
     final result = await _git(choice == 'new' ? 'branch' : 'worktree-add', branch: name);
     if (choice == 'worktree' && result != null && mounted) {

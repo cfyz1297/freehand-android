@@ -6,7 +6,9 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/opencode_models.dart';
 import '../../core/i18n.dart';
+import '../../core/server_url.dart';
 import '../../state/app_state.dart';
+import '../common/controlled_dialog.dart';
 import '../common/empty_view.dart';
 
 class ConnectionsScreen extends StatefulWidget {
@@ -154,7 +156,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       }
       if (!mounted) return null;
       final p = context.colors;
-      return showModalBottomSheet<String>(
+      return await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: p.bg,
@@ -207,15 +209,20 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     final key = TextEditingController();
     final provider = strOf(config['provider'], 'openai-chat');
     final auth = strOf(config['auth'], 'api_key');
+    final formKey = GlobalKey<FormState>();
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => ControlledDialog(
+        controllers: [name, base, model, key],
+        child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(item == null ? 'New connection' : 'Edit connection', style: context.text.headlineSmall),
-        content: SingleChildScrollView(
-          child: SizedBox(
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: SizedBox(
             width: 520,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -224,11 +231,18 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 const SizedBox(height: 10),
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
                 const SizedBox(height: 8),
-                TextField(
+                TextFormField(
                   controller: base,
                   keyboardType: TextInputType.url,
                   style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
                   decoration: const InputDecoration(labelText: 'API base', hintText: 'https://…/v1'),
+                  validator: (v) {
+                    final text = (v ?? '').trim();
+                    if (text.isEmpty) return null;
+                    return safeHttpBase(text) == null
+                        ? 'Use https:// for a remote API (http:// only for localhost)'
+                        : null;
+                  },
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -258,16 +272,21 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 ),
               ],
             ),
+            ),
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              Navigator.pop(context, true);
+            },
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
             child: const Text('Save and use'),
           ),
         ],
+        ),
       ),
     );
     final body = <String, Object?>{
@@ -282,10 +301,6 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       if (key.text.trim().isNotEmpty) 'key': key.text.trim(),
       'default': true,
     };
-    name.dispose();
-    base.dispose();
-    model.dispose();
-    key.dispose();
     if (ok != true) return;
     await _mutate(body);
   }

@@ -1,7 +1,7 @@
 name: freehand_app
 description: "Freehand on Android — the real Python agent, running on your phone."
 publish_to: 'none'
-version: 0.5.3+32
+version: 0.6.0+33
 
 environment:
   sdk: ^3.10.0
@@ -15,7 +15,6 @@ dependencies:
   http: ^1.2.0
   shared_preferences: ^2.3.0
   url_launcher: ^6.3.0
-  flutter_markdown: ^0.7.4
   xterm: ^4.0.0
   pdfrx: ^3.5.0
   package_info_plus: ^10.2.2
@@ -24,6 +23,11 @@ dependencies:
   file_picker: ^13.5.0
   intl: any
   collection: ^1.18.0
+  archive: ^4.7.1
+  image_picker: ^1.2.4
+  flutter_math_fork: ^0.7.4
+  markdown: ^7.4.0
+  flutter_markdown_plus: ^1.1.0
 
 dev_dependencies:
   flutter_test:

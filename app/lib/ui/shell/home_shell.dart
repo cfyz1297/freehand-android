@@ -27,10 +27,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   ChatController? _chat;
+  AppState? _app;
+  FreehandClient? _api;
   String? _draftCwd;
   String? _draftModel;
   String? _draftEffort;
   Timer? _fileDebounce;
+  int _paletteGeneration = 0;
+  int _fileQueryGeneration = 0;
 
   List<SlashCommand> _commands = const [];
   List<String> _files = const [];
@@ -38,17 +42,49 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _draftCwd = context.read<AppState>().overview?.cwd;
+    final app = context.read<AppState>();
+    _app = app..addListener(_syncActiveChat);
+    _api = app.api;
+    _draftCwd = app.overview?.cwd;
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadPalette());
   }
 
   @override
   void dispose() {
+    _app?.removeListener(_syncActiveChat);
     _fileDebounce?.cancel();
     super.dispose();
   }
 
+  void _syncActiveChat() {
+    if (!mounted) return;
+    final app = _app!;
+    final active = app.activeChat;
+    final apiChanged = !identical(app.api, _api);
+    _api = app.api;
+    if (active == _chat && !apiChanged) return;
+    if (active == null) {
+      _clearActiveChat();
+    } else {
+      setState(() => _chat = active);
+      _loadPalette();
+    }
+  }
+
+  void _clearActiveChat() {
+    setState(() {
+      _chat = null;
+      _commands = const [];
+      _files = const [];
+      _draftCwd = _app?.overview?.cwd;
+      _draftModel = null;
+      _draftEffort = null;
+    });
+    _loadPalette();
+  }
+
   Future<void> _loadPalette() async {
+    final generation = ++_paletteGeneration;
     final app = context.read<AppState>();
     final api = app.api;
     if (api == null) return;
@@ -58,7 +94,7 @@ class _HomeShellState extends State<HomeShell> {
         api.commands(cwd: cwd, session: _chat?.id),
         api.files(cwd: cwd),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _paletteGeneration || !identical(app.api, api)) return;
       setState(() {
         _commands = results[0] as List<SlashCommand>;
         _files = results[1] as List<String>;
@@ -137,20 +173,40 @@ class _HomeShellState extends State<HomeShell> {
       chat = await app.createSession(cwd: cwd, noProject: cwd == null);
     } on ApiException catch (e) {
       if (e.needsTrust && e.project != null) {
+        if (!mounted) return;
+        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
         final trusted = await _askTrust(e.project!);
+        if (!mounted) return;
+        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
         if (!trusted) rethrow;
         await api.trust(e.project!);
+        if (!mounted) return;
+        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
         cwd = e.project;
         chat = await app.createSession(cwd: cwd);
       } else {
         rethrow;
       }
     }
-    if (_draftModel != null) await chat.configure('model', _draftModel);
-    if (_draftEffort != null) await chat.configure('reasoning_effort', _draftEffort);
-    app.setActiveChat(chat);
-    setState(() => _chat = chat);
-    await chat.send(text, mode: mode, images: images);
+    if (!mounted) return;
+    final created = chat;
+    if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
+      throw ApiException('The connection changed while sending the message');
+    }
+    if (_draftModel != null) await created.configure('model', _draftModel);
+    if (!mounted) return;
+    if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
+      throw ApiException('The connection changed while sending the message');
+    }
+    if (_draftEffort != null) await created.configure('reasoning_effort', _draftEffort);
+    if (!mounted) return;
+    if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
+      throw ApiException('The connection changed while sending the message');
+    }
+    app.setActiveChat(created);
+    setState(() => _chat = created);
+    await created.send(text, mode: mode, images: images);
+    if (!mounted) return;
     await _loadPalette();
     await app.refresh();
   }
@@ -188,10 +244,22 @@ class _HomeShellState extends State<HomeShell> {
   void _queryFiles(String query) {
     _fileDebounce?.cancel();
     final app = context.read<AppState>();
+    final queryGeneration = ++_fileQueryGeneration;
+    final api = app.api;
+    if (api == null) return;
+    final chat = _chat;
+    final cwd = chat?.state?.project ?? _draftCwd ?? app.overview?.cwd;
+    final generation = _paletteGeneration;
     _fileDebounce = Timer(const Duration(milliseconds: 260), () async {
       try {
-        final files = await app.api?.files(cwd: _chat?.state?.project ?? _draftCwd ?? app.overview?.cwd, q: query);
-        if (mounted && files != null) setState(() => _files = files);
+        final files = await api.files(cwd: cwd, q: query);
+        if (mounted &&
+            queryGeneration == _fileQueryGeneration &&
+            generation == _paletteGeneration &&
+            identical(app.api, api) &&
+            _chat == chat) {
+          setState(() => _files = files);
+        }
       } catch (_) {}
     });
   }
@@ -220,8 +288,15 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _openSettings() async {
     _scaffold.currentState?.closeDrawer();
+    final app = context.read<AppState>();
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
-    if (mounted) await context.read<AppState>().refresh();
+    if (!mounted) return;
+    final active = app.activeChat;
+    if (active != null && active != _chat) {
+      setState(() => _chat = active);
+      await _loadPalette();
+    }
+    await app.refresh();
   }
 
   void _openWorkbench() {
@@ -231,6 +306,12 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     showWorkbenchSheet(context, chat: c);
+  }
+
+  void _sessionRemoved(String id) {
+    if (_chat?.id != id) return;
+    _app!.setActiveChat(null);
+    _clearActiveChat();
   }
 
   @override
@@ -270,6 +351,7 @@ class _HomeShellState extends State<HomeShell> {
       onUsage: _openUsage,
       onSettings: _openSettings,
       onEngine: _openSettings,
+      onSessionRemoved: _sessionRemoved,
     );
 
     if (wide) {

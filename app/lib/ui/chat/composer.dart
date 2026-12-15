@@ -34,7 +34,7 @@ class Composer extends StatefulWidget {
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final void Function(String text, String mode) onSend;
+  final Future<void> Function(String text, String mode) onSend;
   final VoidCallback onStop;
   final bool busy;
   final String model;
@@ -59,7 +59,10 @@ class Composer extends StatefulWidget {
 class _ComposerState extends State<Composer> {
   String _mode = 'steer';
   String? _panel; // slash | files
+  String _panelQuery = '';
+  int _selected = 0;
   int _lastEscape = 0;
+  bool _sending = false;
 
   @override
   void initState() {
@@ -79,8 +82,13 @@ class _ComposerState extends State<Composer> {
     final at = value.lastIndexOf('@');
     final filePanel = at >= 0 && !value.substring(at).contains(' ') && !value.substring(at).contains('\n') ? 'files' : null;
     final next = panel ?? filePanel;
-    if (next != _panel) {
-      setState(() => _panel = next);
+    final query = next == 'files' && at >= 0 ? value.substring(at + 1) : value;
+    if (next != _panel || query != _panelQuery) {
+      setState(() {
+        _panel = next;
+        _panelQuery = query;
+        _selected = 0;
+      });
     }
     if (filePanel != null) {
       widget.onQueryFiles?.call(value.substring(at + 1));
@@ -88,7 +96,58 @@ class _ComposerState extends State<Composer> {
     setState(() {});
   }
 
-  bool get _canSend => widget.enabled && widget.controller.text.trim().isNotEmpty;
+  void _moveSelection(int delta, int count) {
+    if (count <= 0) return;
+    setState(() => _selected = (_selected + delta) % count);
+  }
+
+  void _acceptPicked(List<_PanelItem> items) {
+    if (items.isEmpty) return;
+    items[_selected.clamp(0, items.length - 1)].onTap();
+  }
+
+  List<_PanelItem> _panelItems() {
+    if (_panel == 'slash') {
+      final prefix = widget.controller.text.split(' ').first;
+      return widget.commands
+          .where((c) => '/${c.name}'.startsWith(prefix))
+          .map((c) => _PanelItem(
+                icon: Icons.bolt_rounded,
+                title: '/${c.name}',
+                subtitle: c.description,
+                onTap: () {
+                  widget.controller.text = '/${c.name} ';
+                  widget.controller.selection = TextSelection.collapsed(offset: widget.controller.text.length);
+                  setState(() {
+                    _panel = null;
+                    _selected = 0;
+                  });
+                  widget.focusNode.requestFocus();
+                },
+              ))
+          .toList();
+    }
+    if (_panel == 'files') {
+      return widget.files.take(8).map((f) => _PanelItem(
+            icon: Icons.insert_drive_file_outlined,
+            title: f,
+            onTap: () {
+              final value = widget.controller.text;
+              final at = value.lastIndexOf('@');
+              widget.controller.text = '${value.substring(0, at)}@$f ';
+              widget.controller.selection = TextSelection.collapsed(offset: widget.controller.text.length);
+              setState(() {
+                _panel = null;
+                _selected = 0;
+              });
+              widget.focusNode.requestFocus();
+            },
+          )).toList();
+    }
+    return const [];
+  }
+
+  bool get _canSend => widget.enabled && !widget.listening && !_sending && widget.controller.text.trim().isNotEmpty;
 
   Future<void> _pickMode() async {
     final p = context.colors;
@@ -131,13 +190,25 @@ class _ComposerState extends State<Composer> {
     if (chosen != null && mounted) setState(() => _mode = chosen);
   }
 
-  void _send() {
+  Future<void> _send() async {
     if (!_canSend) return;
     if (AppFeedback.haptics) HapticFeedback.lightImpact();
     if (AppFeedback.sounds) SystemSound.play(SystemSoundType.click);
-    widget.onSend(widget.controller.text.trim(), _mode);
-    widget.controller.clear();
-    setState(() => _panel = null);
+    final text = widget.controller.text.trim();
+    setState(() => _sending = true);
+    try {
+      await widget.onSend(text, _mode);
+    } catch (_) {
+      if (mounted) setState(() => _sending = false);
+      return; // ChatScreen already reported it; keep the draft and attachments.
+    }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _panel = null;
+      _selected = 0;
+    });
+    if (widget.controller.text.trim() == text) widget.controller.clear();
   }
 
   void _newline() {
@@ -150,13 +221,42 @@ class _ComposerState extends State<Composer> {
     );
   }
 
+  Future<void> _openFullscreenDraft() async {
+    setState(() => _panel = null);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => _FullscreenDraft(controller: widget.controller),
+      ),
+    );
+    if (mounted) widget.focusNode.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
+    final panelItems = _panelItems();
+    final selected = panelItems.isEmpty ? 0 : _selected.clamp(0, panelItems.length - 1);
+    final panelOpen = panelItems.isNotEmpty;
     final shortcuts = <ShortcutActivator, VoidCallback>{
       const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
       const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
-      const SingleActivator(LogicalKeyboardKey.escape): () {
+    };
+    if (panelOpen) {
+      shortcuts[const SingleActivator(LogicalKeyboardKey.arrowDown)] =
+          () => _moveSelection(1, panelItems.length);
+      shortcuts[const SingleActivator(LogicalKeyboardKey.arrowUp)] =
+          () => _moveSelection(-1, panelItems.length);
+      shortcuts[const SingleActivator(LogicalKeyboardKey.enter)] = () => _acceptPicked(panelItems);
+      shortcuts[const SingleActivator(LogicalKeyboardKey.tab)] = () => _acceptPicked(panelItems);
+      shortcuts[const SingleActivator(LogicalKeyboardKey.escape)] = () {
+        setState(() {
+          _panel = null;
+          _selected = 0;
+        });
+      };
+    } else {
+      shortcuts[const SingleActivator(LogicalKeyboardKey.escape)] = () {
         final now = DateTime.now().millisecondsSinceEpoch;
         if (now - _lastEscape < 500) {
           _lastEscape = 0;
@@ -164,9 +264,9 @@ class _ComposerState extends State<Composer> {
         } else {
           _lastEscape = now;
         }
-      },
-    };
-    if (widget.enterSends) {
+      };
+    }
+    if (widget.enterSends && !panelOpen) {
       shortcuts[const SingleActivator(LogicalKeyboardKey.enter)] = _send;
       shortcuts[const SingleActivator(LogicalKeyboardKey.enter, shift: true)] = _newline;
     }
@@ -176,38 +276,7 @@ class _ComposerState extends State<Composer> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_panel == 'slash' && widget.commands.isNotEmpty)
-            _SuggestionPanel(
-              items: widget.commands
-                  .where((c) => '/${c.name}'.startsWith(widget.controller.text.split(' ').first))
-                  .map((c) => _PanelItem(
-                        icon: Icons.bolt_rounded,
-                        title: '/${c.name}',
-                        subtitle: c.description,
-                        onTap: () {
-                          widget.controller.text = '/${c.name} ';
-                          widget.controller.selection = TextSelection.collapsed(offset: widget.controller.text.length);
-                          setState(() => _panel = null);
-                          widget.focusNode.requestFocus();
-                        },
-                      ))
-                  .toList(),
-            ),
-          if (_panel == 'files' && widget.files.isNotEmpty)
-            _SuggestionPanel(
-              items: widget.files.take(8).map((f) => _PanelItem(
-                    icon: Icons.insert_drive_file_outlined,
-                    title: f,
-                    onTap: () {
-                      final value = widget.controller.text;
-                      final at = value.lastIndexOf('@');
-                      widget.controller.text = '${value.substring(0, at)}@$f ';
-                      widget.controller.selection = TextSelection.collapsed(offset: widget.controller.text.length);
-                      setState(() => _panel = null);
-                      widget.focusNode.requestFocus();
-                    },
-                  )).toList(),
-            ),
+          if (panelOpen) _SuggestionPanel(items: panelItems, selected: selected),
           Container(
             decoration: BoxDecoration(
               color: p.surface,
@@ -247,15 +316,16 @@ class _ComposerState extends State<Composer> {
                     children: [
                       _RoundIcon(
                         icon: Icons.add_rounded,
-                        tooltip: tr(context, 'Attach an image', 'Прикрепить изображение'),
+                        tooltip: tr(context, 'Attach an image · hold for full screen', 'Прикрепить изображение · удерживай для полного экрана'),
                         onTap: widget.onAttach,
+                        onLongPress: _openFullscreenDraft,
                       ),
                       if (widget.onVoice != null) ...[
                         const SizedBox(width: 2),
                         _RoundIcon(
                           icon: widget.listening ? Icons.mic_rounded : Icons.mic_none_rounded,
                           tooltip: widget.listening
-                              ? tr(context, 'Listening…', 'Слушаю…')
+                              ? tr(context, 'Stop listening', 'Остановить запись')
                               : tr(context, 'Voice input', 'Голосовой ввод'),
                           onTap: widget.onVoice!,
                         ),
@@ -365,8 +435,9 @@ class _ComposerState extends State<Composer> {
 }
 
 class _SuggestionPanel extends StatelessWidget {
-  const _SuggestionPanel({required this.items});
+  const _SuggestionPanel({required this.items, required this.selected});
   final List<_PanelItem> items;
+  final int selected;
 
   @override
   Widget build(BuildContext context) {
@@ -383,26 +454,32 @@ class _SuggestionPanel extends StatelessWidget {
       child: ListView(
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 6),
-        children: items.map((item) {
+        children: items.asMap().entries.map((entry) {
+          final item = entry.value;
           return InkWell(
             onTap: item.onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                children: [
-                  Icon(item.icon, size: 15, color: p.muted),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(item.title, style: context.text.bodySmall?.copyWith(color: p.ink, fontWeight: FontWeight.w600)),
-                        if (item.subtitle != null && item.subtitle!.isNotEmpty)
-                          Text(item.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelSmall?.copyWith(color: p.faint)),
-                      ],
+              child: Container(
+                decoration: entry.key == selected
+                    ? BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(10))
+                    : null,
+                child: Row(
+                  children: [
+                    Icon(item.icon, size: 15, color: p.muted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.title, style: context.text.bodySmall?.copyWith(color: p.ink, fontWeight: FontWeight.w600)),
+                          if (item.subtitle != null && item.subtitle!.isNotEmpty)
+                            Text(item.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelSmall?.copyWith(color: p.faint)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -418,6 +495,52 @@ class _PanelItem {
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+}
+
+class _FullscreenDraft extends StatelessWidget {
+  const _FullscreenDraft({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.colors;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: tr(context, 'Back', 'Назад'),
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(tr(context, 'Draft', 'Черновик'), style: context.text.titleLarge),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr(context, 'Done', 'Готово'), style: context.text.bodyMedium?.copyWith(color: p.accent, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            expands: true,
+            minLines: null,
+            maxLines: null,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            style: context.text.bodyLarge?.copyWith(fontSize: 16, height: 1.5),
+            decoration: InputDecoration(
+              hintText: tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу'),
+              border: InputBorder.none,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RoundIcon extends StatelessWidget {

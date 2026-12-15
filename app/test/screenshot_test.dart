@@ -33,8 +33,54 @@ void main() {
     await Future.wait([manrope.load(), fraunces.load(), mono.load(), material.load()]);
   });
   final dir = Directory('build/screenshots')..createSync(recursive: true);
+  const baselines = {
+    '01-onboarding': 'onboarding',
+    '02-chat': 'chat',
+    '03-welcome': 'welcome',
+    '04-settings': 'settings',
+    '05-activity': 'activity',
+    '01-onboarding-dark': 'dark/onboarding',
+    '02-chat-dark': 'dark/chat',
+    '03-welcome-dark': 'dark/welcome',
+    '04-settings-dark': 'dark/settings',
+    '05-activity-dark': 'dark/activity',
+  };
 
-  Future<void> shot(WidgetTester tester, String name, Widget child) async {
+  Future<({int width, int height, Uint8List rgba})> decode(Uint8List bytes) async {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final result = (width: frame.image.width, height: frame.image.height, rgba: data!.buffer.asUint8List());
+    frame.image.dispose();
+    codec.dispose();
+    return result;
+  }
+
+  Future<void> compareWithBaseline(WidgetTester tester, String name, Uint8List actual) async {
+    final baselineName = baselines[name]!;
+    final file = File('../docs/screenshots/$baselineName.png');
+    expect(file.existsSync(), isTrue, reason: 'missing baseline docs/screenshots/$baselineName.png');
+    final baseline = file.readAsBytesSync();
+    await tester.runAsync(() async {
+      final a = await decode(actual);
+      final b = await decode(baseline);
+      expect(a.width, b.width, reason: '$name width changed');
+      expect(a.height, b.height, reason: '$name height changed');
+      var different = 0;
+      for (var i = 0; i < a.rgba.length; i += 4) {
+        if ((a.rgba[i] - b.rgba[i]).abs() > 12 ||
+            (a.rgba[i + 1] - b.rgba[i + 1]).abs() > 12 ||
+            (a.rgba[i + 2] - b.rgba[i + 2]).abs() > 12) {
+          different++;
+        }
+      }
+      final ratio = different / (a.width * a.height);
+      expect(ratio, lessThanOrEqualTo(0.01),
+          reason: '$name differs from docs/screenshots/$baselineName.png by ${(ratio * 100).toStringAsFixed(2)}%');
+    });
+  }
+
+  Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = false}) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -47,8 +93,11 @@ void main() {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
-          themeMode: ThemeMode.light,
-          home: Scaffold(backgroundColor: AppPalette.light.bg, body: child),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          home: Scaffold(
+            backgroundColor: dark ? AppPalette.dark.bg : AppPalette.light.bg,
+            body: child,
+          ),
         ),
       ),
     );
@@ -64,6 +113,13 @@ void main() {
     });
     File('${dir.path}/$name.png').writeAsBytesSync(bytes!);
     expect(bytes, isNotEmpty);
+    if (Platform.environment['UPDATE_SCREENSHOTS'] == '1') {
+      final file = File('../docs/screenshots/${baselines[name]!}.png');
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(bytes);
+    } else {
+      await compareWithBaseline(tester, name, bytes);
+    }
   }
 
   AppState fakeApp() {
@@ -121,6 +177,7 @@ void main() {
   testWidgets('screenshot: onboarding', (tester) async {
     final app = AppState();
     await shot(tester, '01-onboarding', ChangeNotifierProvider.value(value: app, child: const OnboardingScreen()));
+    await shot(tester, '01-onboarding-dark', ChangeNotifierProvider.value(value: app, child: const OnboardingScreen()), dark: true);
   });
 
   testWidgets('screenshot: conversation', (tester) async {
@@ -171,6 +228,25 @@ void main() {
         ),
       ),
     );
+    await shot(
+      tester,
+      '02-chat-dark',
+      ChangeNotifierProvider.value(
+        value: app,
+        child: ChatScreen(
+          chat: controller,
+          overview: app.overview,
+          draftCwd: null,
+          onDraftSend: (_, __, ___) async {},
+          onProject: (_) {},
+          onMenu: () {},
+          onSettings: () {},
+          onOpenWorkbench: () {},
+          onQueryFiles: (_) {},
+        ),
+      ),
+      dark: true,
+    );
   });
 
   testWidgets('screenshot: welcome', (tester) async {
@@ -193,11 +269,32 @@ void main() {
         ),
       ),
     );
+    final darkApp = fakeApp();
+    await shot(
+      tester,
+      '03-welcome-dark',
+      ChangeNotifierProvider.value(
+        value: darkApp,
+        child: ChatScreen(
+          chat: null,
+          overview: darkApp.overview,
+          draftCwd: '/root/workspace',
+          onDraftSend: (_, __, ___) async {},
+          onProject: (_) {},
+          onMenu: () {},
+          onSettings: () {},
+          onOpenWorkbench: () {},
+          onQueryFiles: (_) {},
+        ),
+      ),
+      dark: true,
+    );
   });
 
   testWidgets('screenshot: settings', (tester) async {
     final app = fakeApp();
     await shot(tester, '04-settings', ChangeNotifierProvider.value(value: app, child: const SettingsScreen()));
+    await shot(tester, '04-settings-dark', ChangeNotifierProvider.value(value: app, child: const SettingsScreen()), dark: true);
   });
 
   testWidgets('screenshot: activity and tools', (tester) async {
@@ -207,5 +304,6 @@ void main() {
       ThoughtEntry(3, text: 'The failure is in the fixture, not the endpoint.')..streaming = false,
     ];
     await shot(tester, '05-activity', Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(18), child: ActivityBlock(entries: entries))));
+    await shot(tester, '05-activity-dark', Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(18), child: ActivityBlock(entries: entries))), dark: true);
   });
 }

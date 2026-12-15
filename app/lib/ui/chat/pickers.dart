@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../common/controlled_dialog.dart';
 import '../common/pressable.dart';
 
 Future<(String, String)?> showModelPicker(
@@ -180,7 +181,9 @@ Future<String?> _askFolder(BuildContext context, {required String initial}) asyn
   final p = context.colors;
   final result = await showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => ControlledDialog(
+      controllers: [controller],
+      child: AlertDialog(
       backgroundColor: p.bg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Text('Folder inside the phone', style: context.text.headlineSmall),
@@ -211,9 +214,9 @@ Future<String?> _askFolder(BuildContext context, {required String initial}) asyn
           child: const Text('Use folder'),
         ),
       ],
+      ),
     ),
   );
-  controller.dispose();
   return result;
 }
 

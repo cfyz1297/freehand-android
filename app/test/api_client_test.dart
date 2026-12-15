@@ -49,6 +49,24 @@ void main() {
     expect(client.origin.toString(), 'http://127.0.0.1:9876');
   });
 
+  test('configure posts the value and returns the updated session state', () async {
+    late http.Request seen;
+    final client = FreehandClient(
+      baseUrl: 'http://127.0.0.1:1',
+      token: 't',
+      httpClient: MockClient((request) async {
+        seen = request;
+        return http.Response(jsonEncode({
+          'state': {'id': 's', 'title': 'T', 'cwd': '/w', 'model': 'gpt-6'},
+        }), 200);
+      }),
+    );
+    final state = await client.configure('s', 'model', 'gpt-6');
+    expect(seen.url.path, '/api/sessions/s/config');
+    expect(jsonDecode(seen.body), {'key': 'model', 'value': 'gpt-6'});
+    expect(state.model, 'gpt-6');
+  });
+
   test('parses an SSE stream into typed events', () async {
     final sse = 'id: 1\nevent: hello\ndata: {"type":"hello","state":{"id":"s","cwd":"/","title":""}}\n\n'
         'id: 2\ndata: {"type":"text","delta":"hi"}\n\n'
@@ -63,6 +81,39 @@ void main() {
     expect(events.first.type, 'hello');
     expect(events.first.seq, 1);
     expect(events.last.delta, 'hi');
+  });
+
+  test('rewind sends the conflict decision and exposes put-back and revert-files', () async {
+    final requests = <http.Request>[];
+    final client = FreehandClient(
+      baseUrl: 'http://127.0.0.1:1',
+      token: 't',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/put-back')) {
+          return http.Response(jsonEncode({'files': [], 'state': {'id': 's'}}), 200);
+        }
+        if (request.url.path.endsWith('/revert-files')) {
+          return http.Response(jsonEncode({'files': [{'status': 'M', 'path': 'a.txt'}]}), 200);
+        }
+        return http.Response(jsonEncode({'files': 1, 'conversation': true, 'overwritten': ['lib/main.dart']}), 200);
+      }),
+    );
+    final done = await client.rewind('s', 2, what: 'both', force: true);
+    expect(done['overwritten'], ['lib/main.dart']);
+    final rewindBody = jsonDecode(requests.last.body) as Map<String, dynamic>;
+    expect(rewindBody['n'], 2);
+    expect(rewindBody['what'], 'both');
+    expect(rewindBody['force'], isTrue);
+
+    await client.putBack('s');
+    expect(requests.last.url.path, '/api/sessions/s/put-back');
+    expect(jsonDecode(requests.last.body), isEmpty);
+
+    final reverted = await client.revertFiles('s', ['a.txt']);
+    expect(requests.last.url.path, '/api/sessions/s/revert-files');
+    expect(jsonDecode(requests.last.body), {'paths': ['a.txt']});
+    expect(reverted['files'], hasLength(1));
   });
 }
 

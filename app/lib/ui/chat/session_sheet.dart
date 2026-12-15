@@ -7,24 +7,33 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../core/export_zip.dart';
 import '../../data/chat_timeline.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../state/chat_controller.dart';
+import '../common/controlled_dialog.dart';
 import '../common/pressable.dart';
+import 'rewind_dialog.dart';
 
-Future<void> showSessionSheet(BuildContext context, {required AppState app, required ChatController chat}) async {
+Future<void> showSessionSheet(
+  BuildContext context, {
+  required AppState app,
+  required ChatController chat,
+  void Function(String text, List<String> pictures)? onRewindDraft,
+}) async {
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => _SessionSheet(app: app, chat: chat),
+    builder: (context) => _SessionSheet(app: app, chat: chat, onRewindDraft: onRewindDraft),
   );
 }
 
 class _SessionSheet extends StatefulWidget {
-  const _SessionSheet({required this.app, required this.chat});
+  const _SessionSheet({required this.app, required this.chat, this.onRewindDraft});
   final AppState app;
   final ChatController chat;
+  final void Function(String text, List<String> pictures)? onRewindDraft;
 
   @override
   State<_SessionSheet> createState() => _SessionSheetState();
@@ -172,6 +181,22 @@ class _SessionSheetState extends State<_SessionSheet> {
                       }),
             ),
             _Action(
+              icon: Icons.folder_zip_outlined,
+              label: tr(context, 'Export chat log (ZIP)', 'Экспорт лога (ZIP)'),
+              onTap: _busy
+                  ? null
+                  : () => _guard(() async {
+                        final api = widget.app.api!;
+                        final md = await api.exportMarkdown(chat.id);
+                        final html = await api.exportHtml(chat.id);
+                        final title = chat.session.displayTitle;
+                        final zip = buildChatZip(title: title, markdown: md, html: html);
+                        await Share.shareXFiles([
+                          XFile.fromData(zip, name: 'freehand-${exportFileName(title)}.zip', mimeType: 'application/zip'),
+                        ], subject: title);
+                      }),
+            ),
+            _Action(
               icon: Icons.archive_outlined,
               label: tr(context, 'Archive', 'В архив'),
               onTap: _busy
@@ -201,10 +226,17 @@ class _SessionSheetState extends State<_SessionSheet> {
 
   Future<void> _undo(BuildContext context) async {
     await _guard(() async {
-      await widget.app.api!.undo(chat.id);
+      final done = await widget.app.api!.undo(chat.id);
       await chat.refresh();
       await widget.app.refresh();
-      if (context.mounted) Navigator.pop(context);
+      if (!context.mounted) return;
+      final restored = asList(done['files']).length;
+      final messenger = ScaffoldMessenger.of(context);
+      final message = restored > 0
+          ? tr(context, '$restored file(s) restored', 'Восстановлено файлов: $restored')
+          : tr(context, 'Conversation undone', 'Разговор отменён');
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     });
   }
 
@@ -215,73 +247,105 @@ class _SessionSheetState extends State<_SessionSheet> {
       return;
     }
     final p = context.colors;
-    final choice = await showModalBottomSheet<(int, String)>(
+    final n = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
-        var withCode = true;
-        return StatefulBuilder(builder: (context, setState) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
-                  const SizedBox(height: 18),
-                  Text(tr(context, 'Rewind to', 'Откатиться к'), style: context.text.headlineMedium),
-                  const SizedBox(height: 6),
-                  Text(tr(context, 'Everything after the chosen message is removed from the conversation.', 'Всё после выбранного сообщения будет удалено из разговора.'),
-                      style: context.text.bodySmall?.copyWith(color: p.muted)),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: messages.length,
-                      itemBuilder: (context, index) {
-                        final message = messages[index];
-                        return Pressable(
-                          onTap: () => Navigator.pop(context, (message.n!, withCode ? 'both' : 'conversation')),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            child: Row(
-                              children: [
-                                Text('${message.n! + 1}', style: context.text.labelSmall?.copyWith(color: p.faint)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(message.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: p.ink)),
-                                ),
-                              ],
-                            ),
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
+                const SizedBox(height: 18),
+                Text(tr(context, 'Rewind to', 'Откатиться к'), style: context.text.headlineMedium),
+                const SizedBox(height: 6),
+                Text(tr(context, 'Everything after the chosen message is removed from the conversation.', 'Всё после выбранного сообщения будет удалено из разговора.'),
+                    style: context.text.bodySmall?.copyWith(color: p.muted)),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      return Pressable(
+                        onTap: () => Navigator.pop(context, message.n!),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          child: Row(
+                            children: [
+                              Text('${message.n! + 1}', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(message.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: p.ink)),
+                              ),
+                            ],
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                  CheckboxListTile(
-                    value: withCode,
-                    onChanged: (v) => setState(() => withCode = v ?? true),
-                    contentPadding: EdgeInsets.zero,
-                    activeColor: p.accent,
-                    title: Text(tr(context, 'Also revert file changes', 'Вернуть и изменения файлов'), style: context.text.bodySmall),
-                    subtitle: Text(tr(context, 'Only files this conversation touched', 'Только файлы этого разговора'), style: context.text.labelSmall?.copyWith(color: p.faint)),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          );
-        });
+          ),
+        );
       },
     );
-    if (choice == null) return;
-    final (n, what) = choice;
+    if (n == null || !context.mounted) return;
+    Map<String, dynamic>? preview;
+    String? previewError;
+    try {
+      preview = await widget.app.api!.rewindPreview(chat.id, n);
+    } catch (e) {
+      previewError = '$e';
+    }
+    if (!context.mounted) return;
+    final decision = await showRewindConfirmDialog(context: context, preview: preview, error: previewError);
+    if (decision == RewindDecision.cancel || !context.mounted) return;
+    final what = decision == RewindDecision.conversationOnly ? 'conversation' : 'both';
+    final force = decision == RewindDecision.revertAnyway;
     await _guard(() async {
-      await widget.app.api!.rewind(chat.id, n, what: what);
+      final done = await widget.app.api!.rewind(chat.id, n, what: what, force: force);
       await chat.refresh();
       await widget.app.refresh();
-      if (context.mounted) Navigator.pop(context);
+      final restoredText = strOf(done['text']);
+      final restoredPictures = asList(done['pictures']).map((e) => '$e').toList();
+      if (restoredText.isNotEmpty || restoredPictures.isNotEmpty) {
+        widget.onRewindDraft?.call(restoredText, restoredPictures);
+      }
+      if (!context.mounted) return;
+      final overwritten = asList(done['overwritten']).map((e) => '$e').toList();
+      final messenger = ScaffoldMessenger.of(context);
+      final message = overwritten.isNotEmpty
+          ? tr(context, 'Rewound; your changes to ${overwritten.length} file(s) were replaced',
+              'Откат выполнен; твои изменения в ${overwritten.length} файл(ах) заменены')
+          : what == 'conversation'
+              ? tr(context, 'Conversation rewound', 'Разговор откатан')
+              : tr(context, 'Rewind complete', 'Откат выполнен');
+      final putBackLabel = tr(context, 'Put them back', 'Вернуть их');
+      final api = widget.app.api!;
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(
+        content: Text(message),
+        action: overwritten.isEmpty
+            ? null
+            : SnackBarAction(
+                label: putBackLabel,
+                onPressed: () async {
+                  try {
+                    await api.putBack(chat.id);
+                    await chat.refresh();
+                    await widget.app.refresh();
+                  } catch (e) {
+                    messenger.showSnackBar(SnackBar(content: Text('$e')));
+                  }
+                },
+              ),
+      ));
     });
   }
 
@@ -330,7 +394,9 @@ class _SessionSheetState extends State<_SessionSheet> {
     final p = context.colors;
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => ControlledDialog(
+        controllers: [controller],
+        child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(tr(context, 'Rename conversation', 'Переименовать разговор'), style: context.text.headlineSmall),
@@ -352,9 +418,9 @@ class _SessionSheetState extends State<_SessionSheet> {
             child: Text(tr(context, 'Save', 'Сохранить')),
           ),
         ],
+        ),
       ),
     );
-    controller.dispose();
     if (title == null || title.isEmpty) return;
     await _guard(() async {
       await widget.app.renameSession(chat.id, title);

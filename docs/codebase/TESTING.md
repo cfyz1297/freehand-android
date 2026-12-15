@@ -23,9 +23,9 @@ python3 -m pytest runtime/tests -q
 
 | Scope | Covered? | Typical target | Notes |
 |-------|----------|----------------|-------|
-| Unit | yes | `SseParser`, models parsing, formatting, `ChatTimeline`, build script parsing/version pins | Pure Dart/Python tests |
+| Unit | yes | `SseParser`, models parsing, formatting, `ChatTimeline`, image metadata, build script parsing/version pins/InRelease verification | Pure Dart/Python tests |
 | Integration | yes | `FreehandClient` HTTP/SSE with MockClient; runtime Python HTTP API over real server (ping, state, sessions, events, terminal, search, login validation) | No external LLM calls |
-| E2E / device | partial | Widget tests (welcome, composer, Markdown, activity, send/stop); screenshot rendering; no Android device/emulator E2E in CI | PRoot install/start/model selection must be checked on device per `AGENTS.md` |
+| E2E / device | partial | Widget tests for welcome, composer, Markdown, activity, settings/data screens, provider/session/model/workbench sheets, onboarding/connect; screenshot rendering; no Android device/emulator E2E in CI | PRoot install/start/model selection must be checked on device per `AGENTS.md` |
 
 ### 4) Mocking and Isolation Strategy
 
@@ -35,13 +35,14 @@ python3 -m pytest runtime/tests -q
 
 ### 5) Coverage and Quality Signals
 
-- Coverage tool + threshold: none configured (`[TODO]` no coverage target in repo).
-- Current reported coverage: `[TODO]` not measured/reported.
-- Known gaps/flaky areas: batch regression tests are source-string checks (`app/test/batch_regression_test.dart`) rather than behavioral tests; screenshot tests render UI but don't pixel-compare baselines; device-only runtime install/start, microphone permission/`SpeechRecognizer`, TTS, notification toggles and Keystore vault behavior are not covered in CI; local OpenCode Go provider header patch lacks dedicated Python test. `runtime/tests/test_build_runtime.py` checks pinned versions and per-package SHA-256 hashes.
+- Coverage tool + threshold: `flutter test --coverage` followed by `python3 tools/check_coverage.py app/coverage/lcov.info`; CI floors are 80% overall, 85% `lib/core`, 80% `lib/data` and 65% `lib/state`, ratcheted upward with new tests. The parser fails closed on missing/empty/duplicate records; gate tests live in `tools/test_check_coverage.py`.
+- Current reported coverage: 82.1% overall (89.7% `lib/core`, 94.0% `lib/data`, 70.1% `lib/state`), 246 Flutter tests on 2026-12-16. Remaining large gaps are `chat_screen.dart` (33.8%), `settings_screen.dart` (68.8%), `app_state.dart` (62.0%), `home_shell.dart` (41.0%), `session_drawer.dart` (71.8%) and `message_view.dart` (68.0%).
+- Known gaps/flaky areas: batch regression tests are source-string checks (`app/test/batch_regression_test.dart`) rather than behavioral tests and now also guard Kotlin no-follow runtime cleanup and release-workflow guards; screen tests use shared fixtures/helpers from `app/test/support/screen_test_helpers.dart`, and several sheets need a taller test viewport (`useLargeScreen`). Connection/session lifecycle and chat-controller races are covered by `state_lifecycle_test.dart` / `chat_controller_test.dart`, while settings data screens, provider/model/session/workbench sheets, pickers and onboarding have widget tests. Device-only runtime install/start, microphone permission/`SpeechRecognizer`, TTS, notification toggles, storage permissions and Keystore vault behavior are still not covered in CI. `runtime/tests/test_build_runtime.py` checks pinned versions, per-package SHA-256 hashes, the vendored Ubuntu keyring and signed `InRelease` package-hash parsing; `test_opencode_discovery.py` and `test_opencode_header.py` cover the local provider patches.
 
 ### 6) Evidence
 
 - `.github/workflows/ci.yml`
 - `app/test/api_client_test.dart`, `app/test/screenshot_test.dart`, `app/test/widget_test.dart`
-- `runtime/tests/test_runtime.py`, `runtime/tests/test_build_runtime.py`, `runtime/tests/test_opencode_discovery.py`
+- `app/test/settings_data_screens_test.dart`, `app/test/settings_extra_screens_test.dart`, `app/test/provider_sheet_test.dart`, `app/test/model_catalog_test.dart`, `app/test/session_sheet_test.dart`, `app/test/workbench_screens_test.dart`, `app/test/activity_screen_test.dart`, `app/test/onboarding_connect_test.dart`, `app/test/support/screen_test_helpers.dart`
+- `runtime/tests/test_runtime.py`, `runtime/tests/test_build_runtime.py`, `runtime/tests/test_opencode_discovery.py`, `runtime/tests/test_opencode_header.py`, `tools/test_check_coverage.py`
 - `docs/architecture.md`

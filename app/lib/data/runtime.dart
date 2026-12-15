@@ -28,6 +28,16 @@ class RuntimeBridge {
   Future<RuntimeStatus> start() async => RuntimeStatus.fromJson(await _channel.invokeMethod('start'));
   Future<RuntimeStatus> stop() async => RuntimeStatus.fromJson(await _channel.invokeMethod('stop'));
   Future<RuntimeStatus> restart() async => RuntimeStatus.fromJson(await _channel.invokeMethod('restart'));
+  Future<RuntimeStatus> resetRuntime({bool deleteData = false}) async {
+    try {
+      final value = await _channel.invokeMethod('reset', {'deleteData': deleteData});
+      return RuntimeStatus.fromJson(value);
+    } on MissingPluginException {
+      return RuntimeStatus(phase: 'error', error: 'The native runtime controls are unavailable');
+    } on PlatformException catch (error) {
+      return RuntimeStatus(phase: 'error', error: error.message ?? 'Could not reset the runtime');
+    }
+  }
   Future<void> setPhoneStorage(bool enabled) => _channel.invokeMethod('setPhoneStorage', {'enabled': enabled});
   Future<void> openLogs() => _channel.invokeMethod('openLogs');
   Future<String> logs() async => await _channel.invokeMethod<String>('logs') ?? '';

@@ -7,6 +7,17 @@ import '../data/api_client.dart';
 import '../data/chat_timeline.dart';
 import '../data/models.dart';
 
+/// Carries the rewind-removed message back to the composer when resend/refresh fails.
+class DraftRecovery implements Exception {
+  const DraftRecovery({required this.text, required this.pictures, required this.cause});
+  final String text;
+  final List<String> pictures;
+  final Object cause;
+
+  @override
+  String toString() => '$cause';
+}
+
 class ChatController extends ChangeNotifier {
   ChatController({
     required this.api,
@@ -46,6 +57,7 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
     try {
       final detail = await api.session(id);
+      if (_closed) return;
       state = detail.state;
       session = SessionRow(
         id: detail.state.id,
@@ -62,11 +74,13 @@ class ChatController extends ChangeNotifier {
       notifyListeners();
       _listen();
     } on ApiException catch (e) {
+      if (_closed) return;
       error = e.message;
       loading = false;
       notifyListeners();
       _scheduleReconnect();
     } catch (e) {
+      if (_closed) return;
       error = '$e';
       loading = false;
       notifyListeners();
@@ -75,10 +89,10 @@ class ChatController extends ChangeNotifier {
 
   void _listen([int? after]) {
     _subscription?.cancel();
-    _closed = false;
     connected = false;
     _subscription = api.events(id, after: after ?? (timeline.lastSeq > 0 ? timeline.lastSeq : null)).listen(
       (event) {
+        if (_closed) return;
         connected = true;
         retryCount = 0;
         final wasBusy = busy;
@@ -100,12 +114,14 @@ class ChatController extends ChangeNotifier {
         notifyListeners();
       },
       onError: (Object e) {
+        if (_closed) return;
         connected = false;
         error = e is ApiException ? e.message : 'The event stream stopped';
         notifyListeners();
         _scheduleReconnect();
       },
       onDone: () {
+        if (_closed) return;
         connected = false;
         notifyListeners();
         if (!_closed) _scheduleReconnect();
@@ -122,6 +138,7 @@ class ChatController extends ChangeNotifier {
       if (_closed) return;
       try {
         final detail = await api.session(id);
+        if (_closed) return;
         state = detail.state;
         if (timeline.isEmpty) {
           timeline.reset(history: detail.history, state: detail.state, title: detail.state.title);
@@ -131,12 +148,12 @@ class ChatController extends ChangeNotifier {
         notifyListeners();
         _listen();
       } catch (_) {
-        _scheduleReconnect();
+        if (!_closed) _scheduleReconnect();
       }
     });
   }
 
-  Future<void> send(String text, {String mode = 'steer', List<Map<String, String>> images = const []}) async {
+  Future<void> send(String text, {String mode = 'steer', List<Map<String, String>> images = const [], List<String> pictures = const []}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty && images.isEmpty) return;
     error = null;
@@ -145,14 +162,15 @@ class ChatController extends ChangeNotifier {
     try {
       if (mode == 'interrupt') {
         await api.interrupt(id);
-        await api.sendMessage(id, trimmed, mode: 'steer', images: images);
+        await api.sendMessage(id, trimmed, mode: 'steer', images: images, pictures: pictures);
       } else {
-        await api.sendMessage(id, trimmed, mode: mode, images: images);
+        await api.sendMessage(id, trimmed, mode: mode, images: images, pictures: pictures);
       }
       if (busy) {
         // The server echoes the user event; nothing optimistic is needed.
       }
     } on ApiException catch (e) {
+      if (_closed) return;
       error = e.message;
       notifyListeners();
       rethrow;
@@ -162,9 +180,16 @@ class ChatController extends ChangeNotifier {
   Future<String?> editLast() async {
     if (busy) return null;
     final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
-    if (user == null || user.n == null || user.n! <= 0) return null;
-    await api.rewind(id, user.n! - 1, what: 'conversation');
-    await refresh();
+    if (user == null || user.n == null) return null;
+    var rewound = false;
+    try {
+      await api.rewind(id, user.n!, what: 'conversation');
+      rewound = true;
+      await refresh();
+    } catch (e) {
+      if (!rewound) rethrow;
+      throw DraftRecovery(text: user.text, pictures: user.pictures, cause: e);
+    }
     return user.text;
   }
 
@@ -172,17 +197,44 @@ class ChatController extends ChangeNotifier {
     if (busy) return;
     final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
     if (user == null) return;
-    await api.rewind(id, user.n!, what: 'conversation');
-    await refresh();
-    await send(user.text, mode: 'steer');
+    var rewound = false;
+    try {
+      await api.rewind(id, user.n!, what: 'conversation');
+      rewound = true;
+      await refresh();
+      await send(user.text, mode: 'steer', pictures: user.pictures);
+    } catch (e) {
+      if (!rewound) rethrow;
+      throw DraftRecovery(text: user.text, pictures: user.pictures, cause: e);
+    }
+  }
+
+  /// Retries a failed turn the way Freehand's web UI does: rewind to before the
+  /// last message and send it again, keeping the message's stored pictures.
+  Future<void> retryLast() async {
+    if (busy) return;
+    final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
+    if (user == null) return;
+    var rewound = false;
+    try {
+      await api.rewind(id, user.n!, what: 'conversation');
+      rewound = true;
+      await refresh();
+      await send(user.text, mode: 'steer', pictures: user.pictures);
+    } catch (e) {
+      if (!rewound) rethrow;
+      throw DraftRecovery(text: user.text, pictures: user.pictures, cause: e);
+    }
   }
 
   Future<void> unqueue({String text = '', String queueId = ''}) async {
     try {
       state = await api.unqueue(id, text: text, queueId: queueId);
+      if (_closed) return;
       timeline.state = state;
       notifyListeners();
     } on ApiException catch (e) {
+      if (_closed) return;
       error = e.message;
       notifyListeners();
     }
@@ -192,14 +244,15 @@ class ChatController extends ChangeNotifier {
     try {
       await api.interrupt(id);
     } on ApiException catch (e) {
+      if (_closed) return;
       error = e.message;
       notifyListeners();
     }
   }
 
   Future<void> configure(String key, Object? value) async {
-    final result = asMap(await api.post('/api/sessions/$id/config', {'key': key, 'value': value}));
-    state = SessionState.fromJson(result['state']);
+    state = await api.configure(id, key, value);
+    if (_closed) return;
     timeline.state = state;
     notifyListeners();
   }
@@ -223,6 +276,7 @@ class ChatController extends ChangeNotifier {
 
   Future<void> refresh() async {
     final detail = await api.session(id);
+    if (_closed) return;
     state = detail.state;
     timeline.reset(history: detail.history, state: detail.state, title: detail.state.title);
     notifyListeners();

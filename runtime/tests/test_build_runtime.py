@@ -4,6 +4,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import build_runtime  # noqa: E402
@@ -28,11 +30,26 @@ SHA256: def
     assert parsed["git"]["Filename"].endswith("git_1_arm64.deb")
 
 
+def test_inrelease_packages_hash_is_parsed_from_sha256_section():
+    text = """Origin: Ubuntu
+SHA256:
+ deadbeef 12 main/binary-arm64/Packages
+ abcdef0123456789 42 main/binary-arm64/Packages.xz
+SHA512:
+ ffff 42 main/binary-arm64/Packages.xz
+"""
+    assert build_runtime.parse_inrelease_packages_sha256(text) == "abcdef0123456789"
+    with pytest.raises(RuntimeError):
+        build_runtime.parse_inrelease_packages_sha256("SHA256:\n deadbeef 12 main/binary-arm64/Packages\n")
+
+
 def test_runtime_pins_are_consistent():
     assert build_runtime.PYTHON_VERSION.startswith("3.12")
     assert build_runtime.PROOT_VERSION
     assert len(build_runtime.UBUNTU_SHA) == 64
     assert len(build_runtime.PYTHON_SHA) == 64
+    assert build_runtime.UBUNTU_KEYRING.is_file()
+    assert build_runtime.UBUNTU_KEYRING.stat().st_size > 1000
     package = build_runtime.ROOT / "freehand" / "src" / "freehand"
     assert (package / "cli.py").is_file()
     upstream = dict(
@@ -52,5 +69,8 @@ def test_requirements_are_pinned():
     assert any(line.startswith("anthropic==") for line in packages)
     assert any(line.startswith("prompt_toolkit==") for line in packages)
     assert any(line.startswith("Pillow==") for line in packages)
+    assert any(line.startswith("microsoft-copilot-sdk==") for line in packages)
+    assert any(line.startswith("google-auth==") for line in packages)
+    assert any(line.startswith("requests==") for line in packages)
     assert len(packages) == len(hashes) and packages
     assert "--require-hashes" in (build_runtime.ROOT / "build_runtime.py").read_text()

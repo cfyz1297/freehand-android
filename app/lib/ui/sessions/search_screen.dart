@@ -25,6 +25,7 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _error;
   List<SearchHit> _hits = const [];
   List<ProjectGroup> _projects = const [];
+  int _generation = 0;
 
   @override
   void initState() {
@@ -47,31 +48,49 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _search() async {
+    final generation = ++_generation;
     final q = _controller.text.trim();
     if (q.isEmpty) {
       setState(() {
         _hits = const [];
         _projects = const [];
         _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    final app = context.read<AppState>();
+    final api = app.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'Not connected';
+        _hits = const [];
+        _projects = const [];
       });
       return;
     }
     setState(() {
       _loading = true;
       _error = null;
+      _hits = const [];
+      _projects = const [];
     });
     try {
-      final app = context.read<AppState>();
-      final result = await app.api!.search(q, cwd: app.overview?.cwd);
-      if (!mounted) return;
+      final result = await api.search(q, cwd: app.overview?.cwd);
+      if (!mounted || generation != _generation || !identical(app.api, api)) return;
       setState(() {
         _hits = result.hits;
         _projects = result.projects;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && generation == _generation && identical(app.api, api)) {
+        setState(() => _error = '$e');
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _generation && identical(app.api, api)) {
+        setState(() => _loading = false);
+      }
     }
   }
 

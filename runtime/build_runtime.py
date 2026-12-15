@@ -67,6 +67,7 @@ PROOT_DEBS = {
 }
 UBUNTU_PORTS = "https://ports.ubuntu.com/ubuntu-ports"
 FALLBACK_DEB = "https://launchpad.net/ubuntu/+archive/primary/+files"
+UBUNTU_KEYRING = ROOT / "ubuntu-archive-keyring.gpg"
 
 
 def log(message: str) -> None:
@@ -165,6 +166,32 @@ def parse_packages(text: str) -> dict[str, dict[str, str]]:
     return records
 
 
+def parse_inrelease_packages_sha256(text: str) -> str:
+    in_sha = False
+    for line in text.splitlines():
+        if line.startswith("SHA256:"):
+            in_sha = True
+            continue
+        if in_sha and line and not line.startswith(" "):
+            in_sha = False
+        if in_sha:
+            parts = line.split()
+            if len(parts) == 3 and parts[2] == "main/binary-arm64/Packages.xz":
+                return parts[0]
+    raise RuntimeError("signed InRelease does not list main/binary-arm64/Packages.xz")
+
+
+def verify_inrelease(suite: str, inrelease: Path) -> str:
+    result = subprocess.run(
+        ["gpgv", "--keyring", str(UBUNTU_KEYRING), str(inrelease)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Ubuntu InRelease signature check failed for {suite}: {result.stderr.strip()}")
+    return parse_inrelease_packages_sha256(inrelease.read_text(encoding="utf-8"))
+
+
 def install_ubuntu_packages(rootfs: Path, force: bool) -> None:
     """Install current arm64 packages by name. The checked-in lock records the *set*; versions
     are re-resolved because Ubuntu removes superseded point releases from the archive."""
@@ -181,8 +208,11 @@ def install_ubuntu_packages(rootfs: Path, force: bool) -> None:
 
     available: dict[str, dict[str, str]] = {}
     for suite in ("noble", "noble-updates", "noble-security"):
+        inrelease = CACHE / "ubuntu" / f"{suite}-InRelease"
+        download([f"{UBUNTU_PORTS}/dists/{suite}/InRelease"], inrelease, force=True)
+        packages_sha = verify_inrelease(suite, inrelease)
         dest = CACHE / "ubuntu" / f"{suite}-Packages.xz"
-        download([f"{UBUNTU_PORTS}/dists/{suite}/main/binary-arm64/Packages.xz"], dest, force=force)
+        download([f"{UBUNTU_PORTS}/dists/{suite}/main/binary-arm64/Packages.xz"], dest, packages_sha, force=force)
         available.update(parse_packages(lzma.decompress(dest.read_bytes()).decode("utf-8")))
 
     for name in wanted:
@@ -250,9 +280,11 @@ def main() -> int:
 
     if platform.system() != "Linux":
         raise SystemExit("The runtime is assembled on Linux only.")
-    for tool in ("dpkg-deb", "tar"):
+    for tool in ("dpkg-deb", "gpgv", "tar"):
         if shutil.which(tool) is None:
             raise SystemExit(f"missing host tool: {tool}")
+    if not UBUNTU_KEYRING.is_file():
+        raise SystemExit(f"missing Ubuntu archive keyring: {UBUNTU_KEYRING}")
 
     started = time.time()
     WORK.mkdir(parents=True, exist_ok=True)
@@ -350,8 +382,7 @@ exec /opt/python/bin/python3 -c 'from freehand.cli import main; raise SystemExit
     if host_bundle.is_file():
         shutil.copy2(host_bundle, certs / "ca-certificates.crt")
     else:
-        bundle = download(["https://curl.se/ca/cacert.pem"], CACHE / "cacert.pem")
-        shutil.copy2(bundle, certs / "ca-certificates.crt")
+        raise RuntimeError(f"host CA bundle not found at {host_bundle}")
     if (certs / "ca-certificates.crt").stat().st_size < 10000:
         raise RuntimeError("CA bundle is suspiciously small")
     (rootfs / "etc/ssl/cert.pem").symlink_to("certs/ca-certificates.crt")

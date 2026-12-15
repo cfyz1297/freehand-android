@@ -4,13 +4,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/url_utils.dart';
 import '../../data/models.dart';
 import '../../state/chat_controller.dart';
 import '../common/empty_view.dart';
+import '../common/image_viewer.dart';
 import '../common/pressable.dart';
 import 'git_panel.dart';
 import 'terminal_panel.dart';
@@ -270,7 +271,7 @@ Future<void> _showText(BuildContext context, String name, String text, {String p
                 if (previewUrl.isNotEmpty)
                   IconButton(
                     tooltip: 'Open in browser',
-                    onPressed: () => launchUrl(Uri.parse(previewUrl), mode: LaunchMode.externalApplication),
+                    onPressed: externalHttpUri(previewUrl) == null ? null : () => openExternalUrl(previewUrl),
                     icon: const Icon(Icons.open_in_browser_rounded, size: 20),
                   ),
                 IconButton(
@@ -300,32 +301,10 @@ Future<void> _showText(BuildContext context, String name, String text, {String p
 }
 
 Future<void> _showImage(BuildContext context, String name, Uint8List bytes) async {
-  final p = context.colors;
-  await showDialog<void>(
+  await showImageGallery(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(bytes, fit: BoxFit.contain))),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(name, style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Share image',
-                onPressed: () => _shareFile(name, bytes),
-                icon: Icon(Icons.ios_share_rounded, color: p.bg, size: 20),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
+    items: [ImageGalleryItem(name: name, bytes: bytes)],
+    onShare: (item) => _shareFile(item.name, item.bytes),
   );
 }
 

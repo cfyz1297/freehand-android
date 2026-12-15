@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 
+final Map<String, GlobalKey> _settingsAnchorKeys = {};
+
+GlobalKey settingsAnchorKey(String id) => _settingsAnchorKeys.putIfAbsent(id, GlobalKey.new);
+
 class SettingsSection extends StatelessWidget {
   const SettingsSection({super.key, required this.title, required this.children, this.footer});
   final String title;
@@ -47,7 +51,8 @@ class SettingsSection extends StatelessWidget {
 }
 
 class SettingsRow extends StatelessWidget {
-  const SettingsRow({super.key, required this.icon, required this.title, this.subtitle, this.value, this.onTap, this.danger = false, this.trailing});
+  const SettingsRow({super.key, this.id, required this.icon, required this.title, this.subtitle, this.value, this.onTap, this.danger = false, this.trailing});
+  final String? id;
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -59,7 +64,7 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
-    return InkWell(
+    final child = InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
@@ -94,5 +99,6 @@ class SettingsRow extends StatelessWidget {
         ),
       ),
     );
+    return id == null ? child : KeyedSubtree(key: settingsAnchorKey(id!), child: child);
   }
 }

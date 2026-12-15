@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
         private const val EVENTS = "io.github.cfyz1297.freehand/runtime/events"
         private const val VOICE = "io.github.cfyz1297.freehand/voice"
         private const val SPEECH = "io.github.cfyz1297.freehand/speech"
+        private const val SPEECH_EVENTS = "io.github.cfyz1297.freehand/speech/events"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +39,7 @@ class MainActivity : FlutterActivity() {
                 "start" -> controller.startAsync { result.success(it) }
                 "stop" -> controller.stopAsync { result.success(it) }
                 "restart" -> controller.restartAsync { result.success(it) }
+                "reset" -> controller.resetAsync(call.argument<Boolean>("deleteData") == true) { result.success(it) }
                 "logs" -> result.success(controller.logs())
                 "setPhoneStorage" -> {
                     controller.setPhoneStorage(call.argument<Boolean>("enabled") == true)
@@ -56,9 +58,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOICE).setMethodCallHandler { call, result ->
             when (call.method) {
                 "speak" -> {
-                    voice.speak(call.argument<String>("text") ?: "")
+                    voice.speak(
+                        call.argument<String>("text") ?: "",
+                        call.argument<String>("locale") ?: "",
+                        call.argument<String>("voice") ?: "",
+                    )
                     result.success(true)
                 }
+                "voices" -> voice.voices { result.success(it) }
                 "stop" -> {
                     voice.stop()
                     result.success(true)
@@ -67,6 +74,17 @@ class MainActivity : FlutterActivity() {
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SPEECH).setMethodCallHandler(speech)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, SPEECH_EVENTS).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    speech.setSink { event -> events.success(event) }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    speech.setSink(null)
+                }
+            },
+        )
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENTS).setStreamHandler(
             object : EventChannel.StreamHandler {
                 private var sink: RuntimeController.Sink? = null

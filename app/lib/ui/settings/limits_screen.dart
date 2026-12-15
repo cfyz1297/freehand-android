@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../core/url_utils.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../common/empty_view.dart';
@@ -314,7 +314,7 @@ class _LimitCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => launchUrl(Uri.parse(strOf(row['manage'])), mode: LaunchMode.externalApplication),
+                onPressed: () => openExternalUrl(strOf(row['manage'])),
                 child: Text(tr(context, 'Manage plan', 'Управлять тарифом')),
               ),
             ),
