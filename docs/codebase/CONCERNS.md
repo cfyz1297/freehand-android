@@ -1,0 +1,64 @@
+# Codebase Concerns
+
+## Core Sections (Required)
+
+### 1) Top Risks (Prioritized)
+
+| Severity | Concern | Evidence | Impact | Suggested action |
+|----------|---------|----------|--------|------------------|
+| high | Local upstream patches (`providers.py`, `ui.py`) must be manually reapplied on every FreeHand sync; `PATCHES.md` now documents both | `runtime/freehand/PATCHES.md`, `runtime/freehand/UPSTREAM` | Upstream updates can silently lose OpenCode Go routing/model discovery fixes | Keep patch tests (OpenCode discovery test exists; add provider header test) and reapply from diff during sync |
+| med | Device-only PRoot/runtime startup paths cannot be verified in CI; four launch-mode fallback matrix | `RuntimeController.kt`, `AGENTS.md` “Проверять на устройстве” | Startup failures may only appear on specific Android ROMs | Test install/start/model/notifications on device before release; log fallback mode |
+| med | Manual remote connection URL/token stored in `SharedPreferences`; app allows cleartext traffic | `app/lib/state/app_state.dart`, `AndroidManifest.xml` | Token exposure to other processes on rooted device/backup or cleartext remote endpoints | Use encrypted storage for remote token if remote mode is important; document loopback-only recommendation |
+| med | Flutter dependencies not locked (`pubspec.lock` absent) and Python requirements pinned without hashes | `app/pubspec.yaml`, `.gitignore`, `runtime/freehand/requirements.txt` | CI/build may resolve different transitive versions over time | Commit `pubspec.lock` for the app; consider hashes/constraints for Python wheel downloads |
+| low | Large monolithic UI/provider files with high churn (`chat_screen.dart`, `provider_sheet.dart`, `settings_screen.dart`) | `wc -l`, git recent commits | Harder to review and regression-test; source-scan tests are brittle | Split only when changing those screens; add focused widget tests |
+
+### 2) Technical Debt
+
+| Debt item | Why it exists | Where | Risk if ignored | Suggested fix |
+|-----------|---------------|-------|-----------------|---------------|
+| Source-string regression tests | Fast guard for wiring after batch changes | `app/test/batch_regression_test.dart` | Tests can pass while behavior breaks, or fail on harmless renames | Replace with behavior/widget tests as screens are touched |
+| Duplicated model test fixture (`models_test.dart` / `screenshot_test.dart`) | Hard-coded fake API version fixtures | `app/test/models_test.dart`, `app/test/screenshot_test.dart` | Stale fake version values (`0.1.3`) drift from engine `0.1.5` | Update fixtures or centralize fake data `[TODO]` |
+| Generated code map snapshot | Documentation snapshot by skill workflow | `docs/codebase/`, `docs/codebase/.map-head` | Map becomes stale after code changes; check `.map-head` before trusting | Re-run `acquire-codebase-knowledge` when stale |
+| Runtime package manifest default fallback hard-coded | Kotlin fallback if manifest field missing | `RuntimeInstaller.kt` (`freehand = json.optString("freehand", "0.1.5")`) | Another version constant to keep in sync | Keep in sync or fail if manifest missing field |
+
+### 3) Security Concerns
+
+| Risk | OWASP category (if applicable) | Evidence | Current mitigation | Gap |
+|------|--------------------------------|----------|--------------------|-----|
+| Local HTTP API command execution | A01 Broken Access Control | `runtime/freehand/src/freehand/server.py`, `RuntimeController.kt` | Loopback bind, random startup token, Bearer header, Host/Origin checks, path-scoped tickets in upstream | Token appears in initial URL string passed on stdout/process args; debug logs may capture launch command (token not in command, returned later) |
+| Cleartext traffic allowed | A02 Cryptographic Failures | `AndroidManifest.xml` (`usesCleartextTraffic="true"`) | Needed for `http://127.0.0.1` embedded server | User-entered remote `http://` URLs and model keys over HTTP are allowed |
+| Secrets in logs/artifacts | A09 Logging Failures | `RuntimeController.log`, `.github/workflows/security-scan.yml` | Keys kept in private app home; gitleaks scans repo history; APK/keystore gitignored | Engine stdout/stderr is logged to file with no redaction filter; avoid printing keys |
+| Dependency supply chain | A06 Vulnerable Components | `requirements.txt`, `app/pubspec.yaml`, `runtime/build_runtime.py` | Pinned Python versions, pinned SHA for Ubuntu/CPython/PRoot, `--only-binary=:all:` | Wheels downloaded from PyPI without hash pinning; pub lock not committed |
+
+### 4) Performance and Scaling Concerns
+
+| Concern | Evidence | Current symptom | Scaling risk | Suggested improvement |
+|---------|----------|-----------------|-------------|-----------------------|
+| Rootfs unpack and first launch | `RuntimeInstaller.kt` stream-based tar/xz extraction | First run 1–2 minutes / ~1 GB disk (`README.md`) | Low disk/old devices may fail install | Already checks free space; consider resumable installs if reports appear |
+| Session event stream per chat | `ChatController._listen` keeps one SSE stream per open chat | Multiple open chats open multiple connections | Many concurrent chats/background tabs could add load to local server | Dispose inactive controllers when not visible `[TODO]` |
+| Large Flutter widget rebuilds | `chat_screen.dart` / `message_view.dart` sizes | Potential frame drops on long transcripts | Large conversation UI responsiveness | Profile on device; split lists/const widgets as needed |
+
+### 5) Fragile/High-Churn Areas
+
+| Area | Why fragile | Churn signal | Safe change strategy |
+|------|-------------|-------------|----------------------|
+| `app/lib/ui/chat/chat_screen.dart`, `provider_sheet.dart` | Dense UI/action wiring, model selection/connection state | Recent high churn (git log/high-churn scan) | Add widget/source regression checks; run analyze+tests; incremental diffs |
+| `app/lib/state/app_state.dart`, `home_shell.dart` | Connection single-flight, session/model state transitions | Recent high churn | Cover with model readiness/connection tests; be careful with async races |
+| `app/android/.../RuntimeController.kt` | PRoot launch modes, process lifecycle, persisted errors | High-churn Kotlin file | Test on device; preserve atomic replacement/fail-closed behavior |
+| `runtime/freehand/src/freehand/` sync | Upstream changes + two local patches | Upstream moved 0.1.3 → 0.1.5 (many files) | Reapply patches from `PATCHES.md`, run pytest, diff against pinned commit |
+
+### 6) `[ASK USER]` Questions
+
+1. [ASK USER] Should the vendored FreeHand follow the latest release tag (`v0.1.5`) or always track upstream `main` commits (currently pinned to `main` `a5e3ebe`, which is after `v0.1.5`)?
+2. [ASK USER] Should the app commit `pubspec.lock` and pin Python wheel hashes for reproducible APK builds?
+3. [ASK USER] Is remote server connection a supported first-class mode that needs encrypted token storage, or is the app primarily loopback-only?
+4. [ASK USER] Do you want the generated map committed to `docs/codebase/`, and should it be refreshed in CI?
+
+### 7) Evidence
+
+- `docs/codebase/.codebase-scan.txt`
+- `git log --oneline -25` / high-churn list in scan output
+- `runtime/freehand/PATCHES.md`, `runtime/freehand/UPSTREAM`
+- `app/android/app/src/main/AndroidManifest.xml`
+- `app/lib/state/app_state.dart`
+- `runtime/build_runtime.py`

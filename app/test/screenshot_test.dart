@@ -82,7 +82,7 @@ void main() {
       current: 'openai',
       ready: true,
       home: '/root/.freehand',
-      version: '0.1.3',
+      version: '0.1.5',
       values: {},
       signin: {},
       mcp: [],
@@ -90,7 +90,7 @@ void main() {
       paths: {},
     );
     state.overview = Overview.fromJson({
-      'version': '0.1.3',
+      'version': '0.1.5',
       'cwd': '/root/workspace',
       'home': '/root',
       'model': 'gpt-6-astra',

@@ -1,0 +1,197 @@
+
+=== DIRECTORY TREE (max depth 3, source files only) ===
+.agents
+.agents/retro.md
+.gitattributes
+.github
+.github/workflows
+.github/workflows/ci.yml
+.github/workflows/release.yml
+.github/workflows/security-scan.yml
+.gitignore
+AGENTS.md
+CHANGELOG.md
+LICENSE
+NOTICE.md
+README.md
+app
+app/analysis_options.yaml
+app/android
+app/android/app
+app/android/app/build.gradle.kts
+app/android/app/src
+app/android/build.gradle.kts
+app/android/gradle
+app/android/gradle/wrapper
+app/android/gradle.properties
+app/android/gradlew
+app/android/gradlew.bat
+app/android/settings.gradle.kts
+app/assets
+app/assets/fonts
+app/assets/fonts/Fraunces-Italic.ttf
+app/assets/fonts/Fraunces.ttf
+app/assets/fonts/JetBrainsMono.ttf
+app/assets/fonts/Manrope.ttf
+app/lib
+app/lib/app.dart
+app/lib/core
+app/lib/core/feedback.dart
+app/lib/core/format.dart
+app/lib/core/i18n.dart
+app/lib/core/motion.dart
+app/lib/core/notifications.dart
+app/lib/core/theme.dart
+app/lib/core/voice.dart
+app/lib/data
+app/lib/data/api_client.dart
+app/lib/data/chat_timeline.dart
+app/lib/data/models.dart
+app/lib/data/opencode_models.dart
+app/lib/data/runtime.dart
+app/lib/data/sse.dart
+app/lib/main.dart
+app/lib/state
+app/lib/state/app_state.dart
+app/lib/state/chat_controller.dart
+app/lib/ui
+app/lib/ui/chat
+app/lib/ui/common
+app/lib/ui/onboarding
+app/lib/ui/sessions
+app/lib/ui/settings
+app/lib/ui/shell
+app/lib/ui/workbench
+app/pubspec.yaml
+app/test
+app/test/api_client_test.dart
+app/test/batch_regression_test.dart
+app/test/chat_timeline_test.dart
+app/test/format_test.dart
+app/test/model_readiness_test.dart
+app/test/models_test.dart
+app/test/screenshot_test.dart
+app/test/sse_test.dart
+app/test/widget_test.dart
+docs
+docs/architecture.md
+docs/codebase
+docs/codebase/.codebase-scan.txt
+docs/dsh-go-parity.md
+docs/dsh-go-spec.md
+docs/screenshots
+docs/screenshots/chat.png
+docs/screenshots/onboarding.png
+docs/screenshots/settings.png
+docs/screenshots/welcome.png
+runtime
+runtime/build_runtime.py
+runtime/freehand
+runtime/freehand/PATCHES.md
+runtime/freehand/UPSTREAM
+runtime/freehand/requirements.txt
+runtime/freehand/src
+runtime/freehand/src/freehand
+runtime/tests
+runtime/tests/test_build_runtime.py
+runtime/tests/test_opencode_discovery.py
+runtime/tests/test_runtime.py
+runtime/ubuntu-noble-arm64.json
+
+=== STACK DETECTION (manifest files) ===
+No recognized manifest files found in project root.
+
+=== ENTRY POINTS ===
+No common entry points found. Check 'main' or 'scripts.start' in manifest files above.
+
+=== LINTING AND FORMATTING CONFIG ===
+No linting or formatting config files found in project root.
+
+=== ENVIRONMENT VARIABLE TEMPLATES ===
+No .env.example or .env.template found. Identify required environment variables by searching the code and config for environment variable reads.
+
+=== TODO / FIXME / HACK (production code only, test dirs excluded) ===
+None found.
+
+=== GIT RECENT COMMITS (last 20) ===
+dc97d13 fix: model selector instead of text entry
+2217360 fix: OpenCode Go catalog endpoint and fallback selector
+0dbe8aa fix: robust OpenCode model discovery
+3893731 fix: OpenCode Go and connection model selection
+722538a fix: expose all features row in settings
+21269d9 feat: settings search, voice, tool copy, feel
+9018b82 feat: error notifications and regression test
+9d1ef0d release: v0.4.0
+e506f94 feat: all features, keyboard shortcuts, message actions
+1d7a7cf feat: all features hub
+7fb58a6 feat: quote, edit-last, provider test, chat size
+2fc6d4c fix: allow nine chat attachments
+8a55e02 fix: import chat timeline for regenerate
+fc21f40 feat: batch 1-3 chat and model parity
+ddbeccc docs: full dsh-go spec and batch plan
+a1630d6 feat: send mode menu and interrupt
+523d119 fix: define shown channel in picker
+105e4da docs: dsh-go architecture and rollout plan
+ec2a573 feat: model favorites and recents
+573cc67 docs: complete dsh-go parity map
+
+=== HIGH-CHURN FILES (last 90 days, top 20) ===
+  34 app/pubspec.yaml
+  28 CHANGELOG.md
+  17 app/lib/ui/chat/chat_screen.dart
+  14 app/lib/ui/settings/settings_screen.dart
+  11 app/lib/state/app_state.dart
+  10 app/lib/ui/shell/home_shell.dart
+  10 app/android/app/src/main/kotlin/io/github/cfyz1297/freehand/RuntimeController.kt
+   9 app/lib/ui/chat/provider_sheet.dart
+   8 app/lib/state/chat_controller.dart
+   7 app/android/app/build.gradle.kts
+   7 app/test/screenshot_test.dart
+   6 app/android/app/src/main/kotlin/io/github/cfyz1297/freehand/RuntimeInstaller.kt
+   5 app/lib/ui/settings/connections_screen.dart
+   5 app/lib/ui/chat/model_catalog.dart
+   5 app/test/batch_regression_test.dart
+   5 app/lib/ui/chat/composer.dart
+   5 app/lib/ui/chat/message_view.dart
+   5 app/lib/data/models.dart
+   5 app/lib/app.dart
+   5 app/lib/ui/onboarding/onboarding_screen.dart
+
+=== MONOREPO SIGNALS ===
+No monorepo signals detected.
+
+=== CODE METRICS ===
+Total files scanned: 187
+Total lines of code: 36541
+
+Files by language:
+  Other: 119
+  Python: 50
+  JavaScript: 13
+  Kotlin: 5
+
+Top 10 largest files:
+runtime/freehand/src/freehand/model-metadata.json: 1355.4KB
+runtime/freehand/src/freehand/model-icons.json: 440.6KB
+app/assets/fonts/Fraunces-Italic.ttf: 405.2KB
+app/assets/fonts/Fraunces.ttf: 352.0KB
+docs/screenshots/onboarding.png: 348.0KB
+runtime/freehand/src/freehand/web/app.js: 289.9KB
+docs/screenshots/settings.png: 204.2KB
+app/assets/fonts/JetBrainsMono.ttf: 182.8KB
+runtime/freehand/src/freehand/ui.py: 171.4KB
+runtime/freehand/src/freehand/web/workbench.js: 163.1KB
+
+=== CI/CD PIPELINES ===
+CI/CD: GitHub Actions
+
+=== CONTAINERS & ORCHESTRATION ===
+No containerization configs detected.
+
+=== SECURITY & COMPLIANCE ===
+No security configs detected.
+
+=== PERFORMANCE & TESTING ===
+No performance testing configs detected.
+
+=== SCAN COMPLETE ===

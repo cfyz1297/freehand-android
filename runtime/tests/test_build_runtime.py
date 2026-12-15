@@ -33,7 +33,15 @@ def test_runtime_pins_are_consistent():
     assert build_runtime.PROOT_VERSION
     assert len(build_runtime.UBUNTU_SHA) == 64
     assert len(build_runtime.PYTHON_SHA) == 64
-    assert (build_runtime.ROOT / "freehand" / "src" / "freehand" / "cli.py").is_file()
+    package = build_runtime.ROOT / "freehand" / "src" / "freehand"
+    assert (package / "cli.py").is_file()
+    upstream = dict(
+        line.split("=", 1)
+        for line in (build_runtime.ROOT / "freehand" / "UPSTREAM").read_text().splitlines()
+        if "=" in line
+    )
+    assert build_runtime.FREEHAND_VERSION == upstream["version"]
+    assert f'__version__ = "{upstream["version"]}"' in (package / "__init__.py").read_text()
 
 
 def test_requirements_are_pinned():
@@ -44,4 +52,5 @@ def test_requirements_are_pinned():
     ]
     assert any(line.startswith("anthropic==") for line in lines)
     assert any(line.startswith("prompt_toolkit==") for line in lines)
+    assert any(line.startswith("Pillow==") for line in lines)
     assert all("==" in line for line in lines)

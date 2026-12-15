@@ -39,7 +39,7 @@ PBS_RELEASE = "20261021"
 PROOT_VERSION = "5.1.107.104"
 TALLOC_VERSION = "2.5.0"
 SHMEM_VERSION = "0.7"
-FREEHAND_VERSION = "0.1.3"
+FREEHAND_VERSION = "0.1.5"
 SOURCE_DATE_EPOCH = 1767225600  # 2026-01-01T00:00:00Z
 
 UBUNTU_BASE = f"ubuntu-base-{UBUNTU_VERSION}-base-{UBUNTU_ARCH}.tar.gz"
@@ -309,6 +309,7 @@ def main() -> int:
     pip_cmd = [
         sys.executable, "-m", "pip", "install", "--quiet", "--no-compile",
         "--target", str(deps), "--platform", "manylinux2014_aarch64",
+        "--platform", "manylinux_2_28_aarch64",
         "--python-version", "3.12", "--implementation", "cp", "--abi", "cp312",
         "--only-binary=:all:", "-r", str(ROOT / "freehand" / "requirements.txt"),
         "--disable-pip-version-check",

@@ -53,7 +53,7 @@ class RuntimeInstaller(private val context: Context) {
         return Manifest(
             abi = json.optString("abi", "arm64-v8a"),
             version = json.optString("ubuntu", "24.04"),
-            freehand = json.optString("freehand", "0.1.3"),
+            freehand = json.optString("freehand", "0.1.5"),
             rootfsAsset = root.getString("asset"),
             rootfsBytes = root.getLong("bytes"),
             rootfsSha256 = root.getString("sha256"),

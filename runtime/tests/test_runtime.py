@@ -83,7 +83,7 @@ def test_harness_imports_and_reports_version():
         [sys.executable, "-c", "import freehand; print(freehand.__version__)"],
         env=free_env(Path("/tmp")), text=True,
     ).strip()
-    assert out == "0.1.3"
+    assert out == "0.1.5"
 
 
 def test_prompt_is_the_small_contract():
@@ -96,10 +96,10 @@ def test_prompt_is_the_small_contract():
 def test_ping_and_state(server):
     status, ping = api(server, "/api/ping")
     assert status == 200
-    assert ping["version"] == "0.1.3"
+    assert ping["version"] == "0.1.5"
     status, overview = api(server, "/api/state")
     assert status == 200
-    assert overview["version"] == "0.1.3"
+    assert overview["version"] == "0.1.5"
     assert "no_project" in overview
     # The folder the server was started in is listed, even before it has sessions.
     assert all(isinstance(project, dict) for project in overview["projects"])

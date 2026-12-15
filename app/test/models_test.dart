@@ -4,7 +4,7 @@ import 'package:freehand_app/data/models.dart';
 void main() {
   test('Overview parses the sidebar and merges sessions without duplicates', () {
     final overview = Overview.fromJson({
-      'version': '0.1.3',
+      'version': '0.1.5',
       'cwd': '/root/workspace',
       'home': '/root',
       'model': 'gpt',
@@ -107,7 +107,7 @@ void main() {
       'phase': 'running',
       'url': 'http://127.0.0.1:1234',
       'token': 't',
-      'version': '0.1.3',
+      'version': '0.1.5',
       'installed': true,
     });
     expect(running.running, isTrue);

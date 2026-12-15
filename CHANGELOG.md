@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Bundled Freehand updated from 0.1.3 to 0.1.5 (upstream `a5e3ebe`): ACP sessions,
+  safer web token and file permissions, stream stall timeouts, undo/rewind protection,
+  Anthropic-compatible parallel tool results, Mistral reasoning, image attachment
+  optimization and other upstream fixes. Local OpenCode Go patches are preserved.
+
 ## 0.5.3
 
 - The connection model field is now a selector: tap it to pick from the provider
