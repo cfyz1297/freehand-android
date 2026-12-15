@@ -36,7 +36,7 @@ UBUNTU_VERSION = "24.04.5"
 UBUNTU_ARCH = "arm64"
 PYTHON_VERSION = "3.12.15"
 PBS_RELEASE = "20261021"
-PROOT_VERSION = "5.1.107.104"
+PROOT_VERSION = "5.1.107.105"
 TALLOC_VERSION = "2.5.0"
 SHMEM_VERSION = "0.7"
 FREEHAND_VERSION = "0.1.5"
@@ -59,7 +59,7 @@ TERMUX_EXEC = (f"{TERMUX}/pool/main/t/termux-exec/termux-exec_1%3A2.5.0-1_aarch6
                 "fd6a06a6a74c6fba2d1cec56dc8b5726e6488918322b06fd19fe5cff34b28a5d")
 PROOT_DEBS = {
     "proot": (f"{TERMUX}/pool/main/p/proot/proot_{PROOT_VERSION}_aarch64.deb",
-              "deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db"),
+              "da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439"),
     "libtalloc": (f"{TERMUX}/pool/main/libt/libtalloc/libtalloc_{TALLOC_VERSION}_aarch64.deb",
                   "556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7"),
     "libandroid-shmem": (f"{TERMUX}/pool/main/liba/libandroid-shmem/libandroid-shmem_{SHMEM_VERSION}_aarch64.deb",
