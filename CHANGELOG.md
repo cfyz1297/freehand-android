@@ -6,6 +6,18 @@
   safer web token and file permissions, stream stall timeouts, undo/rewind protection,
   Anthropic-compatible parallel tool results, Mistral reasoning, image attachment
   optimization and other upstream fixes. Local OpenCode Go patches are preserved.
+- Python runtime wheels are pinned with SHA-256 hashes and installed with
+  `--require-hashes`; both aarch64 manylinux tags are accepted for Pillow 13.
+- Manual remote server tokens are stored encrypted with an Android Keystore AES-GCM
+  key (`TokenVault`); legacy plaintext tokens migrate once and failed vault writes
+  fail closed.
+- Voice input in the composer via the system speech recognizer (microphone permission
+  requested on first use), plus configurable per-event notifications for finished
+  turns and failures.
+- Hardware keyboard setting "Send with Enter" (Shift+Enter for a new line), and the
+  All features hub opens the active conversation's workbench.
+- dsh-go parity/spec documents brought up to date with the shipped functionality and
+  upstream Freehand boundaries.
 
 ## 0.5.3
 

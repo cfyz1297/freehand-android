@@ -29,7 +29,7 @@
 | `app/lib/state/` | `AppState` (connections/settings/sessions), `ChatController` (one live session stream) | Platform channel/process implementation, JSON parsing helpers |
 | `app/lib/data/` | `FreehandClient` HTTP/SSE, typed models, `ChatTimeline` reducer, `RuntimeBridge`, OpenCode catalog | UI widgets, direct Android native calls |
 | `app/lib/core/` | Theme, motion, i18n, formatting, feedback, notifications, TTS bridge | Server protocol logic |
-| `app/android/.../freehand/` | Runtime install/launch, foreground service, channels, TTS bridge | Agent logic or Flutter UI |
+| `app/android/.../freehand/` | Runtime install/launch, foreground service, channels, TTS/speech bridges, Keystore vault | Agent logic or Flutter UI |
 | `runtime/freehand/src/freehand/` | Vendored upstream Python Freehand (agent loop, providers, CLI, server, workbench, web UI) | Android/Flutter-specific UI logic; local changes recorded in `PATCHES.md` |
 | `runtime/build_runtime.py` | Assemble rootfs/PRoot/Freehand assets deterministically | App UI behavior |
 

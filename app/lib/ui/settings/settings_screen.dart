@@ -132,6 +132,16 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () => _chatScale(context, app),
                       ),
                       SettingsRow(
+                        icon: Icons.keyboard_alt_outlined,
+                        title: tr(context, 'Send with hardware Enter', 'Отправлять по Enter на клавиатуре'),
+                        subtitle: tr(context, 'Shift+Enter adds a line break', 'Shift+Enter — перенос строки'),
+                        trailing: Switch.adaptive(
+                          value: app.enterSends,
+                          activeColor: p.accent,
+                          onChanged: (v) => app.setEnterSends(v),
+                        ),
+                      ),
+                      SettingsRow(
                         icon: Icons.vibration_rounded,
                         title: tr(context, 'Haptics', 'Тактильность'),
                         subtitle: tr(context, 'Vibrate on taps and long presses', 'Вибрация при нажатиях'),
@@ -159,6 +169,31 @@ class SettingsScreen extends StatelessWidget {
                           value: app.showThinking,
                           activeColor: p.accent,
                           onChanged: (v) => app.setShowThinking(v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SettingsSection(
+                    title: tr(context, 'Notifications', 'Уведомления'),
+                    children: [
+                      SettingsRow(
+                        icon: Icons.task_alt_rounded,
+                        title: tr(context, 'Turn finished', 'Ход завершён'),
+                        subtitle: tr(context, 'Notify when a reply finishes in the background', 'Сообщать о готовом ответе в фоне'),
+                        trailing: Switch.adaptive(
+                          value: app.notifyFinished,
+                          activeColor: p.accent,
+                          onChanged: (v) => app.setNotifyFinished(v),
+                        ),
+                      ),
+                      SettingsRow(
+                        icon: Icons.error_outline_rounded,
+                        title: tr(context, 'Errors and stops', 'Ошибки и остановки'),
+                        subtitle: tr(context, 'Notify when a turn fails in the background', 'Сообщать об ошибке хода в фоне'),
+                        trailing: Switch.adaptive(
+                          value: app.notifyFailed,
+                          activeColor: p.accent,
+                          onChanged: (v) => app.setNotifyFailed(v),
                         ),
                       ),
                     ],

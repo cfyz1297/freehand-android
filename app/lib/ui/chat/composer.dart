@@ -22,6 +22,9 @@ class Composer extends StatefulWidget {
     required this.onModelTap,
     required this.onProjectTap,
     required this.onAttach,
+    this.onVoice,
+    this.listening = false,
+    this.enterSends = false,
     this.commands = const [],
     this.files = const [],
     this.onQueryFiles,
@@ -40,6 +43,9 @@ class Composer extends StatefulWidget {
   final VoidCallback onModelTap;
   final VoidCallback onProjectTap;
   final VoidCallback onAttach;
+  final VoidCallback? onVoice;
+  final bool listening;
+  final bool enterSends;
   final List<SlashCommand> commands;
   final List<String> files;
   final ValueChanged<String>? onQueryFiles;
@@ -134,9 +140,36 @@ class _ComposerState extends State<Composer> {
     setState(() => _panel = null);
   }
 
+  void _newline() {
+    final value = widget.controller.value;
+    final start = value.selection.start >= 0 ? value.selection.start : value.text.length;
+    final end = value.selection.end >= 0 ? value.selection.end : value.text.length;
+    widget.controller.value = TextEditingValue(
+      text: value.text.replaceRange(start, end, '\n'),
+      selection: TextSelection.collapsed(offset: start + 1),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
+    final shortcuts = <ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
+      const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
+      const SingleActivator(LogicalKeyboardKey.escape): () {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (now - _lastEscape < 500) {
+          _lastEscape = 0;
+          widget.onStop();
+        } else {
+          _lastEscape = now;
+        }
+      },
+    };
+    if (widget.enterSends) {
+      shortcuts[const SingleActivator(LogicalKeyboardKey.enter)] = _send;
+      shortcuts[const SingleActivator(LogicalKeyboardKey.enter, shift: true)] = _newline;
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
       child: Column(
@@ -188,19 +221,7 @@ class _ComposerState extends State<Composer> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
                   child: CallbackShortcuts(
-                    bindings: {
-                      const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
-                      const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
-                      const SingleActivator(LogicalKeyboardKey.escape): () {
-                        final now = DateTime.now().millisecondsSinceEpoch;
-                        if (now - _lastEscape < 500) {
-                          _lastEscape = 0;
-                          widget.onStop();
-                        } else {
-                          _lastEscape = now;
-                        }
-                      },
-                    },
+                    bindings: shortcuts,
                     child: TextField(
                       controller: widget.controller,
                       focusNode: widget.focusNode,
@@ -229,6 +250,16 @@ class _ComposerState extends State<Composer> {
                         tooltip: tr(context, 'Attach an image', 'Прикрепить изображение'),
                         onTap: widget.onAttach,
                       ),
+                      if (widget.onVoice != null) ...[
+                        const SizedBox(width: 2),
+                        _RoundIcon(
+                          icon: widget.listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                          tooltip: widget.listening
+                              ? tr(context, 'Listening…', 'Слушаю…')
+                              : tr(context, 'Voice input', 'Голосовой ввод'),
+                          onTap: widget.onVoice!,
+                        ),
+                      ],
                       const SizedBox(width: 2),
                       Flexible(
                         child: Pressable(

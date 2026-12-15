@@ -24,6 +24,7 @@
 - Alias vs relative import policy: relative imports inside `app/lib`; package imports in tests (`package:freehand_app/...`); Python package-qualified imports (`from freehand import ...`); no path aliases configured.
 - Public exports/barrel policy: no barrel files; import concrete files (`../data/models.dart`, `../state/app_state.dart`).
 - Localization convention: inline `tr(context, 'English', 'Русский')` helper instead of generated ARB files (`app/lib/core/i18n.dart`).
+- Native secret convention: manual server tokens use `TokenVault` (Android Keystore AES-GCM) via `RuntimeBridge.saveToken/loadToken/clearToken`; never store new secrets in plaintext `SharedPreferences`.
 
 ### 4) Error and Logging Conventions
 

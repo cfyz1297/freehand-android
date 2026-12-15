@@ -69,6 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _scrolled = false;
   int _lastRevision = -1;
   bool _sendingDraft = false;
+  bool _listening = false;
   final List<_Attachment> _attachments = [];
   final _noChat = ValueNotifier<int>(0);
 
@@ -171,6 +172,31 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    }
+  }
+
+  Future<void> _dictate() async {
+    if (_listening) return;
+    setState(() => _listening = true);
+    try {
+      final text = await Voice.listen();
+      if (!mounted) return;
+      if (text == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr(context, 'Voice input is unavailable or nothing was recognized', 'Голосовой ввод недоступен или речь не распознана')),
+        ));
+        return;
+      }
+      final value = _composer.value;
+      final start = value.selection.start >= 0 ? value.selection.start : value.text.length;
+      final end = value.selection.end >= 0 ? value.selection.end : value.text.length;
+      _composer.value = TextEditingValue(
+        text: value.text.replaceRange(start, end, text),
+        selection: TextSelection.collapsed(offset: start + text.length),
+      );
+      _focus.requestFocus();
+    } finally {
+      if (mounted) setState(() => _listening = false);
     }
   }
 
@@ -520,6 +546,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   onModelTap: _pickModel,
                   onProjectTap: _pickProject,
                   onAttach: _pickImage,
+                  onVoice: _dictate,
+                  listening: _listening,
+                  enterSends: app.enterSends,
                   commands: widget.commands,
                   files: widget.files,
                   onQueryFiles: widget.onQueryFiles,

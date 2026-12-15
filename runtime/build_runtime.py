@@ -311,7 +311,7 @@ def main() -> int:
         "--target", str(deps), "--platform", "manylinux2014_aarch64",
         "--platform", "manylinux_2_28_aarch64",
         "--python-version", "3.12", "--implementation", "cp", "--abi", "cp312",
-        "--only-binary=:all:", "-r", str(ROOT / "freehand" / "requirements.txt"),
+        "--only-binary=:all:", "--require-hashes", "-r", str(ROOT / "freehand" / "requirements.txt"),
         "--disable-pip-version-check",
     ]
     pip = subprocess.run(pip_cmd, capture_output=True, text=True)

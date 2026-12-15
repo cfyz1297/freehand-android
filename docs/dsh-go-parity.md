@@ -1,182 +1,177 @@
 # dsh-go parity map
 
-Источник: `ccch1mneyyy/dsh-go`, изучены `docs/guide/en/*` (полный указатель функций),
-`app/lib/ui/**`, `app/lib/state/**`, `app/lib/plugins/**`, `app/lib/remote/**`,
-`app/lib/phone/**`, `app/test/**` (тесты и golden-снимки). Ниже — вся публичная
-функциональность dsh-go и текущее состояние Freehand Android.
+Источник: `ccch1mneyyy/dsh-go` (изучен commit `99185ce`, `docs/guide/en/*`,
+`app/lib/**`, `app/test/**`). Цель — повторить пользовательские возможности и
+качество взаимодействия dsh-go в самодостаточном Freehand Android, не ломая
+оригинальный протокол и поведение Microsoft Freehand.
 
-Статусы: **есть** — работает; **частично** — базовая версия; **нет** — отсутствует;
-**неприменимо** — завязано на DSH-хост/облако dsh-go.
+Статусы: **есть** — работает; **частично** — базовая версия; **нет** —
+отсутствует; **неприменимо** — зависит от DSH-хоста/плагинов или в upstream
+Freehand нет соответствующего API.
 
 ## Чат
 
-| Возможность dsh-go | Поведение | Freehand |
+| Возможность dsh-go | Поведение dsh-go | Freehand Android |
 |---|---|---|
-| Новый чат по первому сообщению | Пустой чат не создаётся | есть |
-| Модель в composer/заголовке | Открывает Choose model, tap применяет сразу | есть в 0.3.4 |
-| Каналы провайдеров в селекторе | Пилюли провайдеров, карточки моделей | есть в 0.3.4 |
-| Поиск моделей | По имени/ID | есть в 0.3.4 |
-| Thinking effort | Пилюли под моделями, tap применяет | есть |
-| Избранное/недавние модели | По каждому каналу | **нет** |
-| Метаданные модели | Контекст, цена, input, thinking | **частично** (label/description) |
-| Новые чаты: last choice / fixed default | Настройка на хосте | **частично** (default connection) |
-| Вложения: фото/камера/файл | До 9, превью, лимиты | **частично** (изображения/файлы) |
-| Просмотр изображений | Zoom, swipe, save/share | **частично** |
-| Голосовой ввод | Система/DeepSeek/модель | **нет** |
-| Озвучивание ответов | TTS, пропуск кода/таблиц | **нет** |
+| Новый чат по первому сообщению | Пустой чат не создаётся | **есть** |
+| Модель в composer/заголовке | Открывает Choose model, tap применяет сразу | **есть** (каталог по каналам, поиск, карточки) |
+| Каналы провайдеров в селекторе | Пилюли провайдеров, переключение канала не меняет модель | **есть** |
+| Избранное/недавние модели | По каждому каналу | **есть** |
+| Thinking effort | Пилюли под моделями, tap применяет | **есть** |
+| Метаданные модели | Контекст, цена, input, thinking | **частично** (label/description; upstream `/api/models` не отдаёт остальное) |
+| Вложения: фото/камера/файл | До 9, превью, лимиты | **частично** (до 9 изображений из галереи, 4 МБ; файлы — через `@`-пути; upstream принимает только изображения) |
+| Просмотр изображений | Zoom, swipe, save/share | **частично** (полноэкранный просмотр, без zoom/swipe/save) |
+| Голосовой ввод | Система/DeepSeek/модель | **частично** (системный `SpeechRecognizer`, без облачных/модельных движков) |
+| Озвучивание ответов | TTS, пропуск кода/таблиц | **частично** (Android TTS всей реплики, без выбора голоса) |
 | Голосовой звонок | Диалог, фон, approvals | **нет** |
-| Генерация картинок/видео | Плагин, Create-режим | **нет** |
-| Очередь/steer/interrupt | Long-press send, send now/undo | **частично** (queue) |
-| Вопросы и approvals | Карточки, allow once/chat, receipts | **частично** |
-| Plan mode, permissions | Капсулы над composer | **нет** |
-| `/` команды и `@` файлы | Палитра, навигация клавиатурой | **частично** |
-| Markdown/код/таблицы/математика | Полный рендер, copy | **частично** |
-| Tool cards | Сворачивание, изображения, diff | **частично** |
-| Artifacts | Preview PDF/office/image, share/save | **частично** |
-| Diff изменений | Inline/полный, stage | **есть** (git panel) |
-| Цитаты, копирование, выбор текста | Долгое нажатие | **частично** |
-| Regenerate / edit & resend | Версии ответов | **нет** |
-| Branch/fork | Отдельный чат | **есть** (session sheet) |
-| Переключение версий | Previous/next | **нет** |
+| Генерация картинок/видео | Плагин, Create-режим | **нет** (зависит от плагинов DSH) |
+| Очередь/steer/interrupt | Long-press send, send now/undo | **есть** |
+| Вопросы и approvals | Карточки, allow once/chat, receipts | **неприменимо** (в upstream Freehand нет интерактивных approvals; agent выполняет инструменты напрямую) |
+| Plan mode, permissions | Капсулы над composer | **нет** (в upstream Freehand нет permission presets; есть trust для папок) |
+| `/` команды и `@` файлы | Палитра, навигация клавиатурой | **частично** (палитра команд и файлов; стрелки/Enter по палитре не обрабатываются) |
+| Markdown/код/таблицы/математика | Полный рендер, copy | **частично** (`flutter_markdown`, код-блоки, копирование ответа; математика — как текст) |
+| Tool cards | Сворачивание, изображения, diff | **частично** (сворачивание, статус, output, copy; изображения/diff — в workbench) |
+| Artifacts | Preview PDF/office/image, share/save | **частично** (workbench: файлы, изображения, PDF, HTML; офисные форматы не рендерятся) |
+| Diff изменений | Inline/полный, stage | **есть** (git panel/workbench) |
+| Цитаты, копирование, выбор текста | Долгое нажатие | **есть** (кнопки Quote/Copy/Edit, SelectableText) |
+| Regenerate / edit & resend | Версии ответов | **частично** (regenerate и edit последнего сообщения через rewind; in-place версий нет в upstream) |
+| Branch/fork | Отдельный чат | **есть** |
+| Переключение версий | Previous/next | **нет** (upstream хранит ветки/rewind, а не версии) |
 | Поиск по чатам | Глобальный | **есть** |
-| Папки и фильтры | All/Running/Pending/Unread | **нет** |
-| Pin/archive/delete batch | Контекстное меню | **частично** |
+| Папки и фильтры | All/Running/Pending/Unread | **частично** (проекты, pinned, архив, trash; папок и unread нет в upstream) |
+| Pin/archive/delete batch | Контекстное меню | **частично** (pin/archive/delete в меню чата и архиве; batch нет) |
 | Свайп-шорткаты | Панель справа | **нет** |
-| Аппаратная клавиатура | Ctrl+Enter, Esc Esc | **нет** |
-| Сворачивание процесса | Одна строка после turn | **частично** |
+| Аппаратная клавиатура | Ctrl+Enter, Esc Esc, Enter-to-send | **частично** (Ctrl/Cmd+Enter, Esc Esc, настройка Enter-to-send с Shift+Enter) |
+| Сворачивание процесса | Одна строка после turn | **есть** (activity block) |
 
 ## Модели и провайдеры
 
-| Возможность | Freehand |
+| Возможность | Freehand Android |
 |---|---|
-| Официальные, подписки, custom | **частично** (ключи/подписки, custom) |
-| Группировка по каналам | **есть в 0.3.4** |
-| Добавление custom-провайдера | **частично** |
-| OpenAI/Anthropic/Responses протокол | **есть** (openai-chat/responses/anthropic) |
-| Fetch models при добавлении | **есть** (OpenCode dialog) |
+| Официальные, подписки, custom | **частично** (API-ключи, ChatGPT/Copilot вход, custom connections; Claude/DeepSeek account UI не копируется) |
+| Группировка по каналам | **есть** |
+| Добавление custom-провайдера | **есть** (Connections, presets, custom; выбор модели) |
+| OpenAI/Anthropic/Responses протокол | **есть** (через upstream connections) |
+| Fetch models при добавлении | **есть** (включая fallback OpenCode Go) |
 | Ручной ввод ID | **есть** |
-| Метаданные модели: context/max output/input/thinking | **нет** |
-| Тест соединения | **нет** |
+| Метаданные модели: context/max output/input/thinking | **нет** (нет в API upstream `/api/models`) |
+| Тест соединения | **есть** (`Test` в Connections/Provider sheet) |
 | Редактирование/удаление провайдера | **есть** (Connections) |
-| Избранное/недавние | **нет** |
-| Fixed defaults / подтверждение сохранения | **нет** |
-| DeepSeek account/balance | **нет** |
-| ChatGPT/Claude subscription UI | **частично** (ChatGPT) |
-| OpenCode Go/Console | **есть** |
-| Провайдеры из web/конфига | **неприменимо** |
+| Избранное/недавние | **есть** (per connection в SharedPreferences) |
+| Fixed defaults / подтверждение сохранения | **частично** (last choice через активное connection; fixed defaults нет в upstream) |
+| DeepSeek account/balance | **нет** (Plan limits показывает квоты провайдера/OpenCode Go) |
+| ChatGPT/Claude subscription UI | **частично** (ChatGPT/Copilot sign-in; отдельного Claude subscription UI нет) |
+| OpenCode Go/Console | **есть** (включая локальные патчи заголовка и discovery) |
+| Провайдеры из web/конфига | **неприменимо** (Freehand хранит connections в своём профиле) |
 
 ## Настройки и внешний вид
 
-| Возможность | Freehand |
+| Возможность | Freehand Android |
 |---|---|
-| Тёмная/светлая, accent | **есть** |
+| Тёмная/светлая/системная, accent | **есть** |
 | Язык system/ru/en | **есть** |
-| Chat text size | **нет** |
-| 6 тем/обои/иконки | **частично** |
-| Звуки и тактильность | **нет** |
-| Анимации/refresh rate | **нет** |
-| Permissions: read/workspace/full | **нет** |
+| Chat text size | **есть** (90–130%) |
+| 6 тем/обои/иконки/launch screen | **частично** (только accent-палитра; обоев/иконок нет) |
+| Звуки и тактильность | **есть** |
+| Анимации/refresh rate | **частично** (системное «убрать анимации» уважается через `AppMotion`; своих настроек нет) |
+| Permissions: read/workspace/full | **нет** (в upstream нет permission presets) |
 | Personalization/preferences | **нет** |
 | Agent presets | **нет** |
 | Web search key | **нет** |
-| Notifications toggle per event | **частично** |
+| Notifications per event | **частично** (тумблеры «Ход завершён» и «Ошибки и остановки»; остальные события в upstream не приходят) |
 | Performance modes | **нет** |
-| Поиск по настройкам | **нет** |
-| All features hub | **нет** |
-| Update checker/installer | **нет** |
+| Поиск по настройкам | **частично** (поиск по экранам настроек; без jump-to-row) |
+| All features hub | **есть** (экраны + Workbench текущего чата) |
+| Update checker/installer | **нет** (APK обновляется через GitHub Releases вручную) |
 
 ## Инфраструктура и устройства
 
-| Возможность | Freehand |
+| Возможность | Freehand Android |
 |---|---|
-| Локальный engine, auto-start, reset | **есть** (старт/повтор, логов) |
-| Remote host SSH / DSH Remote | **частично** (подключение к серверу вручную) |
+| Локальный engine, auto-start, reset | **частично** (установка, автостарт, перезапуск/стоп, логи, phone storage; reset/uninstall нет) |
+| Remote host SSH / DSH Remote | **частично** (ручное подключение к Freehand-серверу по URL+token; токен шифруется Android Keystore; SSH/DSH Remote нет) |
 | Web mode | **нет** |
 | Phone control (screen/tap/type) | **нет** |
 | Floating bar / confirmations | **нет** |
 | Shizuku/ADB | **нет** |
-| Файлы, терминал | **есть** |
+| Файлы, терминал | **есть** (workbench) |
 | Workspaces, worktrees | **есть** |
 | Schedules | **нет** |
 | Subagents/teams | **нет** |
-| Plugin system + native plugin UI | **нет** (есть skills/MCP) |
-| Skills/MCP | **частично** |
-| Sharing/replay/encrypted links | **нет** |
-| Export ZIP / share cards | **частично** (share Markdown/HTML) |
-| Pets/companion/tavern/forum/bots | **нет** (неприменимо к FreeHand) |
-| Diagnostics bundle/automatic analysis | **частично** (engine log) |
-| Themes goldens/motion tests | **частично** (screenshot tests) |
+| Plugin system + native plugin UI | **частично** (Skills и MCP; плагинной системы DSH нет) |
+| Sharing/replay/encrypted links | **частично** (Markdown/HTML export и share; replay/зашифрованных ссылок нет) |
+| Export ZIP / share cards | **частично** (Markdown/HTML; ZIP/share cards нет) |
+| Pets/companion/tavern/forum/bots | **неприменимо** (собственная экосистема dsh-go) |
+| Diagnostics bundle/automatic analysis | **частично** (логи движка на устройстве; bundle/анализа нет) |
+| Themes goldens/motion tests | **частично** (widget/screenshot-тесты рендерят экраны, без pixel-diff) |
 
-## Приоритеты для Freehand
+## Что уже сделано из плана
 
-**P0 — без этого приложением неудобно пользоваться**
-1. Модель/подключение: групповой селектор, корректная маршрутизация, избранное и недавние.
-2. Composer: очередь/steer, вложения, команды, блокировка при смене подключения.
-3. Чат: нормальные tool cards, markdown/код, копирование, поиск, стабильный скролл.
-4. Настройки: модель по умолчанию, тексты, уведомления, поиск.
+- **M0 — селектор моделей:** каналы, карточки, поиск, effort, избранное, недавние,
+  выбор из настроек, корректная смена подключения.
+- **M1 — chat core:** send modes, очередь/send now/undo, настройка Enter-to-send,
+  9 изображений, `/` и `@`, regenerate/edit последнего ответа, tool cards, стабильный
+  скролл.
+- **M2 — providers:** тест соединения, Connections UI, OpenCode Go/Console, fallback
+  каталога, provider limits.
+- **M3 — применимые части:** чтение ответа вслух, системный голосовой ввод,
+  тумблеры уведомлений, размер текста, звуки/тактильность, поиск по настройкам,
+  All features hub с Workbench активного чата.
+- **Обновление движка:** vendored Freehand обновлён до upstream `0.1.5` (`a5e3ebe`),
+  локальные патчи OpenCode Go сохранены и покрыты тестами.
 
-**P1 — паритет по основным сценариям**
-5. Метаданные моделей и тест ключа.
-6. Вопросы/approvals и permissions.
-7. Версии ответов, regenerate, edit & resend.
-8. Папки/фильтры чатов, пин/архив/удаление.
-9. Внешний вид: размер текста, темы, motion.
-10. Экспорт/шаринг и диагностика.
+## Приоритеты дальше
 
-**P2 — уникальные возможности dsh-go**
-11. Голос/TTS/звонки, phone control, web mode, sharing/replay.
-12. Plugins, schedules, subagents, remote hosts.
-13. Pets/tavern/forum/bots — только если нужны FreeHand.
+**P0 — ближайшее**
+1. Пиксельные/golden-снимки ключевых экранов и widget-тесты новых настроек.
+2. Кнопки изучения палитры `/` и `@` с клавиатуры (↑/↓/Enter/Esc).
+3. Надёжный `reset runtime`/`uninstall runtime` с подтверждением (как в dsh-go).
+
+**P1 — паритет по сценариям**
+4. Фильтры чатов (Running) и контекстное меню pin/archive/delete в drawer; папки —
+   только если появится поддержка в upstream Freehand.
+5. Улучшенный voice UI: выбор системного голоса/языка, partial-результаты,
+   индикация записи; звонки — отдельный проект.
+6. Диагностический bundle (сжать логи + версии + манифест) и экспорт ZIP.
+7. Улучшенный просмотр изображений (zoom/swipe/save/share).
+
+**P2 — только в рамках upstream**
+8. Approvals/permissions/plan mode/versions/folders — **не копировать**: в
+   оригинальном Freehand для них нет API и модели исполнения. При необходимости
+   сначала изменение upstream Freehand, затем UI.
 
 ## Что нельзя скопировать буквально
 
-- dsh-go — клиент к DSH-хосту (Web/SSH/Remote), Freehand — самодостаточный PRoot+FreeHand.
-  Часть экранов (providers из engine config, DSH web, bots) не имеет аналога в FreeHand.
-- dsh-go использует собственный протокол `session/modelCatalog`; FreeHand — REST
-  `/api/models`, `/api/workbench/connections`, `/api/workbench/connection-models`.
-- dsh-go-плагины, pets, tavern, forum, companion — собственная экосистема. Для FreeHand
-  нужны отдельные аналоги, а не копирование кода.
+- dsh-go — клиент к DSH-хосту; Freehand — самодостаточный PRoot+Ubuntu+FreeHand.
+  Экраны providers из engine config, DSH web, bots, pets/tavern/forum не имеют
+  аналога в FreeHand.
+- dsh-go использует `session/modelCatalog`; Freehand — REST `/api/*`, SSE и
+  workbench-ручки. Любая новая функция должна идти через реальные `/api/*`
+  Freehand, без подмены логики агента в Dart.
+- Плагины, pets, tavern, forum, companion — экосистема dsh-go; для FreeHand
+  аналогами остаются Skills/MCP/workspaces и локальные настройки.
 
 ## Как устроен dsh-go
 
-- `app/lib/ui/**` — экраны по функциям: `chat`, `providers`, `engine_settings`, `phone`,
-  `plugins`, `remote`, `pets`, `tavern`, `settings`, `onboarding`, `terminal`, `share`.
+- `app/lib/ui/**` — экраны по функциям: `chat`, `providers`, `engine_settings`,
+  `phone`, `plugins`, `remote`, `pets`, `tavern`, `settings`, `onboarding`,
+  `terminal`, `share`.
 - `app/lib/state/**` — Riverpod-состояние; каталог моделей, выбранная модель, scope,
   настройки, кэш чтения, права, голос, уведомления.
-- `packages/dsh_client/**` — транспорт к DSH-хосту и модели протокола; `app/lib/remote/**`
-  — SSH/DSH Remote; `runtime/bridge/dsh-go-bridge` — мост к нативным возможностям.
+- `packages/dsh_client/**` — транспорт к DSH-хосту; `app/lib/remote/**` — SSH/DSH
+  Remote; `runtime/bridge/dsh-go-bridge` — мост к нативным возможностям.
 - Каждый экран имеет widget/golden-тесты в `app/test/<модуль>/`; состояния
-  loading/empty/error/read-only — часть контракта, а не исключение.
-- Визуальный слой: собственные `AppMotion`, `GlassSurface`, `Pressable`, `SmoothSize`,
-  `TextScramble`, тёмные/светлые golden-снимки, l10n с паритетом en/zh.
+  loading/empty/error/read-only — часть контракта.
+- Визуальный слой: `AppMotion`, `GlassSurface`, `Pressable`, `SmoothSize`,
+  `TextScramble`, тёмные/светлые golden-снимки.
 
-## Ключевые UX-принципы, которые надо перенести
+## Ключевые UX-принципы, которые перенесены/переносятся
 
 1. Ничего не создаётся заранее: новый чат появляется только после первого сообщения.
 2. Выбор модели применяется сразу; каналы — только фильтр, не смена модели.
 3. У каждого действия есть видимое состояние: queued/steering, thinking, read-only,
    stale, failed; ошибка не выглядит как успех.
 4. Процесс работы модели сворачивается, но остаётся доступным; финальный ответ — главный.
-5. Composer — центр: модель, вложения, команды, очередь, approvals, permissions.
-6. Все destructive-действия подтверждаются; отмена видима 4 секунды.
+5. Composer — центр: модель, вложения, голос, команды, очередь.
+6. Все destructive-действия подтверждаются; отмена видима.
 7. Мобильная адаптивность: узкий/широкий экран, клавиатура, hardware keyboard, tablet.
-
-## План внедрения
-
-**M0 — селектор моделей** (0.3.4–0.3.5): каналы, карточки, поиск, effort, избранное,
-недавние, выбор в настройках, корректная смена подключения.
-
-**M1 — chat core**: очередь/steer/interrupt, вложения, команды `/` и `@`, версии
-ответов, regenerate/edit, нормальные tool cards и markdown, стабильный скролл.
-
-**M2 — models/providers**: метаданные моделей, тест ключа, fixed defaults, поиск
-настроек, форма провайдера с моделями и thinking.
-
-**M3 — appointments**: permissions/approvals, questions, plan mode, folders/filters,
-message menus, swipe shortcuts, hardware keyboard.
-
-**M4 — surroundings**: appearance (text size/themes/motion), notifications per event,
-voice/TTS, export/share, diagnostics bundle, update checker.
-
-**M5 — advanced**: remote hosts, plugins, schedules, subagents, phone control, web mode,
-sharing/replay. Для FreeHand часть заменяется его собственными skills/MCP/workspaces.

@@ -37,7 +37,7 @@ python3 -m pytest runtime/tests -q
 
 - Coverage tool + threshold: none configured (`[TODO]` no coverage target in repo).
 - Current reported coverage: `[TODO]` not measured/reported.
-- Known gaps/flaky areas: batch regression tests are source-string checks (`app/test/batch_regression_test.dart`) rather than behavioral tests; screenshot tests render UI but don't pixel-compare baselines; device-only runtime install/start and notification/TTS behavior not covered in CI; local OpenCode Go provider header patch lacks dedicated Python test.
+- Known gaps/flaky areas: batch regression tests are source-string checks (`app/test/batch_regression_test.dart`) rather than behavioral tests; screenshot tests render UI but don't pixel-compare baselines; device-only runtime install/start, microphone permission/`SpeechRecognizer`, TTS, notification toggles and Keystore vault behavior are not covered in CI; local OpenCode Go provider header patch lacks dedicated Python test. `runtime/tests/test_build_runtime.py` checks pinned versions and per-package SHA-256 hashes.
 
 ### 6) Evidence
 

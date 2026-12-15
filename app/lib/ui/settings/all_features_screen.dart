@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
+import '../../state/app_state.dart';
 import '../common/pressable.dart';
+import '../workbench/workbench_sheet.dart';
 import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'mcp_screen.dart';
@@ -15,6 +18,8 @@ class AllFeaturesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    final active = app.activeChat;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'All features', 'Все функции')),
@@ -23,6 +28,15 @@ class AllFeaturesScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          if (active != null)
+            _Section(title: tr(context, 'Current conversation', 'Текущий разговор'), children: [
+              _Card(
+                icon: Icons.view_sidebar_outlined,
+                title: tr(context, 'Workbench', 'Workbench'),
+                subtitle: tr(context, 'Files, images, changes, git and terminal', 'Файлы, картинки, изменения, git и терминал'),
+                onTap: () => showWorkbenchSheet(context, chat: active),
+              ),
+            ]),
           _Section(title: tr(context, 'Models', 'Модели'), children: [
             _Card(icon: Icons.hub_outlined, title: tr(context, 'Connections', 'Подключения'), subtitle: tr(context, 'Providers, keys and their models', 'Провайдеры, ключи и модели'), onTap: () => _open(context, const ConnectionsScreen())),
             _Card(icon: Icons.speed_outlined, title: tr(context, 'Plan limits', 'Лимиты тарифа'), subtitle: tr(context, 'Provider quotas and OpenCode Go usage', 'Квоты и расход OpenCode Go'), onTap: () => _open(context, const LimitsScreen())),

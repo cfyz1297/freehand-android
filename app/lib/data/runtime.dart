@@ -32,6 +32,37 @@ class RuntimeBridge {
   Future<void> openLogs() => _channel.invokeMethod('openLogs');
   Future<String> logs() async => await _channel.invokeMethod<String>('logs') ?? '';
 
+  Future<bool> saveToken(String token) async {
+    try {
+      return await _channel.invokeMethod<bool>('saveToken', {'token': token}) ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<String?> loadToken() async {
+    try {
+      final value = await _channel.invokeMethod<String>('loadToken');
+      return value == null || value.isEmpty ? null : value;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  Future<void> clearToken() async {
+    try {
+      await _channel.invokeMethod('clearToken');
+    } on MissingPluginException {
+      // No native vault (for example in widget tests).
+    } on PlatformException {
+      // Nothing persisted if the native store is unavailable.
+    }
+  }
+
   Stream<Map<String, dynamic>> get events => _events
       .receiveBroadcastStream()
       .map((event) => event is Map ? Map<String, dynamic>.from(event) : <String, dynamic>{})

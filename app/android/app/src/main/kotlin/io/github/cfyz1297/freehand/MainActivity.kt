@@ -12,6 +12,7 @@ class MainActivity : FlutterActivity() {
         private const val METHODS = "io.github.cfyz1297.freehand/runtime"
         private const val EVENTS = "io.github.cfyz1297.freehand/runtime/events"
         private const val VOICE = "io.github.cfyz1297.freehand/voice"
+        private const val SPEECH = "io.github.cfyz1297.freehand/speech"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,11 +22,15 @@ class MainActivity : FlutterActivity() {
     }
 
     private lateinit var voice: VoiceBridge
+    private lateinit var vault: TokenVault
+    private lateinit var speech: SpeechBridge
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val controller = RuntimeController.get(applicationContext)
         voice = VoiceBridge(applicationContext)
+        vault = TokenVault(applicationContext)
+        speech = SpeechBridge(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHODS).setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(controller.statusMap())
@@ -39,6 +44,12 @@ class MainActivity : FlutterActivity() {
                     result.success(controller.phoneStorage())
                 }
                 "openLogs" -> result.success(true)
+                "saveToken" -> result.success(vault.save(call.argument<String>("token") ?: ""))
+                "loadToken" -> result.success(vault.load())
+                "clearToken" -> {
+                    vault.clear()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -55,6 +66,7 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SPEECH).setMethodCallHandler(speech)
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENTS).setStreamHandler(
             object : EventChannel.StreamHandler {
                 private var sink: RuntimeController.Sink? = null
@@ -73,8 +85,14 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (::speech.isInitialized) speech.onRequestPermissionsResult(requestCode, grantResults)
+    }
+
     override fun onDestroy() {
         if (::voice.isInitialized) voice.shutdown()
+        if (::speech.isInitialized) speech.destroy()
         super.onDestroy()
     }
 }

@@ -45,12 +45,12 @@ def test_runtime_pins_are_consistent():
 
 
 def test_requirements_are_pinned():
-    lines = [
-        line.strip()
-        for line in (build_runtime.ROOT / "freehand" / "requirements.txt").read_text().splitlines()
-        if line.strip() and not line.startswith("#")
-    ]
-    assert any(line.startswith("anthropic==") for line in lines)
-    assert any(line.startswith("prompt_toolkit==") for line in lines)
-    assert any(line.startswith("Pillow==") for line in lines)
-    assert all("==" in line for line in lines)
+    text = (build_runtime.ROOT / "freehand" / "requirements.txt").read_text()
+    lines = [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")]
+    packages = [line for line in lines if "==" in line]
+    hashes = [line for line in lines if line.startswith("--hash=sha256:")]
+    assert any(line.startswith("anthropic==") for line in packages)
+    assert any(line.startswith("prompt_toolkit==") for line in packages)
+    assert any(line.startswith("Pillow==") for line in packages)
+    assert len(packages) == len(hashes) and packages
+    assert "--require-hashes" in (build_runtime.ROOT / "build_runtime.py").read_text()

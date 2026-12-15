@@ -24,6 +24,7 @@
 | `xterm`, `pdfrx`, `flutter_markdown`, `file_picker`, `share_plus`, `url_launcher`, `package_info_plus`, `intl`, `collection` | versions in pubspec | Terminal, PDF/HTML previews, Markdown, pickers, sharing, formatting | `app/pubspec.yaml` |
 | `rich`, `prompt_toolkit`, `anthropic`, `Pillow`, `httpx2`, `pydantic`, etc. | pinned exact versions in `requirements.txt` | Python runtime dependencies for TUI/web/Anthropic provider and image resizing | `runtime/freehand/requirements.txt` |
 | `org.apache.commons:commons-compress`, `org.tukaani:xz` | `1.27.1`, `1.10` | Verify/unpack rootfs `.tar.xz` on Android | `app/android/app/build.gradle.kts`, `app/android/app/src/main/kotlin/io/github/cfyz1297/freehand/RuntimeInstaller.kt` |
+| Android Keystore AES-GCM, `SpeechRecognizer`, `TextToSpeech` | platform APIs | Encrypted manual token, voice input, read aloud | `app/android/app/src/main/kotlin/io/github/cfyz1297/freehand/TokenVault.kt`, `SpeechBridge.kt`, `VoiceBridge.kt` |
 | Ubuntu Base + Termux PRoot | Ubuntu 24.04.5 arm64, PRoot 5.1.107.104 | Linux userland and proot execution without root | `runtime/build_runtime.py` |
 
 ### 3) Development Toolchain

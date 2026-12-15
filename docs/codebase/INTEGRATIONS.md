@@ -11,7 +11,8 @@
 | GitHub Copilot / ChatGPT subscription auth | OAuth/device flow via upstream | Optional subscription sign-in | Device/OAuth tokens in upstream auth store | med | `runtime/freehand/src/freehand/runtime/auth.py`, `runtime/freehand/src/freehand/runtime/copilot.py` |
 | OpenCode Go/Console catalog & chat | HTTPS | Model discovery + chat | API key + local `x-opencode-session` header patch | med | `runtime/freehand/src/freehand/ui.py`, `runtime/freehand/src/freehand/runtime/providers.py`, `app/lib/data/opencode_models.dart` |
 | MCP servers | stdio/HTTP (user-configured) | External tools | Server-specific config under `.freehand` | med | `runtime/freehand/src/freehand/mcp.py`, `app/lib/ui/settings/mcp_screen.dart`, `app/lib/data/api_client.dart` |
-| Android TextToSpeech | Platform `MethodChannel` | Read-aloud replies | Local device API | low | `app/android/.../VoiceBridge.kt`, `app/lib/core/voice.dart` |
+| Android TextToSpeech + SpeechRecognizer | Platform `MethodChannel` | Read-aloud replies and composer voice input (microphone permission on first use) | Local device API | low | `app/android/.../VoiceBridge.kt`, `SpeechBridge.kt`, `app/lib/core/voice.dart`, `AndroidManifest.xml` |
+| Android Keystore (`TokenVault`) | Platform API / encrypted SharedPreferences | Encrypt manual remote server token with AES-256-GCM; legacy plaintext migrates once | Android Keystore key alias `freehand_manual_token` | high | `app/android/.../TokenVault.kt`, `app/lib/data/runtime.dart`, `app/lib/state/app_state.dart` |
 | GitHub releases/CI build sources (Ubuntu Base, python-build-standalone, Termux packages, PyPI wheels) | HTTPS downloads during runtime build | Assemble embedded rootfs | Public sources with pinned SHA for base/PRoot/Python; pinned pip versions | high (build-time) | `runtime/build_runtime.py`, `runtime/freehand/requirements.txt` |
 
 ### 2) Data Stores
@@ -20,7 +21,7 @@
 |-------|------|--------------|----------|----------|
 | `files/freehand/home` bind-mounted as `/root` | Persistent conversations, projects, `.freehand` config/keys, shell/git config | Guest Freehand + `RuntimeInstaller.prepareHome` | App-private but `usesCleartextTraffic=true`, backup disabled; manual token also in SharedPreferences | `RuntimeInstaller.kt`, `RuntimeController.kt`, `AndroidManifest.xml`, `app/lib/state/app_state.dart` |
 | `files/runtime/rootfs` + `installed.json` | Unpacked Ubuntu rootfs and manifest hash marker | `RuntimeInstaller.kt` | Reinstallation on manifest change; disk space check | `RuntimeInstaller.kt` |
-| `SharedPreferences` | Theme/accent/language/chat scale/haptics/sounds, manual URL + token, launch mode, install flags | `AppState`, `RuntimeController` | Plaintext preferences (Android app-private sandbox) | `app/lib/state/app_state.dart`, `RuntimeController.kt` |
+| `SharedPreferences` | Theme/accent/language/chat scale/haptics/sounds, Enter-to-send, notification toggles, manual URL, launch mode, install flags; manual token is in `freehand_secure` via Keystore vault | `AppState`, `RuntimeController`, `TokenVault` | Non-secret prefs plaintext (app-private sandbox); token encrypted with Android Keystore | `app/lib/state/app_state.dart`, `RuntimeController.kt`, `TokenVault.kt` |
 | `cacheDir/proot-tmp` | PRoot temp dir | `RuntimeController.kt` | Cleanup not explicit on exit | `RuntimeController.kt` |
 
 ### 3) Secrets and Credentials Handling

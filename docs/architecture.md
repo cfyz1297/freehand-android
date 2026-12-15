@@ -48,7 +48,9 @@ next to the PRoot binary.
 - `lib/state` — `AppState` (engine, connection, settings, sessions) and `ChatController`
   (one live event subscription per conversation, reconnect with backoff).
 - `lib/ui` — theme and motion, onboarding, drawer, chat, composer, workbench, settings.
-- Kotlin — runtime install/launch, service, channels. No agent logic.
+- Kotlin — runtime install/launch, service, channels (`RuntimeController`,
+  `VoiceBridge` for TTS, `SpeechBridge` for speech input, `TokenVault` for the
+  Keystore-encrypted manual server token). No agent logic.
 
 ## Tests
 

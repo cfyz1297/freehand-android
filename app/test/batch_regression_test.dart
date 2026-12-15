@@ -55,4 +55,36 @@ void main() {
     expect(settings, contains('chatScale'));
     expect(File('lib/ui/settings/all_features_screen.dart').existsSync(), isTrue);
   });
+
+  test('input, voice and notification settings are wired', () {
+    final app = File('lib/state/app_state.dart').readAsStringSync();
+    final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
+    final composer = File('lib/ui/chat/composer.dart').readAsStringSync();
+    final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
+    expect(settings, contains('setEnterSends'));
+    expect(settings, contains('setNotifyFinished'));
+    expect(settings, contains('setNotifyFailed'));
+    expect(composer, contains('widget.enterSends'));
+    expect(composer, contains('onVoice'));
+    expect(chat, contains('Voice.listen'));
+    expect(app, contains('notifyFinished'));
+    expect(app, contains('notifyFailed'));
+    expect(File('lib/core/voice.dart').readAsStringSync(), contains('/speech'));
+  });
+
+  test('active chat workbench is reachable from all features', () {
+    final all = File('lib/ui/settings/all_features_screen.dart').readAsStringSync();
+    expect(all, contains('activeChat'));
+    expect(all, contains('showWorkbenchSheet'));
+  });
+
+  test('manual server token uses the Android keystore vault', () {
+    final app = File('lib/state/app_state.dart').readAsStringSync();
+    final activity = File('android/app/src/main/kotlin/io/github/cfyz1297/freehand/MainActivity.kt').readAsStringSync();
+    expect(app, contains('saveToken'));
+    expect(app, contains('loadToken'));
+    expect(app, contains('clearToken'));
+    expect(activity, contains('saveToken'));
+    expect(File('android/app/src/main/kotlin/io/github/cfyz1297/freehand/TokenVault.kt').existsSync(), isTrue);
+  });
 }

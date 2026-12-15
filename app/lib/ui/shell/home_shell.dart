@@ -70,6 +70,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _newConversation({String? cwd, bool noProject = false}) {
     final app = context.read<AppState>();
+    app.setActiveChat(null);
     setState(() {
       _chat = null;
       _draftCwd = noProject ? null : (cwd ?? app.overview?.cwd);
@@ -100,6 +101,7 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (!mounted) return;
     final cwd = _chat?.cwd ?? _draftCwd ?? app.overview?.cwd;
+    app.setActiveChat(null);
     setState(() {
       _chat = null;
       _draftCwd = cwd;
@@ -116,6 +118,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _open(SessionRow row) async {
     final app = context.read<AppState>();
     final chat = app.chatFor(row);
+    app.setActiveChat(chat);
     setState(() => _chat = chat);
     _scaffold.currentState?.closeDrawer();
     await _loadPalette();
@@ -145,6 +148,7 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (_draftModel != null) await chat.configure('model', _draftModel);
     if (_draftEffort != null) await chat.configure('reasoning_effort', _draftEffort);
+    app.setActiveChat(chat);
     setState(() => _chat = chat);
     await chat.send(text, mode: mode, images: images);
     await _loadPalette();

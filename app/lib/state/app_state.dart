@@ -40,8 +40,15 @@ class AppState extends ChangeNotifier {
   bool showThinking = true;
   bool haptics = true;
   bool sounds = false;
+  bool enterSends = false;
+  bool notifyFinished = true;
+  bool notifyFailed = true;
 
   final Map<String, ChatController> _chats = {};
+  ChatController? _activeChat;
+
+  ChatController? get activeChat => _activeChat != null && _chats[_activeChat!.id] == _activeChat ? _activeChat : null;
+  void setActiveChat(ChatController? chat) => _activeChat = chat;
 
   FreehandClient? get api => client;
   RuntimeStatus get status => runtime;
@@ -88,6 +95,9 @@ class AppState extends ChangeNotifier {
     chatScale = _prefs!.getDouble('chat_scale') ?? 1.0;
     haptics = _prefs!.getBool('haptics') ?? true;
     sounds = _prefs!.getBool('sounds') ?? false;
+    enterSends = _prefs!.getBool('enter_sends') ?? false;
+    notifyFinished = _prefs!.getBool('notify_finished') ?? true;
+    notifyFailed = _prefs!.getBool('notify_failed') ?? true;
     AppFeedback.haptics = haptics;
     AppFeedback.sounds = sounds;
     try {
@@ -98,7 +108,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     final savedUrl = _prefs!.getString('manual_url');
-    final savedToken = _prefs!.getString('manual_token');
+    final legacyToken = _prefs!.getString('manual_token');
+    if (legacyToken != null && legacyToken.isNotEmpty && await _runtime.saveToken(legacyToken)) {
+      await _prefs!.remove('manual_token');
+    }
+    final savedToken = await _runtime.loadToken() ?? legacyToken;
     if (savedUrl != null && savedUrl.isNotEmpty && savedToken != null && savedToken.isNotEmpty) {
       manual = true;
       await _connect(savedUrl, savedToken);
@@ -189,10 +203,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> connectManual(String url, String token) async {
+    if (!await _runtime.saveToken(token)) {
+      throw StateError('Could not store the server token securely');
+    }
     manual = true;
     runtime = RuntimeStatus(phase: 'running', url: url, token: token, installed: true);
     await _prefs?.setString('manual_url', url);
-    await _prefs?.setString('manual_token', token);
+    await _prefs?.remove('manual_token');
     await _connect(url, token);
     notifyListeners();
   }
@@ -279,8 +296,12 @@ class AppState extends ChangeNotifier {
         unawaited(refresh());
       },
       onRefreshList: refresh,
-      onFinished: (title) => Notifications.turnFinished(title),
-      onFailed: (message) => Notifications.failed(message),
+      onFinished: (title) {
+        if (notifyFinished) Notifications.turnFinished(title);
+      },
+      onFailed: (message) {
+        if (notifyFailed) Notifications.failed(message);
+      },
     );
     _chats[row.id] = controller;
     controller.load();
@@ -362,9 +383,28 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setEnterSends(bool value) async {
+    enterSends = value;
+    await _prefs?.setBool('enter_sends', value);
+    notifyListeners();
+  }
+
+  Future<void> setNotifyFinished(bool value) async {
+    notifyFinished = value;
+    await _prefs?.setBool('notify_finished', value);
+    notifyListeners();
+  }
+
+  Future<void> setNotifyFailed(bool value) async {
+    notifyFailed = value;
+    await _prefs?.setBool('notify_failed', value);
+    notifyListeners();
+  }
+
   Future<void> logoutManual() async {
     await _prefs?.remove('manual_url');
     await _prefs?.remove('manual_token');
+    await _runtime.clearToken();
     manual = false;
     await disconnect();
   }

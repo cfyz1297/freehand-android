@@ -35,7 +35,7 @@ Flutter main/AppState
 | `app/lib/ui` | Screens, widgets, layout, dialogs, workbench panels | HTTP/SSE protocol, process spawning | `app/lib/ui/**`, `app/lib/app.dart` |
 | `app/lib/state` | App lifecycle state, connection/client selection, chat controllers/reconnect | Native runtime implementation, raw JSON parsing | `app/lib/state/app_state.dart`, `app/lib/state/chat_controller.dart` |
 | `app/lib/data` | HTTP/SSE client, typed models, timeline event reducer, runtime bridge/catalog | Widget layout, process installation | `app/lib/data/api_client.dart`, `chat_timeline.dart`, `runtime.dart`, `models.dart` |
-| `app/android/.../freehand` | Runtime unpack/start/stop/logs, PRoot launch modes, foreground service, TTS | Agent behavior, session persistence | `RuntimeController.kt`, `RuntimeInstaller.kt`, `RuntimeService.kt`, `VoiceBridge.kt` |
+| `app/android/.../freehand` | Runtime unpack/start/stop/logs, PRoot launch modes, foreground service, TTS/speech, Keystore token vault | Agent behavior, session persistence | `RuntimeController.kt`, `RuntimeInstaller.kt`, `RuntimeService.kt`, `VoiceBridge.kt`, `SpeechBridge.kt`, `TokenVault.kt` |
 | `runtime/freehand` | Upstream FreeHand agent, providers, sessions, HTTP API, workbench, web UI | Flutter app concerns; only two documented local patches | `runtime/freehand/PATCHES.md`, `runtime/freehand/src/freehand/` |
 | `runtime/build_runtime.py` | Download/extract pinned Ubuntu/CPython/PRoot, install wheels, build deterministic rootfs/manifest | Runtime launch at app time | `runtime/build_runtime.py` |
 
