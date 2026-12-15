@@ -16,16 +16,16 @@ void main() {
     expect(redactDiagnostics('use sk-1234567890abcdef and ghp_abcdefghijk'), isNot(contains('ghp_abcdefghijk')));
     expect(redactDiagnostics('Authorization: Basic dXNlcjpwYXNz'), isNot(contains('dXNlcjpwYXNz')));
     expect(redactDiagnostics('Authorization: Digest username=abc'), isNot(contains('username=abc')));
-    expect(redactDiagnostics('api_key=abcdef123456'), isNot(contains('abcdef123456')));
-    expect(redactDiagnostics('api_key: abcdef123456 and password: hunter2'), isNot(contains('abcdef123456')));
-    expect(redactDiagnostics('api_key: abcdef123456 and password: hunter2'), isNot(contains('hunter2')));
-    expect(redactDiagnostics('https://user:pass@example.com/?key=abcdef123456'), isNot(contains('user:pass')));
-    expect(redactDiagnostics('https://user:pass@example.com/?key=abcdef123456'), isNot(contains('abcdef123456')));
+    expect(redactDiagnostics('api_key=zzzzzzzz'), isNot(contains('zzzzzzzz')));
+    expect(redactDiagnostics('api_key: zzzzzzzz and password: hunter2'), isNot(contains('zzzzzzzz')));
+    expect(redactDiagnostics('api_key: zzzzzzzz and password: hunter2'), isNot(contains('hunter2')));
+    expect(redactDiagnostics('https://user:pass@example.com/?key=zzzzzzzz'), isNot(contains('user:pass')));
+    expect(redactDiagnostics('https://user:pass@example.com/?key=zzzzzzzz'), isNot(contains('zzzzzzzz')));
     expect(redactDiagnostics('{"access_token":"abc123","client_secret":"xyz","refresh_token":"r1"}'), isNot(contains('abc123')));
     expect(redactDiagnostics('{"access_token":"abc123","client_secret":"xyz","refresh_token":"r1"}'), isNot(contains('xyz')));
     expect(redactDiagnostics('{"access_token":"abc123","client_secret":"xyz","refresh_token":"r1"}'), isNot(contains('"r1"')));
-    expect(redactDiagnostics('x-api-key: abcdef123456'), isNot(contains('abcdef123456')));
-    expect(redactDiagnostics('Cookie: session=abcdef123456'), isNot(contains('abcdef123456')));
+    expect(redactDiagnostics('x-api-key: zzzzzzzz'), isNot(contains('zzzzzzzz')));
+    expect(redactDiagnostics('Cookie: session=zzzzzzzz'), isNot(contains('zzzzzzzz')));
     for (final secret in ['hf_abcdefgh12345678', 'xai-abcdefgh1234', 'glpat-abcdefgh1234', 'AKIAIOSFODNN7EXAMPLE']) {
       expect(redactDiagnostics('key $secret'), isNot(contains(secret)));
     }
@@ -41,7 +41,7 @@ void main() {
       appVersion: '0.6.0',
       engineVersion: '0.1.5',
       runtime: const RuntimeStatus(phase: 'running', installed: true, version: '0.1.5'),
-      engineLog: 'ready at http://127.0.0.1:1/?token=secret\napi_key=sk-1234567890abcdef',
+      engineLog: 'ready at http://127.0.0.1:1/?token=secret\napi_key=zzzzzzzz',
       platform: 'Android',
       generatedAt: DateTime.utc(2026, 1, 2, 3, 4, 5),
       findings: findings,
@@ -58,7 +58,7 @@ void main() {
     expect(manifest['finding_codes'], ['storage']);
     final log = utf8.decode(archive.findFile('engine.log')!.content as List<int>);
     expect(log, isNot(contains('secret')));
-    expect(log, isNot(contains('sk-1234567890abcdef')));
+    expect(log, isNot(contains('zzzzzzzz')));
     final summary = utf8.decode(archive.findFile('summary.txt')!.content as List<int>);
     expect(summary, contains('Freehand diagnostics'));
     expect(summary, contains('Review before sharing'));
