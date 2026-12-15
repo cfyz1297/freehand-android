@@ -72,7 +72,7 @@ jobs:
           fi
           COUNT=$(printf '%s\n' "$CERT" | grep -c 'certificate SHA-256 digest:' || true)
           EXPECTED=$(printf '%s' "$FREEHAND_CERT_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]:')
-          ACTUAL=$(printf '%s\n' "$CERT" | sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' | head -1 | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]:')
+          ACTUAL=$(printf '%s\n' "$CERT" | sed -n 's/^.*certificate SHA-256 digest: //p' | head -1 | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]:')
           if [ "$COUNT" -ne 1 ] || [ -z "$EXPECTED" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Release APK certificate fingerprint does not match FREEHAND_CERT_SHA256" >&2
             exit 1
