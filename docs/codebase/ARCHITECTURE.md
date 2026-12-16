@@ -36,7 +36,7 @@ Flutter main/AppState
 | `app/lib/state` | App lifecycle state, connection/client selection, chat controllers/reconnect | Native runtime implementation, raw JSON parsing | `app/lib/state/app_state.dart`, `app/lib/state/chat_controller.dart` |
 | `app/lib/data` | HTTP/SSE client, typed models, timeline event reducer, runtime bridge/catalog | Widget layout, process installation | `app/lib/data/api_client.dart`, `chat_timeline.dart`, `runtime.dart`, `models.dart` |
 | `app/android/.../freehand` | Runtime unpack/start/stop/logs, PRoot launch modes, foreground service, TTS/speech, Keystore token vault | Agent behavior, session persistence | `RuntimeController.kt`, `RuntimeInstaller.kt`, `RuntimeService.kt`, `VoiceBridge.kt`, `SpeechBridge.kt`, `TokenVault.kt` |
-| `runtime/freehand` | Upstream FreeHand agent, providers, sessions, HTTP API, workbench, web UI | Flutter app concerns; only two documented local patches | `runtime/freehand/PATCHES.md`, `runtime/freehand/src/freehand/` |
+| `runtime/freehand` | Upstream FreeHand agent, providers, sessions, HTTP API, workbench, web UI | Flutter app concerns; local changes listed in `PATCHES.md` | `runtime/freehand/PATCHES.md`, `runtime/freehand/src/freehand/` |
 | `runtime/build_runtime.py` | Download/extract pinned Ubuntu/CPython/PRoot, install wheels, build deterministic rootfs/manifest | Runtime launch at app time | `runtime/build_runtime.py` |
 
 ### 4) Reused Patterns
@@ -47,12 +47,12 @@ Flutter main/AppState
 | Adapter/client | `FreehandClient` (`app/lib/data/api_client.dart`) | Isolates all `/api/*` transport, auth headers, JSON decoding, errors |
 | Event reducer | `ChatTimeline.apply` (`app/lib/data/chat_timeline.dart`) | Deterministic mapping of SSE/history events into typed timeline entries |
 | Platform channels | `MainActivity.kt`, `RuntimeBridge` (`app/lib/data/runtime.dart`) | Bridge Flutter to Kotlin runtime lifecycle and Android TTS |
-| Vendored upstream with patch ledger | `runtime/freehand/UPSTREAM`, `PATCHES.md` | Keeps original FreeHand logic while documenting local OpenCode Go changes |
+| Vendored upstream with patch ledger | `runtime/freehand/UPSTREAM`, `PATCHES.md` | Keeps original FreeHand logic while documenting local OpenCode Go, effort and notification-related changes |
 | Fail-closed decoding | `FreehandClient._decode`, model parsers in `models.dart`, `ChatController` error paths | Non-2xx/timeout/unexpected JSON surface as `ApiException`/errors instead of success |
 
 ### 5) Known Architectural Risks
 
-- Vendored upstream and local patches can drift on sync; only `runtime/freehand/PATCHES.md` documents local differences and tests cover OpenCode discovery but not every patch.
+- Vendored upstream and local patches can drift on sync; only `runtime/freehand/PATCHES.md` documents local differences, and tests cover OpenCode discovery/header and effort behavior.
 - Large UI files (`chat_screen.dart`, `provider_sheet.dart`, `message_view.dart`) mix presentation and action wiring; regressions are guarded partly by source-scan tests.
 - Android runtime startup has four launch-mode fallbacks and process/cache state; failures depend on device ROM behavior and cannot be fully verified in CI without an emulator/device.
 - Manual remote connections store URL/token in `SharedPreferences` and use cleartext-capable HTTP client (`usesCleartextTraffic=true`), so a user-supplied `http://` remote endpoint is not confidential.

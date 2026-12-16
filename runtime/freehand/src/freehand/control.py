@@ -1100,7 +1100,8 @@ class Controller:
 
     def configure(self, key: str, value: Any) -> None:
         """The model or the reasoning effort of this session (and, like /model, of new ones). Chosen while the model
-        works, it is set when the turn is over: a turn does not change model halfway."""
+        works, a model is set when the turn is over: a turn does not change model halfway. The reasoning effort
+        applies to the next model call, unless a model change is waiting for the turn to end."""
         if key == "reasoning_effort":
             model = self.pending.get("model") or self.agent.cfg.get("model")
             offered = session.model_efforts(self.agent.cfg, model)
@@ -1119,7 +1120,8 @@ class Controller:
         elif key not in ("model", "reasoning_effort") or not isinstance(value, str) or not value:
             raise ControlError(f"{key} cannot be set here.")
         with self.lock:
-            if self.busy:
+            # A model change waits for the turn (the transcript format can change with it); the effort does not.
+            if self.busy and (key != "reasoning_effort" or "model" in self.pending):
                 self.pending[key] = value
                 return
         self.suggestions.cancel()

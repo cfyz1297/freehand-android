@@ -99,6 +99,7 @@ class ChatController extends ChangeNotifier {
         timeline.apply(event);
         state = timeline.state ?? state;
         if (event.type == 'title') {
+          session = session.copyWith(title: timeline.title);
           onTitle?.call(timeline.title);
         }
         if (event.type == 'turn_end' || event.type == 'idle') {

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.2 - 2026-12-16
+
+- Reasoning effort now reaches every request for a conversation: automatic title
+  and next-question helper calls keep the selected effort instead of forcing
+  `low`, and an effort picked while a reply is running is applied to the next
+  model call (a model change still waits for the turn to end).
+- The persistent "Freehand is running" notification has a **Stop** action that
+  stops the engine without opening the app.
+- Chat header updates when the engine names a conversation, instead of staying
+  on "New conversation" until the session is reopened.
+- Added runtime tests for effort inheritance/OpenCode Go request bodies and a
+  widget test for live title updates; Flutter suite is 252 tests at 82.2% line
+  coverage.
+
 ## 0.6.1 - 2026-12-16
 
 - Fixed the empty model picker: Freehand's `/api/models` returns model IDs as

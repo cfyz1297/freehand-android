@@ -210,6 +210,17 @@ void main() {
     expect(network, contains('localhost'));
   });
 
+  test('the persistent runtime notification can stop the engine', () {
+    final service = File('android/app/src/main/kotlin/io/github/cfyz1297/freehand/RuntimeService.kt').readAsStringSync();
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(service, contains('const val ACTION_STOP'));
+    expect(service, contains('addAction(stopAction)'));
+    expect(service, contains('RuntimeStopReceiver'));
+    expect(service, contains('stopAsync'));
+    expect(manifest, contains('android:name=".RuntimeStopReceiver"'));
+    expect(File('android/app/src/main/res/drawable/ic_stop.xml').existsSync(), isTrue);
+  });
+
   test('external links are restricted to https or local preview and sign-in is guarded', () {
     final utils = File('lib/core/url_utils.dart').readAsStringSync();
     final provider = File('lib/ui/chat/provider_sheet.dart').readAsStringSync();

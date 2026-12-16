@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 
@@ -15,6 +17,7 @@ class RuntimeService : Service() {
     companion object {
         private const val CHANNEL = "freehand_engine"
         private const val ID = 41
+        const val ACTION_STOP = "io.github.cfyz1297.freehand.action.STOP_RUNTIME"
 
         fun start(context: Context) {
             val intent = Intent(context, RuntimeService::class.java)
@@ -38,6 +41,17 @@ class RuntimeService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val stop = PendingIntent.getBroadcast(
+            this,
+            1,
+            Intent(this, RuntimeStopReceiver::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopAction = Notification.Action.Builder(
+            Icon.createWithResource(this, R.drawable.ic_stop),
+            getString(R.string.notification_stop),
+            stop,
+        ).build()
         val notification: Notification = Notification.Builder(this, CHANNEL)
             .setContentTitle("Freehand is running")
             .setContentText("Your agent and its Linux files are ready on this phone")
@@ -45,6 +59,7 @@ class RuntimeService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
+            .addAction(stopAction)
             .build()
         startForeground(ID, notification)
         return START_NOT_STICKY
@@ -61,5 +76,13 @@ class RuntimeService : Service() {
                 },
             )
         }
+    }
+}
+
+/** Stops the engine from the persistent notification's Stop action. */
+class RuntimeStopReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != RuntimeService.ACTION_STOP) return
+        RuntimeController.get(context.applicationContext).stopAsync {}
     }
 }

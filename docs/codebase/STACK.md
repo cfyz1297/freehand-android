@@ -15,7 +15,7 @@
 
 | Dependency | Version | Role in system | Evidence |
 |------------|---------|----------------|----------|
-| `freehand` (vendored upstream) | `0.1.5`, commit `a5e3ebe` (2 local patches) | Real Python agent, HTTP/SSE server, web UI | `runtime/freehand/UPSTREAM`, `runtime/freehand/PATCHES.md` |
+| `freehand` (vendored upstream) | `0.1.5`, commit `a5e3ebe` (local patches in `PATCHES.md`) | Real Python agent, HTTP/SSE server, web UI | `runtime/freehand/UPSTREAM`, `runtime/freehand/PATCHES.md` |
 | Flutter | SDK ^3.10.0 | Mobile UI framework | `app/pubspec.yaml` |
 | `provider` | `^6.1.2` | AppState/ChatController injection | `app/pubspec.yaml`, `app/lib/main.dart` |
 | `http` | `^1.2.0` | HTTP + SSE transport to local Freehand API | `app/lib/data/api_client.dart` |

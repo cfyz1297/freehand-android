@@ -40,6 +40,9 @@
             android:name=".RuntimeService"
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
+        <receiver
+            android:name=".RuntimeStopReceiver"
+            android:exported="false"/>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>

@@ -255,6 +255,7 @@ void main() {
     client.eventController.add(TimelineEvent('title', {'title': 'Renamed'}));
     await settle();
     expect(chat.timeline.title, 'Renamed');
+    expect(chat.session.title, 'Renamed');
     expect(titles, ['Renamed']);
 
     client.eventController.add(TimelineEvent('turn_end', {'status': 'replied'}));
