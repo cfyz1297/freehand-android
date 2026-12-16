@@ -5,7 +5,6 @@ import '../../core/theme.dart';
 import '../common/pressable.dart';
 import 'all_features_screen.dart';
 import 'archived_screen.dart';
-import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'mcp_screen.dart';
 import 'skills_screen.dart';
@@ -33,7 +32,6 @@ class _SettingsSearchScreenState extends State<SettingsSearchScreen> {
     final p = context.colors;
     final query = _search.text.trim().toLowerCase();
     final entries = <_Entry>[
-      _Entry(Icons.hub_outlined, tr(context, 'Connections', 'Подключения'), tr(context, 'Providers, keys and models', 'Провайдеры, ключи и модели'), const ConnectionsScreen()),
       _Entry(Icons.speed_outlined, tr(context, 'Plan limits', 'Лимиты тарифа'), tr(context, 'Provider quotas, OpenCode Go usage', 'Квоты и расход OpenCode Go'), const LimitsScreen()),
       _Entry(Icons.extension_outlined, tr(context, 'Skills', 'Скиллы'), tr(context, 'Instructions the agent can load', 'Инструкции агента'), const SkillsScreen()),
       _Entry(Icons.cable_rounded, 'MCP', tr(context, 'Tools from MCP servers', 'Инструменты MCP'), const McpScreen()),
@@ -53,9 +51,7 @@ class _SettingsSearchScreenState extends State<SettingsSearchScreen> {
       _Entry.target(Icons.speaker_outlined, 'Reading voice', 'Голос озвучивания', 'System TTS voice', 'Системный голос TTS', 'voice'),
       _Entry.target(Icons.offline_pin_outlined, 'Prefer on-device recognition', 'Предпочитать распознавание на устройстве', 'Offline speech', 'Офлайн-распознавание', 'voice_offline'),
       _Entry.target(Icons.hearing_outlined, 'Recognition service', 'Сервис распознавания', 'Android speech service', 'Сервис распознавания Android', 'voice_service'),
-      _Entry.target(Icons.key_rounded, 'Models & keys', 'Модели и ключи', 'Providers and keys', 'Провайдеры и ключи', 'models'),
-      _Entry.target(Icons.dns_outlined, 'Provider connections', 'Подключения провайдеров', 'Ollama, LM Studio, Azure, gateways', 'Ollama, LM Studio, Azure, шлюзы', 'connections'),
-      _Entry.target(Icons.speed_outlined, 'Plan limits', 'Лимиты тарифа', 'Provider quotas', 'Квоты провайдера', 'limits'),
+      _Entry.target(Icons.key_rounded, 'Models & keys', 'Модели и ключи', 'Providers, keys and connections', 'Провайдеры, ключи и подключения', 'models'),
       _Entry.target(Icons.restart_alt_rounded, 'Reset Linux runtime', 'Сбросить Linux-среду', 'Reinstall Ubuntu, Python, PRoot', 'Переустановить Ubuntu, Python, PRoot', 'reset_runtime'),
       _Entry.target(Icons.delete_forever_outlined, 'Delete local data', 'Удалить локальные данные', 'Runtime, conversations, keys, projects', 'Среда, разговоры, ключи, проекты', 'delete_data'),
       _Entry.target(Icons.receipt_long_outlined, 'Engine logs', 'Логи движка', 'Runtime log file', 'Лог среды', 'logs'),

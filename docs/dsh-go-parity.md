@@ -50,15 +50,15 @@ Freehand нет соответствующего API.
 
 | Возможность | Freehand Android |
 |---|---|
-| Официальные, подписки, custom | **частично** (API-ключи, ChatGPT/Copilot вход, custom connections; Claude/DeepSeek account UI не копируется) |
+| Официальные, подписки, custom | **частично** (API-ключи, ChatGPT/Copilot вход, custom connections, смена/удаление ключей и «удалить все ключи»; Claude/DeepSeek account UI не копируется) |
 | Группировка по каналам | **есть** |
 | Добавление custom-провайдера | **есть** (Connections, presets, custom; выбор модели) |
 | OpenAI/Anthropic/Responses протокол | **есть** (через upstream connections) |
 | Fetch models при добавлении | **есть** (включая fallback OpenCode Go) |
 | Ручной ввод ID | **есть** |
 | Метаданные модели: context/max output/input/thinking | **нет** (нет в API upstream `/api/models`) |
-| Тест соединения | **есть** (`Test` в Connections/Provider sheet) |
-| Редактирование/удаление провайдера | **есть** (Connections) |
+| Тест соединения | **есть** (`Test` в Connections/Provider sheet; `Update models` сохраняет свежий список моделей) |
+| Редактирование/удаление провайдера | **есть** (Connections; смена/удаление сохранённого ключа и обновление списка моделей) |
 | Избранное/недавние | **есть** (per connection в SharedPreferences) |
 | Fixed defaults / подтверждение сохранения | **частично** (last choice через активное connection; fixed defaults нет в upstream) |
 | DeepSeek account/balance | **нет** (Plan limits показывает квоты провайдера/OpenCode Go) |

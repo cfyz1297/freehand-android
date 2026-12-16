@@ -491,11 +491,16 @@ class ModelInfo {
   final List<String> efforts;
 
   factory ModelInfo.fromJson(Object? value) {
+    if (value is String) {
+      final id = value.trim();
+      return ModelInfo(id: id, label: id);
+    }
     final map = asMap(value);
-    final id = strOf(map['id'], strOf(map['name']));
+    final id = strOf(map['id'], strOf(map['name'])).trim();
+    final label = strOf(map['label'], strOf(map['name'], id)).trim();
     return ModelInfo(
       id: id,
-      label: strOf(map['label'], strOf(map['name'], id)),
+      label: label.isEmpty ? id : label,
       description: strOf(map['description']),
       efforts: asList(map['efforts']).map((e) => '$e').toList(),
     );
@@ -514,7 +519,7 @@ class ModelsReply {
     final efforts = <String, List<String>>{};
     asMap(map['efforts']).forEach((k, v) => efforts[k] = asList(v).map((e) => '$e').toList());
     return ModelsReply(
-      models: asList(map['models']).map(ModelInfo.fromJson).toList(),
+      models: asList(map['models']).map(ModelInfo.fromJson).where((m) => m.id.isNotEmpty).toList(),
       current: strOf(map['current']),
       modelsScope: strOf(map['models_scope']),
       efforts: efforts,

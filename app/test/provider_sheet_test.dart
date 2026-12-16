@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freehand_app/state/app_state.dart';
 import 'package:freehand_app/ui/chat/provider_sheet.dart';
+import 'package:freehand_app/ui/settings/connections_screen.dart';
 import 'package:http/http.dart' as http;
 
 import 'support/screen_test_helpers.dart';
@@ -228,5 +229,124 @@ void main() {
     expect(find.text('Name, API base and model are required.'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('provider sheet changes and removes an API key and opens connections', (tester) async {
+    useLargeScreen(tester);
+    final requests = <http.Request>[];
+    final credentials = [
+      {'id': 'openai', 'label': 'OpenAI API key', 'present': true, 'source': 'saved', 'detail': 'OPENAI_API_KEY'},
+      {'id': 'vertex', 'label': 'Google Vertex AI', 'present': true, 'source': 'sign-in', 'detail': 'Google Cloud sign-in'},
+    ];
+    final client = apiMock((request) async {
+      requests.add(request);
+      switch (request.url.path) {
+        case '/api/workbench/connections':
+          return jsonResponse({'items': [], 'active': ''});
+        case '/api/state':
+          return jsonResponse(overviewJson());
+        case '/api/settings':
+          return jsonResponse(settingsJson(credentials: credentials));
+        case '/api/models':
+          return jsonResponse(modelsReplyJson());
+        case '/api/provider':
+        case '/api/logout':
+        case '/api/workbench/connection':
+          return jsonResponse({});
+        case '/api/login':
+          return jsonResponse({'result': 'ok'});
+      }
+      return jsonResponse({'error': 'not found'}, status: 404);
+    });
+    final app = connectedApp(httpClient: client, settings: settingsJson(credentials: credentials));
+    addTearDown(app.dispose);
+    await openProviderSheet(tester, app);
+    expect(find.byTooltip('API key actions'), findsOneWidget);
+    await tester.tap(find.byTooltip('API key actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change key'), findsOneWidget);
+    expect(find.text('Remove key'), findsOneWidget);
+    await tester.tap(find.text('Change key'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change OpenAI API key'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'sk-new');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.where((r) => r.url.path == '/api/login').any((r) => r.body.contains('sk-new')),
+      isTrue,
+    );
+
+    await tester.tap(find.byTooltip('API key actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove key'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove API key?'), findsOneWidget);
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.where((r) => r.url.path == '/api/logout').any((r) => r.body.contains('"service":"openai"')),
+      isTrue,
+    );
+
+    await tester.tap(find.text('Manage connections'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConnectionsScreen), findsOneWidget);
+  });
+
+  testWidgets('provider sheet removes all API keys and per-connection keys', (tester) async {
+    useLargeScreen(tester);
+    final requests = <http.Request>[];
+    final credentials = [
+      {'id': 'openai', 'label': 'OpenAI API key', 'present': true, 'source': 'saved', 'detail': 'OPENAI_API_KEY'},
+      {'id': 'chatgpt', 'label': 'ChatGPT', 'present': true, 'source': 'sign-in', 'detail': 'me@example.com'},
+      {'id': 'vertex', 'label': 'Google Vertex AI', 'present': true, 'source': 'sign-in', 'detail': 'Google Cloud sign-in'},
+    ];
+    final connections = {
+      'items': [
+        {
+          'id': 'c1',
+          'name': 'Gateway',
+          'config': {'provider': 'openai-chat', 'api_base': 'https://api.example.com/v1', 'model': 'gpt-6'},
+          'credential': {'ready': true, 'saved': true},
+        },
+      ],
+      'active': 'c1',
+    };
+    final client = apiMock((request) async {
+      requests.add(request);
+      switch (request.url.path) {
+        case '/api/workbench/connections':
+          return jsonResponse(connections);
+        case '/api/state':
+          return jsonResponse(overviewJson());
+        case '/api/settings':
+          return jsonResponse(settingsJson(credentials: credentials));
+        case '/api/models':
+          return jsonResponse(modelsReplyJson());
+        case '/api/logout':
+        case '/api/workbench/connection':
+          return jsonResponse({});
+      }
+      return jsonResponse({'error': 'not found'}, status: 404);
+    });
+    final app = connectedApp(httpClient: client, settings: settingsJson(credentials: credentials));
+    addTearDown(app.dispose);
+    await openProviderSheet(tester, app);
+    await tester.tap(find.text('Remove all API keys'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove all API keys?'), findsOneWidget);
+    await tester.tap(find.text('Remove all'));
+    await tester.pumpAndSettle();
+    final logouts = requests.where((r) => r.url.path == '/api/logout').map((r) => r.body).toList();
+    expect(logouts.any((body) => body.contains('"service":"openai"')), isTrue);
+    expect(logouts.any((body) => body.contains('"service":"chatgpt"')), isTrue);
+    expect(logouts.any((body) => body.contains('"service":"vertex"')), isFalse);
+    expect(
+      requests
+          .where((r) => r.url.path == '/api/workbench/connection')
+          .any((r) => r.body.contains('"remove_key":true') && r.body.contains('"id":"c1"')),
+      isTrue,
+    );
   });
 }

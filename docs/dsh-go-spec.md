@@ -55,7 +55,9 @@ Freehand:   Flutter/Provider UI -> REST /api/* + SSE -> свой PRoot+FreeHand
 - Ключи OpenAI/Anthropic/OpenRouter/Gemini/DeepSeek/Kimi и других через upstream;
   ChatGPT/Copilot sign-in; OpenCode Go/Console с локальными патчами; Ollama/LM
   Studio и любые OpenAI-совместимые connections; тест соединения, добавление,
-  редактирование и удаление connection, fallback каталога OpenCode Go.
+  редактирование и удаление connection, fallback каталога OpenCode Go;
+  `Models & keys` позволяет сменить/удалить отдельный API-ключ или sign-in,
+  удалить все сохранённые ключи и обновить список моделей connection.
 - Настройки: тема (system/light/dark), accent, язык system/ru/en, размер текста
   чата, звуки, тактильность, рассуждения, уведомления по событиям (finished/error),
   Enter-to-send, поиск по экранам настроек, All features hub с Workbench активного

@@ -177,4 +177,44 @@ void main() {
     await openCatalog(tester, app, (_) {});
     expect(find.text('Not connected'), findsOneWidget);
   });
+
+  testWidgets('model catalog renders model IDs returned as strings', (tester) async {
+    useLargeScreen(tester);
+    final client = apiMock((request) async {
+      if (request.url.path == '/api/workbench/connections') {
+        return jsonResponse({
+          'items': [
+            {
+              'id': 'c1',
+              'name': 'Main',
+              'config': {'api_base': 'https://api.example.com/v1', 'model': 'kimi-k3'},
+            },
+          ],
+          'active': 'c1',
+        });
+      }
+      if (request.url.path == '/api/models') {
+        return jsonResponse({
+          'models': ['deepseek-v4.1-flash', 'kimi-k3'],
+          'current': 'kimi-k3',
+          'models_scope': '',
+          'efforts': {
+            'kimi-k3': ['low', 'high'],
+          },
+        });
+      }
+      return jsonResponse({'error': 'not found'}, status: 404);
+    });
+    final app = connectedApp(httpClient: client);
+    addTearDown(app.dispose);
+    ModelChoice? result;
+    await openCatalog(tester, app, (value) => result = value);
+    expect(find.text('deepseek-v4.1-flash'), findsOneWidget);
+    expect(find.text('kimi-k3'), findsOneWidget);
+    await tester.tap(find.text('deepseek-v4.1-flash'));
+    await tester.pumpAndSettle();
+    expect(result, isNotNull);
+    expect(result!.model, 'deepseek-v4.1-flash');
+    expect(result!.label, 'deepseek-v4.1-flash');
+  });
 }

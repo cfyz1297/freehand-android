@@ -134,27 +134,24 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     final item = _items.where((i) => strOf(i['id']) == id).firstOrNull;
     final base = strOf(asMap(item?['config'])['api_base']);
     try {
-      ModelsReply reply;
+      List<ModelInfo> models;
       try {
-        reply = await api.models(connection: id);
-      } catch (_) {
+        final data = await api.workbenchAction('connection-models', {'id': id});
+        final names = asList(data['models']).map((e) => '$e').where((e) => e.isNotEmpty).toList();
+        models = [for (final name in names) ModelInfo(id: name, label: name)];
+        if (models.isEmpty && isOpenCodeGoBase(base)) models = openCodeGoModels;
+      } catch (e) {
         if (!isOpenCodeGoBase(base)) rethrow;
-        reply = ModelsReply(
-          models: openCodeGoModels,
-          current: current,
-          modelsScope: '',
-          efforts: const {},
-        );
-      }
-      if (reply.models.isEmpty && isOpenCodeGoBase(base)) {
-        reply = ModelsReply(
-          models: openCodeGoModels,
-          current: current,
-          modelsScope: '',
-          efforts: const {},
-        );
+        models = openCodeGoModels;
       }
       if (!mounted) return null;
+      if (models.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr(context, 'No models returned for this connection. Check the key and API base.',
+              'Провайдер не вернул модели. Проверь ключ и API base.')),
+        ));
+        return null;
+      }
       final p = context.colors;
       return await showModalBottomSheet<String>(
         context: context,
@@ -177,13 +174,15 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
-                  itemCount: reply.models.length,
+                  itemCount: models.length,
                   itemBuilder: (context, index) {
-                    final m = reply.models[index];
+                    final m = models[index];
                     final active = m.id == current;
                     return ListTile(
                       title: Text(m.label, style: context.text.bodyMedium),
-                      subtitle: Text(m.id, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
+                      subtitle: m.id == m.label
+                          ? null
+                          : Text(m.id, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
                       trailing: active ? Icon(Icons.check_rounded, size: 17, color: p.accent) : null,
                       onTap: () => Navigator.pop(context, m.id),
                     );
@@ -197,6 +196,38 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       return null;
+    }
+  }
+
+  Future<void> _updateModels(Map<String, dynamic> item) async {
+    final api = context.read<AppState>().api;
+    if (api == null) return;
+    final id = strOf(item['id']);
+    final base = strOf(asMap(item['config'])['api_base']);
+    try {
+      final data = await api.workbenchAction('connection-models', {'id': id});
+      var models = asList(data['models']).map((e) => '$e').where((e) => e.isNotEmpty).toList();
+      if (models.isEmpty && isOpenCodeGoBase(base)) {
+        models = openCodeGoModels.map((m) => m.id).toList();
+      }
+      if (models.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr(context, 'No models returned. Check the key and API base.',
+                'Модели не вернулись. Проверь ключ и API base.')),
+          ));
+        }
+        return;
+      }
+      await api.workbenchAction('connection', {'operation': 'models', 'id': id, 'models': models});
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr(context, 'Models updated: ${models.length}', 'Модели обновлены: ${models.length}')),
+        ));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -362,6 +393,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          IconButton(
+                            tooltip: tr(context, 'Update models', 'Обновить модели'),
+                            onPressed: () => _updateModels(item),
+                            icon: const Icon(Icons.sync_rounded, size: 18),
+                          ),
                           IconButton(
                             tooltip: tr(context, 'Test connection', 'Проверить подключение'),
                             onPressed: () => _test(item),

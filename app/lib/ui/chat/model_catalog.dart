@@ -441,12 +441,13 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                               ],
                             ),
                             const Spacer(),
-                            Text(
-                              model.description.isNotEmpty ? model.description : model.id,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5, height: 1.3),
-                            ),
+                            if (model.description.isNotEmpty || model.label != model.id)
+                              Text(
+                                model.description.isNotEmpty ? model.description : model.id,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5, height: 1.3),
+                              ),
                           ],
                         ),
                       ),

@@ -178,4 +178,27 @@ void main() {
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(600));
   });
+
+  testWidgets('settings keep one models/keys entry and one plan limits entry', (tester) async {
+    final app = AppState(runtime: _FakeRuntime());
+    await tester.pumpWidget(wrap(app));
+    expect(find.text('Models & keys'), findsOneWidget);
+    expect(find.text('Provider connections'), findsNothing);
+
+    await tester.tap(find.byTooltip('Search settings'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Plan limits');
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.text('Plan limits')),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), 'connections');
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.text('Models & keys')),
+      findsOneWidget,
+    );
+    expect(find.text('Provider connections'), findsNothing);
+  });
 }

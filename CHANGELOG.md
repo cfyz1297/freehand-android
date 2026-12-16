@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.1 - 2026-12-16
+
+- Fixed the empty model picker: Freehand's `/api/models` returns model IDs as
+  strings, and the client now parses string IDs (while still accepting object
+  metadata), drops invalid entries, shows the returned IDs as labels and no
+  longer renders blank model cards.
+- Removed duplicate settings entries: the separate Provider connections row and
+  duplicate Connections/Plan limits search results are gone; Models & keys is the
+  single settings entry and offers Manage connections for the full editor.
+- Models & keys now lets you change a saved API key or sign in again, remove an
+  individual key/sign-in, and remove all API keys (including saved per-connection
+  keys). ChatGPT/Copilot sign-outs use the engine logout route.
+- Connections now use fresh `connection-models` discovery for the model picker
+  (with the OpenCode Go fallback), show model IDs returned by providers, and have
+  an Update models action that saves the refreshed model list to the connection;
+  editing names, endpoints, keys and default models remains available.
+- Added regression tests for string model responses, key change/removal/
+  remove-all, connection model refresh and duplicate settings; the Flutter suite
+  is now 251 tests at 82.2% line coverage. Updated settings/chat screenshot
+  baselines after the settings cleanup.
+
 ## 0.6.0 - 2026-12-16
 
 - Bundled Freehand updated from 0.1.3 to 0.1.5 (upstream `a5e3ebe`): ACP sessions,

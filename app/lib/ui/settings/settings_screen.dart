@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/diagnostics.dart';
 import 'all_features_screen.dart';
 import 'settings_search.dart';
-import 'connections_screen.dart';
 import 'limits_screen.dart';
 import 'archived_screen.dart';
 import 'trash_screen.dart';
@@ -101,13 +100,6 @@ class SettingsScreen extends StatelessWidget {
                             ? tr(context, 'Connect OpenAI, Anthropic, OpenRouter…', 'Подключи OpenAI, Anthropic, OpenRouter…')
                             : tr(context, '${account.length} connected', 'Подключено: ${account.length}'),
                         onTap: () => showProviderSheet(context, app),
-                      ),
-                      SettingsRow(
-                        id: 'connections',
-                        icon: Icons.dns_outlined,
-                        title: tr(context, 'Provider connections', 'Подключения провайдеров'),
-                        subtitle: tr(context, 'Ollama, LM Studio, Azure, gateways…', 'Ollama, LM Studio, Azure, шлюзы…'),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnectionsScreen())),
                       ),
                       SettingsRow(
                         id: 'limits',

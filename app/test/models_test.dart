@@ -115,4 +115,25 @@ void main() {
     final failed = RuntimeStatus.fromJson({'phase': 'error', 'error': 'boom'});
     expect(failed.failed, isTrue);
   });
+
+  test('ModelsReply accepts model IDs as strings or objects', () {
+    final reply = ModelsReply.fromJson({
+      'models': [
+        'deepseek-v4.1-flash',
+        {'id': 'kimi-k3', 'label': 'Kimi K3', 'description': 'Fast'},
+        {'id': '', 'label': 'Broken'},
+      ],
+      'current': 'kimi-k3',
+      'models_scope': 'scope',
+      'efforts': {
+        'kimi-k3': ['low', 'high'],
+      },
+    });
+    expect(reply.models.map((m) => m.id), ['deepseek-v4.1-flash', 'kimi-k3']);
+    expect(reply.models.first.label, 'deepseek-v4.1-flash');
+    expect(reply.models.first.description, isEmpty);
+    expect(reply.models.last.label, 'Kimi K3');
+    expect(reply.models.last.description, 'Fast');
+    expect(reply.efforts['kimi-k3'], ['low', 'high']);
+  });
 }

@@ -123,6 +123,9 @@ void main() {
         case '/api/workbench/connection':
           actions.add(jsonDecode(request.body) as Map<String, dynamic>);
           return jsonResponse({});
+        case '/api/workbench/connection-models':
+          if (testFails) return jsonResponse({'error': '403'}, status: 403);
+          return jsonResponse({'models': ['gpt-6', 'gpt-5']});
         case '/api/models':
           if (testFails) return jsonResponse({'error': '403'}, status: 403);
           return jsonResponse(modelsReplyJson(models: [
@@ -161,11 +164,17 @@ void main() {
     await tester.tap(find.byType(TextField).at(2));
     await tester.pumpAndSettle();
     expect(find.text('Choose a model'), findsOneWidget);
-    await tester.tap(find.text('GPT-5'));
+    await tester.tap(find.text('gpt-5'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save and use'));
     await tester.pumpAndSettle();
     expect(actions.last['operation'], 'save');
+
+    await tester.tap(find.byTooltip('Update models').first);
+    await tester.pumpAndSettle();
+    final updated = actions.lastWhere((a) => a['operation'] == 'models');
+    expect(updated['id'], 'c1');
+    expect(updated['models'], ['gpt-6', 'gpt-5']);
 
     await tester.tap(find.byTooltip('Add a connection'));
     await tester.pumpAndSettle();
@@ -213,6 +222,9 @@ void main() {
       if (request.url.path == '/api/models') {
         return jsonResponse({'error': 'unauthorized'}, status: 401);
       }
+      if (request.url.path == '/api/workbench/connection-models') {
+        return jsonResponse({'error': 'unauthorized'}, status: 401);
+      }
       return jsonResponse({'error': 'not found'}, status: 404);
     });
     final app = connectedApp(httpClient: client);
@@ -224,6 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose a model'), findsOneWidget);
     expect(find.text('GPT-5'), findsNothing);
+    expect(find.text('Kimi K3'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));

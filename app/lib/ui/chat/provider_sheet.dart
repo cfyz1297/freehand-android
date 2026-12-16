@@ -16,6 +16,7 @@ import '../../state/app_state.dart';
 import '../common/controlled_dialog.dart';
 import '../common/pressable.dart';
 import '../common/status_dot.dart';
+import '../settings/connections_screen.dart';
 
 Future<void> showProviderSheet(BuildContext context, AppState state) async {
   await showModalBottomSheet<void>(
@@ -104,6 +105,10 @@ class _ProviderSheetState extends State<_ProviderSheet> {
   }
 
   Future<void> _addKey(Credential credential) async {
+    await _editKey(credential);
+  }
+
+  Future<void> _editKey(Credential credential, {bool replace = false}) async {
     final controller = TextEditingController();
     final key = await showDialog<String>(
       context: context,
@@ -114,13 +119,17 @@ class _ProviderSheetState extends State<_ProviderSheet> {
           child: AlertDialog(
           backgroundColor: p.bg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(credential.label, style: context.text.headlineSmall),
+          title: Text(replace ? 'Change ${credential.label}' : credential.label, style: context.text.headlineSmall),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Paste the API key. It is stored in Freehand\'s private folder on this phone, never in a cloud account.',
-                  style: context.text.bodySmall?.copyWith(color: p.muted)),
+              Text(
+                replace
+                    ? 'Paste a new API key to replace the saved one. It is stored in Freehand\'s private folder on this phone.'
+                    : 'Paste the API key. It is stored in Freehand\'s private folder on this phone, never in a cloud account.',
+                style: context.text.bodySmall?.copyWith(color: p.muted),
+              ),
               const SizedBox(height: 14),
               TextField(
                 controller: controller,
@@ -185,6 +194,108 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     }
   }
 
+  Future<void> _removeKey(Credential credential) async {
+    final signIn = _isSignInCredential(credential);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(signIn ? 'Sign out?' : 'Remove API key?'),
+        content: Text(signIn
+            ? '${credential.label} will be signed out on this phone.'
+            : '${credential.label} will be removed from this phone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(signIn ? 'Sign out' : 'Remove'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.state.api!.logout(credential.id);
+      await _refresh();
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removeAllKeys() async {
+    final credentials = widget.state.settings?.credentials ?? const <Credential>[];
+    final removable = credentials.where(_canRemove).toList();
+    final items = asList(_connections?['items']).map(asMap).where((i) {
+      return asMap(i['credential'])['saved'] == true;
+    }).toList();
+    if (removable.isEmpty && items.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove all API keys?'),
+        content: const Text(
+            'All saved API keys, sign-ins and per-connection keys on this phone will be removed. Conversations and local files stay.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove all')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final failures = <String>[];
+    for (final credential in removable) {
+      try {
+        await widget.state.api!.logout(credential.id);
+      } catch (e) {
+        failures.add('${credential.label}: $e');
+      }
+    }
+    for (final item in items) {
+      final id = strOf(item['id']);
+      final name = strOf(item['name'], id);
+      try {
+        await widget.state.api!.workbenchAction('connection', {
+          'operation': 'save',
+          'id': id,
+          'name': name,
+          'config': asMap(item['config']),
+          'remove_key': true,
+        });
+      } catch (e) {
+        failures.add('$name: $e');
+      }
+    }
+    try {
+      await _refresh();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = failures.isEmpty ? null : failures.join('\n');
+        });
+      }
+    }
+  }
+
+  Future<void> _openConnections() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectionsScreen()));
+    if (mounted) await _refresh();
+  }
+
+  bool _isSignInCredential(Credential credential) => credential.id == 'chatgpt' || credential.id == 'copilot';
+
+  bool _canRemove(Credential credential) =>
+      credential.present && (_isSignInCredential(credential) || credential.source != 'sign-in');
+
   Future<void> _signIn(Credential credential) async {
     setState(() {
       _busy = true;
@@ -214,7 +325,8 @@ class _ProviderSheetState extends State<_ProviderSheet> {
 
   Widget _credentialTile(Credential c) {
     final p = context.colors;
-    final isSignIn = c.id == 'chatgpt' || c.id == 'copilot';
+    final isSignIn = _isSignInCredential(c);
+    final googleSignIn = c.source == 'sign-in' && !isSignIn;
     return Pressable(
       onTap: _busy
           ? null
@@ -256,7 +368,36 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                 ],
               ),
             ),
-            if (c.present) StatusDot(color: p.success, size: 6) else Icon(Icons.add_rounded, size: 18, color: p.muted),
+            if (c.present) StatusDot(color: p.success, size: 6),
+            if (c.present && !googleSignIn)
+              PopupMenuButton<String>(
+                tooltip: 'API key actions',
+                enabled: !_busy,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onSelected: (action) {
+                  if (_busy) return;
+                  switch (action) {
+                    case 'signin':
+                      _signIn(c);
+                      break;
+                    case 'change':
+                      _editKey(c, replace: true);
+                      break;
+                    case 'remove':
+                      _removeKey(c);
+                      break;
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (isSignIn) const PopupMenuItem(value: 'signin', child: Text('Sign in again')),
+                  if (!isSignIn) const PopupMenuItem(value: 'change', child: Text('Change key')),
+                  if (_canRemove(c))
+                    PopupMenuItem(value: 'remove', child: Text(isSignIn ? 'Sign out' : 'Remove key')),
+                ],
+              )
+            else if (!c.present)
+              Icon(Icons.add_rounded, size: 18, color: p.muted),
           ],
         ),
       ),
@@ -310,6 +451,11 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             onPressed: _busy ? null : () => _chooseConnectionModel(id, model == 'default' ? '' : model),
             child: Text(tr(context, 'Model', 'Модель'), style: context.text.labelSmall?.copyWith(color: p.accent)),
           ),
+          IconButton(
+            tooltip: 'Edit connection',
+            onPressed: _busy ? null : _openConnections,
+            icon: const Icon(Icons.edit_outlined, size: 17),
+          ),
         ],
       ),
     );
@@ -320,6 +466,8 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     final p = context.colors;
     final settings = widget.state.settings;
     final credentials = settings?.credentials ?? const <Credential>[];
+    final hasRemovable = credentials.any(_canRemove) ||
+        asList(_connections?['items']).map(asMap).any((i) => asMap(i['credential'])['saved'] == true);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(context).bottom + 18),
@@ -395,6 +543,23 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             TextButton(
               onPressed: _busy ? null : _refresh,
               child: const Text('Refresh'),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: _busy ? null : _openConnections,
+                  child: Text(tr(context, 'Manage connections', 'Управление подключениями')),
+                ),
+                if (hasRemovable)
+                  TextButton(
+                    onPressed: _busy ? null : _removeAllKeys,
+                    child: Text(
+                      tr(context, 'Remove all API keys', 'Удалить все API-ключи'),
+                      style: TextStyle(color: p.danger),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
