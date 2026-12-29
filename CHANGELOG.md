@@ -24,6 +24,9 @@
   old "connection changed" banner and blocking dialog are gone.
 - The Activity screen shows a section for conversations waiting for an answer
   and follows the Russian/English language setting.
+- Chat feed actions and status lines (quote, edit, read aloud, retry, compacted
+  context and similar) follow the selected language; the activity timer only
+  ticks while a tool is still running.
 
 ## 0.6.2 - 2026-12-16
 

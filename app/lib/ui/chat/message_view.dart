@@ -81,9 +81,11 @@ class UserMessage extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
+                    if (onQuote != null)
+                      _SmallAction(icon: Icons.format_quote_rounded, label: tr(context, 'Quote', 'Цитата'), onTap: onQuote),
                     if (onEdit != null) const SizedBox(width: 4),
-                    if (onEdit != null) _SmallAction(icon: Icons.edit_outlined, label: 'Edit', onTap: onEdit),
+                    if (onEdit != null)
+                      _SmallAction(icon: Icons.edit_outlined, label: tr(context, 'Edit', 'Изменить'), onTap: onEdit),
                   ],
                 ),
               ),
@@ -125,7 +127,7 @@ class AssistantMessage extends StatelessWidget {
                 children: [
                   Icon(Icons.content_cut_rounded, size: 12, color: p.faint),
                   const SizedBox(width: 5),
-                  Text('Stopped', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                  Text(tr(context, 'Stopped', 'Остановлено'), style: context.text.labelSmall?.copyWith(color: p.faint)),
                 ],
               ),
             ),
@@ -137,11 +139,13 @@ class AssistantMessage extends StatelessWidget {
                 runSpacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _SmallAction(icon: Icons.copy_rounded, label: 'Copy', onTap: onCopy),
-                  if (onSpeak != null) _SmallAction(icon: Icons.volume_up_outlined, label: 'Read aloud', onTap: onSpeak),
-                  if (onQuote != null) _SmallAction(icon: Icons.format_quote_rounded, label: 'Quote', onTap: onQuote),
+                  _SmallAction(icon: Icons.copy_rounded, label: tr(context, 'Copy', 'Копировать'), onTap: onCopy),
+                  if (onSpeak != null)
+                    _SmallAction(icon: Icons.volume_up_outlined, label: tr(context, 'Read aloud', 'Озвучить'), onTap: onSpeak),
+                  if (onQuote != null)
+                    _SmallAction(icon: Icons.format_quote_rounded, label: tr(context, 'Quote', 'Цитата'), onTap: onQuote),
                   if (onRegenerate != null)
-                    _SmallAction(icon: Icons.refresh_rounded, label: 'Regenerate', onTap: onRegenerate),
+                    _SmallAction(icon: Icons.refresh_rounded, label: tr(context, 'Regenerate', 'Пересоздать'), onTap: onRegenerate),
                   if (onShare != null)
                     _SmallAction(icon: Icons.ios_share_rounded, label: tr(context, 'Share', 'Поделиться'), onTap: onShare),
                 ],
@@ -229,14 +233,20 @@ class _ActivityBlockState extends State<ActivityBlock> {
   @override
   void initState() {
     super.initState();
-    if (widget.live) _startTicker();
+    _syncTicker();
   }
 
   @override
   void didUpdateWidget(covariant ActivityBlock old) {
     super.didUpdateWidget(old);
-    if (widget.live && _ticker == null) _startTicker();
-    if (!widget.live) {
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final running = widget.live && widget.entries.whereType<ToolEntry>().any((t) => t.running);
+    if (running && _ticker == null) {
+      _startTicker();
+    } else if (!running && _ticker != null) {
       _ticker?.cancel();
       _ticker = null;
     }
@@ -323,7 +333,8 @@ class _ActivityBlockState extends State<ActivityBlock> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Error: ${failure.data['summary'] ?? 'the turn did not finish'}',
+                      tr(context, 'Error: ${failure.data['summary'] ?? 'the turn did not finish'}',
+                          'Ошибка: ${failure.data['summary'] ?? 'ход не завершён'}'),
                       style: context.text.labelMedium?.copyWith(color: p.danger, fontSize: 12, height: 1.4),
                     ),
                   ),
@@ -335,7 +346,8 @@ class _ActivityBlockState extends State<ActivityBlock> {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: Text('Try again', style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w700)),
+                      child: Text(tr(context, 'Try again', 'Повторить'),
+                          style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w700)),
                     ),
                 ],
               ),
@@ -360,7 +372,9 @@ class _ActivityBlockState extends State<ActivityBlock> {
 
   String _summary(BuildContext context, List<ToolEntry> tools, int thoughts, List<NoteEntry> notes) {
     if (tools.isEmpty && notes.isEmpty) {
-      return thoughts > 1 ? 'Thinking · $thoughts notes' : 'Thinking';
+      return thoughts > 1
+          ? tr(context, 'Thinking · $thoughts notes', 'Размышления · $thoughts')
+          : tr(context, 'Thinking', 'Размышления');
     }
     if (tools.length == 1 && tools.first.name == 'request_user_input') {
       return _toolTitle(context, tools.first);
@@ -374,11 +388,11 @@ class _ActivityBlockState extends State<ActivityBlock> {
     final commands = tools.where((t) => t.name == 'bash').length;
     final edits = notes.where((n) => n.kind == 'edit').length;
     final parts = <String>[];
-    if (commands > 0) parts.add('$commands ${commands == 1 ? 'command' : 'commands'}');
-    if (tools.length - commands > 0) parts.add('${tools.length - commands} tools');
-    if (edits > 0) parts.add('$edits context ${edits == 1 ? 'edit' : 'edits'}');
-    if (thoughts > 0) parts.add('reasoning');
-    return parts.isEmpty ? 'Worked' : parts.join(' · ');
+    if (commands > 0) parts.add(tr(context, '$commands ${commands == 1 ? 'command' : 'commands'}', '$commands команд'));
+    if (tools.length - commands > 0) parts.add(tr(context, '${tools.length - commands} tools', '${tools.length - commands} инструм.'));
+    if (edits > 0) parts.add(tr(context, '$edits context ${edits == 1 ? 'edit' : 'edits'}', 'правок контекста: $edits'));
+    if (thoughts > 0) parts.add(tr(context, 'reasoning', 'размышления'));
+    return parts.isEmpty ? tr(context, 'Worked', 'Выполнено') : parts.join(' · ');
   }
 
   Widget _entryView(ChatEntry entry) {
@@ -486,7 +500,7 @@ class _ToolCardState extends State<ToolCard> {
                       child: Pressable(
                         onTap: () {
                           Clipboard.setData(ClipboardData(text: output));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                         },
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 4),
@@ -495,7 +509,7 @@ class _ToolCardState extends State<ToolCard> {
                             children: [
                               Icon(Icons.copy_rounded, size: 12, color: p.faint),
                               const SizedBox(width: 4),
-                              Text('Copy', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                              Text(tr(context, 'Copy', 'Копировать'), style: context.text.labelSmall?.copyWith(color: p.faint)),
                             ],
                           ),
                         ),
@@ -549,7 +563,7 @@ class _ThoughtCardState extends State<ThoughtCard> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      widget.entry.streaming ? 'Thinking…' : 'Thoughts',
+                      widget.entry.streaming ? tr(context, 'Thinking…', 'Размышления…') : tr(context, 'Thoughts', 'Размышления'),
                       style: context.text.labelMedium?.copyWith(color: p.muted, fontSize: 12),
                     ),
                   ),
@@ -579,15 +593,16 @@ class NoteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.colors;
+    final unfinished = tr(context, 'the turn did not finish', 'ход не завершён');
     final (icon, text, color) = switch (entry.kind) {
-      'compaction' => (Icons.compress_rounded, entry.text.isEmpty ? 'Context compacted' : entry.text, p.muted),
-      'edit' => (Icons.edit_note_rounded, entry.text.isEmpty ? 'Edited its context' : entry.text, p.violet),
-      'interrupt' => (Icons.stop_circle_outlined, 'Stopped', p.warning),
-      'finish' => (Icons.check_circle_outline_rounded, entry.text.isEmpty ? 'Finished' : entry.text, p.success),
-      'refusal' => (Icons.shield_outlined, 'The model declined this request', p.warning),
-      'error' => (Icons.error_outline_rounded, entry.text.isEmpty ? 'Something went wrong' : entry.text, p.danger),
-      'retry' => (Icons.refresh_rounded, entry.text.isEmpty ? 'Retrying' : entry.text, p.warning),
-      'turn_end' => (Icons.check_rounded, 'Turn finished', p.faint),
+      'compaction' => (Icons.compress_rounded, entry.text.isEmpty ? tr(context, 'Context compacted', 'Контекст сжат') : entry.text, p.muted),
+      'edit' => (Icons.edit_note_rounded, entry.text.isEmpty ? tr(context, 'Edited its context', 'Контекст изменён') : entry.text, p.violet),
+      'interrupt' => (Icons.stop_circle_outlined, tr(context, 'Stopped', 'Остановлено'), p.warning),
+      'finish' => (Icons.check_circle_outline_rounded, entry.text.isEmpty ? tr(context, 'Finished', 'Готово') : entry.text, p.success),
+      'refusal' => (Icons.shield_outlined, tr(context, 'The model declined this request', 'Модель отклонила запрос'), p.warning),
+      'error' => (Icons.error_outline_rounded, entry.text.isEmpty ? tr(context, 'Something went wrong', 'Что-то пошло не так') : entry.text, p.danger),
+      'retry' => (Icons.refresh_rounded, entry.text.isEmpty ? tr(context, 'Retrying', 'Повтор…') : entry.text, p.warning),
+      'turn_end' => (Icons.check_rounded, tr(context, 'Turn finished', 'Ход завершён'), p.faint),
       _ => (Icons.info_outline_rounded, entry.text, p.faint),
     };
     if (entry.kind == 'turn_end' && entry.data['status'] != 'error') return const SizedBox.shrink();
@@ -601,7 +616,7 @@ class NoteRow extends StatelessWidget {
           Expanded(
             child: Text(
               entry.kind == 'turn_end' && entry.data['status'] == 'error'
-                  ? 'Error: ${entry.data['summary'] ?? 'the turn did not finish'}'
+                  ? tr(context, 'Error: ${entry.data['summary'] ?? unfinished}', 'Ошибка: ${entry.data['summary'] ?? unfinished}')
                   : text,
               style: context.text.labelMedium?.copyWith(color: color, fontSize: 12, height: 1.45),
             ),
@@ -637,12 +652,12 @@ class ShellCard extends StatelessWidget {
               Expanded(
                 child: Text('\$ ${entry.command}', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink, fontWeight: FontWeight.w600)),
               ),
-              Text('exit ${entry.rc}', style: context.text.labelSmall?.copyWith(color: entry.rc == 0 ? p.faint : p.danger)),
+              Text(tr(context, 'exit ${entry.rc}', 'код ${entry.rc}'), style: context.text.labelSmall?.copyWith(color: entry.rc == 0 ? p.faint : p.danger)),
               if (entry.output.trim().isNotEmpty)
                 Pressable(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: stripAnsi(entry.output).trim()));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Copied', 'Скопировано'))));
                   },
                   child: Padding(
                     padding: const EdgeInsets.only(left: 8),

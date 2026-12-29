@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freehand_app/core/theme.dart';
 import 'package:freehand_app/data/api_client.dart';
@@ -25,6 +26,23 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(retried, 1);
+  });
+
+  testWidgets('chat feed labels follow the Russian locale', (tester) async {
+    final note = NoteEntry(1, kind: 'turn_end', data: {'status': 'error', 'summary': 'сбой'});
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('en'), Locale('ru')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.light(),
+      home: Scaffold(body: ActivityBlock(entries: [note], onRetry: () {})),
+    ));
+    expect(find.text('Ошибка: сбой'), findsOneWidget);
+    expect(find.text('Повторить'), findsOneWidget);
   });
 
   test('retryLast rewinds to before the last message and resends its pictures', () async {
