@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -64,7 +65,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (api == null) {
       setState(() {
         _loading = false;
-        _error = 'Not connected';
+        _error = tr(context, 'Not connected', 'Нет подключения');
         _hits = const [];
         _projects = const [];
       });
@@ -111,7 +112,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       controller: _controller,
                       focusNode: _focus,
                       style: context.text.bodyLarge?.copyWith(fontSize: 16),
-                      decoration: const InputDecoration(hintText: 'Search conversations'),
+                      decoration: InputDecoration(hintText: tr(context, 'Search conversations', 'Поиск разговоров')),
                     ),
                   ),
                   if (_loading) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
@@ -121,20 +122,24 @@ class _SearchScreenState extends State<SearchScreen> {
             Divider(color: p.hairline, height: 1),
             Expanded(
               child: _error != null
-                  ? EmptyView(icon: Icons.error_outline_rounded, title: 'Search failed', message: _error)
+                  ? EmptyView(icon: Icons.error_outline_rounded, title: tr(context, 'Search failed', 'Поиск не удался'), message: _error)
                   : _hits.isEmpty && _projects.isEmpty
                       ? EmptyView(
                           icon: Icons.search_rounded,
-                          title: _controller.text.isEmpty ? 'Search everything' : 'Nothing found',
+                          title: _controller.text.isEmpty
+                              ? tr(context, 'Search everything', 'Поиск по всему')
+                              : tr(context, 'Nothing found', 'Ничего не найдено'),
                           message: _controller.text.isEmpty
-                              ? 'Conversation titles, projects and what was said inside them.'
-                              : 'Try another word, or a project name.',
+                              ? tr(context, 'Conversation titles, projects and what was said inside them.',
+                                  'Названия разговоров, проекты и содержимое сообщений.')
+                              : tr(context, 'Try another word, or a project name.', 'Попробуй другое слово или название проекта.'),
                         )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
                           children: [
                             if (_projects.isNotEmpty) ...[
-                              Text('Projects', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
+                              Text(tr(context, 'Projects', 'Проекты'),
+                                  style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
                               const SizedBox(height: 8),
                               ..._projects.map((project) => Pressable(
                                     onTap: () async {
@@ -208,7 +213,10 @@ class _HitTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    hit.line.isNotEmpty ? hit.line : '${hit.session.project} · ${hit.session.calls} turns',
+                    hit.line.isNotEmpty
+                        ? hit.line
+                        : tr(context, '${hit.session.project} · ${hit.session.calls} turns',
+                            '${hit.session.project} · ${hit.session.calls} сообщ.'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.labelSmall?.copyWith(color: p.muted, fontSize: 11, height: 1.4),

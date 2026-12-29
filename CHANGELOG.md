@@ -27,6 +27,8 @@
 - Chat feed actions and status lines (quote, edit, read aloud, retry, compacted
   context and similar) follow the selected language; the activity timer only
   ticks while a tool is still running.
+- Search, attachment size errors, queued-message labels and the disconnected
+  drawer notice follow the selected language too.
 
 ## 0.6.2 - 2026-12-16
 

@@ -319,7 +319,9 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       if (photo.bytes.length > 4 * 1024 * 1024) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${photo.name} is larger than 4 MB')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr(context, '${photo.name} is larger than 4 MB', '${photo.name}: больше 4 МБ')),
+        ));
         return;
       }
       setState(() => _attachments.add(_Attachment(photo.name, photo.bytes)));
@@ -362,7 +364,9 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       if (bytes.length > 4 * 1024 * 1024) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${file.name} is larger than 4 MB')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr(context, '${file.name} is larger than 4 MB', '${file.name}: больше 4 МБ')),
+          ));
         }
         continue;
       }
@@ -600,7 +604,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
+                            tr(context,
+                                '${chat!.state!.queued.length} queued · ${chat!.state!.queued.first}',
+                                'В очереди: ${chat!.state!.queued.length} · ${chat!.state!.queued.first}'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.text.labelSmall?.copyWith(color: context.colors.muted),

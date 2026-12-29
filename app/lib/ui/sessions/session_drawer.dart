@@ -209,7 +209,7 @@ class _SessionDrawerState extends State<SessionDrawer> {
     final api = state.api;
     if (api == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Freehand is not connected')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Freehand is not connected', 'Freehand не подключён'))));
       }
       return;
     }
