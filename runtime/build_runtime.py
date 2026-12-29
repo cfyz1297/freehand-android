@@ -37,7 +37,7 @@ UBUNTU_ARCH = "arm64"
 PYTHON_VERSION = "3.12.15"
 PBS_RELEASE = "20261021"
 PROOT_VERSION = "5.1.107.106"
-TALLOC_VERSION = "2.5.0"
+TALLOC_VERSION = "2.6.0"
 SHMEM_VERSION = "0.7"
 FREEHAND_VERSION = "0.2.1"
 SOURCE_DATE_EPOCH = 1767225600  # 2026-01-01T00:00:00Z
@@ -61,7 +61,7 @@ PROOT_DEBS = {
     "proot": (f"{TERMUX}/pool/main/p/proot/proot_{PROOT_VERSION}_aarch64.deb",
               "0ac16044ed235e085e9f18ad834ae96220ef46d60a81449b60a65aa18de7c5fa"),
     "libtalloc": (f"{TERMUX}/pool/main/libt/libtalloc/libtalloc_{TALLOC_VERSION}_aarch64.deb",
-                  "556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7"),
+                  "9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d"),
     "libandroid-shmem": (f"{TERMUX}/pool/main/liba/libandroid-shmem/libandroid-shmem_{SHMEM_VERSION}_aarch64.deb",
                          "0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6"),
 }

@@ -47,8 +47,9 @@
   waiting filter.
 - Flutter suite: 265 tests at 84.0% line coverage; Python runtime tests: 24
   passed; coverage floors raised to 82/88/90/72.
-- Termux PRoot pin updated to 5.1.107.106 because 5.1.107.105 was removed
-  from the Termux repository; its SHA-256 is verified by the runtime builder.
+- Termux PRoot and libtalloc pins updated to 5.1.107.106 and 2.6.0 because
+  the previous packages were removed from the Termux repository; their
+  SHA-256 hashes are verified by the runtime builder.
 
 ## 0.6.2 - 2026-12-16
 
