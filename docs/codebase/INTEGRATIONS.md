@@ -32,7 +32,7 @@
 
 ### 4) Reliability and Failure Behavior
 
-- Retry/backoff behavior: `ChatController` reconnects SSE with exponential backoff (400 ms doubling to 12 s) and refreshes session state; runtime start retries across four launch modes on next attempt; upstream providers have their own retry/stream stall timeouts in 0.1.5.
+- Retry/backoff behavior: `ChatController` reconnects SSE with exponential backoff (400 ms doubling to 12 s) and refreshes session state; runtime start retries across four launch modes on next attempt; upstream providers have their own retry/stream stall timeouts in 0.2.1.
 - Timeout policy: `FreehandClient` uses 30 s GET, 60 s POST/bytes; upstream server request timeouts; Kotlin waits up to 60 s for engine startup JSON.
 - Circuit-breaker or fallback behavior: `RootGate` shows retry/disconnected screen with engine log; `AppState` tries a second start after 1 s if first reports installed but not running; release build falls back to debug signing if CI secrets absent.
 

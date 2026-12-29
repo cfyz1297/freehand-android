@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Bundled Freehand updated from 0.1.5 (upstream `a5e3ebe`) to 0.2.1 (upstream
+  `7796539`): structured questions, switching connections mid-conversation,
+  safer undo/rewind, retrying failed requests, model catalog updates and other
+  upstream fixes. Local OpenCode Go and reasoning-effort patches are preserved.
+  Structured questions default to off until the Android interface can display
+  and answer them.
+
 ## 0.6.2 - 2026-12-16
 
 - Reasoning effort now reaches every request for a conversation: automatic title

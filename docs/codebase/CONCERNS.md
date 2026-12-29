@@ -20,7 +20,7 @@
 | Source-string regression tests | Fast guard for wiring after batch changes | `app/test/batch_regression_test.dart` | Tests can pass while behavior breaks, or fail on harmless renames | Replace with behavior/widget tests as screens are touched |
 | Duplicated model test fixture (`models_test.dart` / `screenshot_test.dart`) | Hard-coded fake API version fixtures | `app/test/models_test.dart`, `app/test/screenshot_test.dart` | Stale fake version values (`0.1.3`) drift from engine `0.1.5` | Update fixtures or centralize fake data `[TODO]` |
 | Generated code map snapshot | Documentation snapshot by skill workflow | `docs/codebase/`, `docs/codebase/.map-head` | Map becomes stale after code changes; check `.map-head` before trusting | Re-run `acquire-codebase-knowledge` when stale |
-| Runtime package manifest default fallback hard-coded | Kotlin fallback if manifest field missing | `RuntimeInstaller.kt` (`freehand = json.optString("freehand", "0.1.5")`) | Another version constant to keep in sync | Keep in sync or fail if manifest missing field |
+| Runtime package manifest default fallback hard-coded | Kotlin fallback if manifest field missing | `RuntimeInstaller.kt` (`freehand = json.optString("freehand", "0.2.1")`) | Another version constant to keep in sync | Keep in sync or fail if manifest missing field |
 
 ### 3) Security Concerns
 
@@ -46,11 +46,11 @@
 | `app/lib/ui/chat/chat_screen.dart`, `provider_sheet.dart` | Dense UI/action wiring, model selection/connection state | Recent high churn (git log/high-churn scan) | Add widget/source regression checks; run analyze+tests; incremental diffs |
 | `app/lib/state/app_state.dart`, `home_shell.dart` | Connection single-flight, session/model state transitions | Recent high churn | Cover with model readiness/connection tests; be careful with async races |
 | `app/android/.../RuntimeController.kt` | PRoot launch modes, process lifecycle, persisted errors | High-churn Kotlin file | Test on device; preserve atomic replacement/fail-closed behavior |
-| `runtime/freehand/src/freehand/` sync | Upstream changes + local patches listed in `PATCHES.md` | Upstream moved 0.1.3 → 0.1.5 (many files) | Reapply patches from `PATCHES.md`, run pytest, diff against pinned commit |
+| `runtime/freehand/src/freehand/` sync | Upstream changes + local patches listed in `PATCHES.md` | Upstream moved 0.1.5 → 0.2.1 (many files) | Reapply patches from `PATCHES.md`, run pytest, diff against pinned commit |
 
 ### 6) `[ASK USER]` Questions
 
-1. [ASK USER] Should the vendored FreeHand follow the latest release tag (`v0.1.5`) or always track upstream `main` commits (currently pinned to `main` `a5e3ebe`, which is after `v0.1.5`)?
+1. [ASK USER] Should the vendored FreeHand follow the latest release tag (`v0.2.1`) or always track upstream `main` commits (currently pinned to `main` `7796539`, which is after `v0.2.1`)?
 2. Resolved: `FREEHAND_CERT_SHA256` is now required by the release workflow and the release certificate fingerprint is configured in GitHub Secrets.
 3. [ASK USER] Do you want the generated map refreshed in CI, or kept as a manual snapshot?
 

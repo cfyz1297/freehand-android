@@ -11,3 +11,6 @@
   a reasoning effort picked during a turn reaches the next model call, and the
   automatic title and next-question helper calls keep the session's effort instead
   of forcing `low`, so provider logs match the effort shown in the app.
+- `src/freehand/session.py`: `request_user_input` defaults to off because the Android
+  interface cannot display or answer structured questions yet; without this a
+  `wait=true` question blocks the turn until Stop. Remove once the app has a question UI.
