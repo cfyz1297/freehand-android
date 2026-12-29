@@ -54,7 +54,20 @@ class AppState extends ChangeNotifier {
   ChatController? _activeChat;
 
   ChatController? get activeChat => _activeChat != null && _chats[_activeChat!.id] == _activeChat ? _activeChat : null;
-  void setActiveChat(ChatController? chat) => _activeChat = chat;
+  void setActiveChat(ChatController? chat) {
+    _activeChat = chat;
+    _disposeInactiveIdleChats();
+  }
+
+  void _disposeInactiveIdleChats() {
+    final stale = _chats.entries
+        .where((entry) => !identical(entry.value, _activeChat) && !entry.value.busy)
+        .map((entry) => entry.key)
+        .toList(growable: false);
+    for (final id in stale) {
+      _chats.remove(id)?.dispose();
+    }
+  }
 
   FreehandClient? get api => client;
   RuntimeStatus get status => runtime;

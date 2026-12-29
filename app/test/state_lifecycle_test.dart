@@ -276,6 +276,23 @@ Future<void> _serve(HttpServer server) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('switching chats disposes idle inactive controllers but keeps busy background ones', () {
+    final app = AppState()..client = _OldClient();
+    final idle = app.chatFor(const SessionRow(id: 'idle', title: 'Idle', project: 'p'), loadImmediately: false);
+    final busy = app.chatFor(const SessionRow(id: 'busy', title: 'Busy', project: 'p'), loadImmediately: false)
+      ..state = const SessionState(id: 'busy', title: 'Busy', cwd: '/w', busy: true);
+    final active = app.chatFor(const SessionRow(id: 'active', title: 'Active', project: 'p'), loadImmediately: false);
+    expect(idle, isNotNull);
+    app.setActiveChat(active);
+    expect(app.chat('idle'), isNull);
+    expect(app.chat('busy'), same(busy));
+    expect(app.chat('active'), same(active));
+    app.setActiveChat(null);
+    expect(app.chat('busy'), isNotNull);
+    expect(app.chat('active'), isNull);
+    app.dispose();
+  });
+
   test('connecting to another server drops chats bound to the old client', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

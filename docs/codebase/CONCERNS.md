@@ -36,8 +36,8 @@
 | Concern | Evidence | Current symptom | Scaling risk | Suggested improvement |
 |---------|----------|-----------------|-------------|-----------------------|
 | Rootfs unpack and first launch | `RuntimeInstaller.kt` stream-based tar/xz extraction | First run 1–2 minutes / ~1 GB disk (`README.md`) | Low disk/old devices may fail install | Already checks free space; consider resumable installs if reports appear |
-| Session event stream per chat | `ChatController._listen` keeps one SSE stream per open chat | Multiple open chats open multiple connections | Many concurrent chats/background tabs could add load to local server | Dispose inactive controllers when not visible `[TODO]` |
-| Large Flutter widget rebuilds | `chat_screen.dart` / `message_view.dart` sizes | Potential frame drops on long transcripts | Large conversation UI responsiveness | Profile on device; split lists/const widgets as needed |
+| Session event stream per chat | `ChatController._listen` keeps one SSE stream per chat | Switching away disposes idle inactive controllers; busy background chats stay live for notifications | Many concurrent busy chats still open streams | Profile on device; consider a shared event hub if background load shows up |
+| Large Flutter widget rebuilds | `chat_screen.dart` / `message_view.dart` sizes | Transcript blocks are cached across text deltas; header/error bar rebuild separately; auto-scroll is coalesced per frame | Large conversation UI responsiveness | Profile on device; split long screens and add const widgets as needed |
 
 ### 5) Fragile/High-Churn Areas
 

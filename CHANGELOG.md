@@ -39,6 +39,9 @@
 - Terminal polling no longer overlaps requests or leaks a terminal closed during
   startup; stopping the runtime emits one state change instead of two, the
   composer rebuilds once per keystroke, and the drawer has a Waiting filter.
+- Switching conversations now disposes idle inactive ChatControllers and their
+  SSE streams, while busy background chats stay live for completion
+  notifications.
 
 ## 0.6.2 - 2026-12-16
 
