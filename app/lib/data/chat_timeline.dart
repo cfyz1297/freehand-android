@@ -98,6 +98,7 @@ class ChatTimeline {
       case 'state':
       case 'queue_changed':
       case 'flags':
+      case 'questions_changed':
         final s = data['state'];
         if (s is Map) state = SessionState.fromJson(s);
         break;

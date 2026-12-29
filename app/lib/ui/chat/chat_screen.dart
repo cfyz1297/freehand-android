@@ -28,6 +28,7 @@ import 'message_view.dart';
 import 'model_catalog.dart';
 import 'pickers.dart';
 import 'provider_sheet.dart';
+import 'question_card.dart';
 import 'session_sheet.dart';
 import 'share_card.dart';
 import 'welcome_view.dart';
@@ -69,6 +70,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  static const _maxImages = 8;
   final _composer = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -204,7 +206,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final c = chat;
     if (c == null) return;
     for (final name in recovery.pictures) {
-      if (_attachments.length >= 9) break;
+      if (_attachments.length >= _maxImages) break;
       if (_attachments.any((a) => a.name == name)) continue;
       try {
         final bytes = await c.api.imageBytes(c.id, name);
@@ -307,15 +309,15 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _takePhoto() async {
-    if (_attachments.length >= 9) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+    if (_attachments.length >= _maxImages) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 8 images', 'Не больше 8 изображений'))));
       return;
     }
     try {
       final photo = await capturePhoto();
       if (photo == null || !mounted) return;
-      if (_attachments.length >= 9) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+      if (_attachments.length >= _maxImages) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 8 images', 'Не больше 8 изображений'))));
         return;
       }
       if (photo.bytes.length > 4 * 1024 * 1024) {
@@ -333,7 +335,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final photos = await recoverLostCameraImages();
       if (!mounted || photos.isEmpty) return;
       for (final photo in photos) {
-        if (_attachments.length >= 9) break;
+        if (_attachments.length >= _maxImages) break;
         if (photo.bytes.length > 4 * 1024 * 1024) continue;
         setState(() => _attachments.add(_Attachment(photo.name, photo.bytes)));
       }
@@ -343,8 +345,8 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _pickImage() async {
-    if (_attachments.length >= 9) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 9 images', 'Не больше 9 изображений'))));
+    if (_attachments.length >= _maxImages) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Up to 8 images', 'Не больше 8 изображений'))));
       return;
     }
     final files = await FilePicker.pickFiles(type: FileType.image);
@@ -366,7 +368,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
         continue;
       }
-      if (_attachments.length + next.length >= 9) break;
+      if (_attachments.length + next.length >= _maxImages) break;
       next.add(_Attachment(file.name, bytes));
     }
     if (next.isNotEmpty && mounted) setState(() => _attachments.addAll(next));
@@ -709,6 +711,14 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
+                  ),
+                if (state != null && state.questions.isNotEmpty)
+                  QuestionBanner(
+                    requests: state.questions,
+                    onPick: (request) {
+                      final current = chat;
+                      if (current != null) unawaited(showQuestionSheet(context, current, request));
+                    },
                   ),
                 Composer(
                   controller: _composer,

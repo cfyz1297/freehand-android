@@ -744,6 +744,25 @@ class _SessionTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
+            if (session.questionCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(999)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.help_outline_rounded, size: 10, color: p.accent),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${session.questionCount}',
+                        style: context.text.labelSmall?.copyWith(color: p.accent, fontWeight: FontWeight.w800, fontSize: 9.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Text(
               relativeTime(session.asked ?? session.updated),
               style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5),

@@ -179,6 +179,7 @@ class SessionRow {
     this.pinned = false,
     this.archived = false,
     this.line = '',
+    this.questionCount = 0,
   });
 
   final String id;
@@ -192,6 +193,7 @@ class SessionRow {
   final bool pinned;
   final bool archived;
   final String line;
+  final int questionCount;
 
   String get displayTitle => title.trim().isEmpty ? 'New conversation' : title.trim();
 
@@ -209,6 +211,7 @@ class SessionRow {
       pinned: boolOf(map['pinned']),
       archived: boolOf(map['archived']),
       line: strOf(map['line']),
+      questionCount: intOf(map['question_count']),
     );
   }
 
@@ -224,6 +227,7 @@ class SessionRow {
         pinned: pinned ?? this.pinned,
         archived: archived ?? this.archived,
         line: line,
+        questionCount: questionCount,
       );
 }
 
@@ -336,6 +340,36 @@ class Overview {
   }
 }
 
+class AgentQuestion {
+  const AgentQuestion({required this.title, this.options = const []});
+  final String title;
+  final List<String> options;
+
+  factory AgentQuestion.fromJson(Object? value) {
+    final map = asMap(value);
+    return AgentQuestion(
+      title: strOf(map['title']),
+      options: asList(map['options']).map((e) => '$e').where((e) => e.isNotEmpty).toList(),
+    );
+  }
+}
+
+class QuestionRequest {
+  const QuestionRequest({required this.id, required this.questions, this.wait = false});
+  final String id;
+  final List<AgentQuestion> questions;
+  final bool wait;
+
+  factory QuestionRequest.fromJson(Object? value) {
+    final map = asMap(value);
+    return QuestionRequest(
+      id: strOf(map['id']),
+      wait: boolOf(map['wait']),
+      questions: asList(map['questions']).map(AgentQuestion.fromJson).where((q) => q.title.isNotEmpty).toList(),
+    );
+  }
+}
+
 class SessionState {
   const SessionState({
     required this.id,
@@ -369,6 +403,7 @@ class SessionState {
     this.suggestionTurn,
     this.elsewhere = false,
     this.since,
+    this.questions = const [],
   });
 
   final String id;
@@ -402,6 +437,7 @@ class SessionState {
   final String? suggestionTurn;
   final bool elsewhere;
   final DateTime? since;
+  final List<QuestionRequest> questions;
 
   factory SessionState.fromJson(Object? value) {
     final map = asMap(value);
@@ -437,6 +473,10 @@ class SessionState {
       suggestionTurn: map['suggestion_turn'] as String?,
       elsewhere: boolOf(map['elsewhere']),
       since: dateOf(map['since']),
+      questions: asList(map['questions'])
+          .map(QuestionRequest.fromJson)
+          .where((r) => r.id.isNotEmpty && r.questions.isNotEmpty)
+          .toList(),
     );
   }
 

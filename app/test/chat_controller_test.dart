@@ -28,6 +28,10 @@ class _FakeClient extends FreehandClient {
   String? lastConfigKey;
   Object? lastConfigValue;
   String? lastQueueId;
+  String? lastQuestionId;
+  List<String>? lastAnswers;
+  String? lastDraftCheck;
+  List<String> lastDraftIds = const [];
 
   @override
   Future<String> createSession({String? cwd, bool noProject = false, String? worktree}) async {
@@ -69,6 +73,20 @@ class _FakeClient extends FreehandClient {
   Future<void> interrupt(String id) async {
     calls.add('interrupt');
     if (failInterrupt) throw ApiException('stop failed');
+  }
+
+  @override
+  Future<void> answerQuestion(String id, String requestId, List<String>? answers) async {
+    calls.add('answer');
+    lastQuestionId = requestId;
+    lastAnswers = answers;
+  }
+
+  @override
+  Future<void> reportQuestionDrafts(String id, String check, List<String> ids) async {
+    calls.add('drafts');
+    lastDraftCheck = check;
+    lastDraftIds = ids;
   }
 
   @override
@@ -218,6 +236,41 @@ void main() {
     expect(chat.error, 'queue failed');
     await chat.interrupt();
     expect(chat.error, 'stop failed');
+    chat.dispose();
+    await client.eventController.close();
+  });
+
+  test('question drafts are reported and answers go to the engine', () async {
+    final client = _FakeClient();
+    final chat = ChatController(
+      api: client,
+      session: const SessionRow(id: 's', title: 'T', project: 'p'),
+    );
+    await chat.load();
+    client.eventController.add(TimelineEvent('questions_changed', {
+      'state': {
+        'id': 's',
+        'cwd': '/w',
+        'questions': [
+          {
+            'id': 'q1',
+            'questions': [
+              {'title': 'Ready?'}
+            ],
+          },
+        ],
+      },
+    }));
+    await settle();
+    chat.markQuestionDraft('q1', true);
+    client.eventController.add(TimelineEvent('question_drafts', {'check': 'c1'}));
+    await settle();
+    expect(client.lastDraftCheck, 'c1');
+    expect(client.lastDraftIds, ['q1']);
+
+    await chat.answerQuestion('q1', ['Yes']);
+    expect(client.lastQuestionId, 'q1');
+    expect(client.lastAnswers, ['Yes']);
     chat.dispose();
     await client.eventController.close();
   });

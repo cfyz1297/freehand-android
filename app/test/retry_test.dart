@@ -123,6 +123,59 @@ void main() {
     );
   });
 
+  test('retryLast resumes a failed turn without rewinding files', () async {
+    final requests = <http.Request>[];
+    final client = FreehandClient(
+      baseUrl: 'http://127.0.0.1:1',
+      token: 't',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode({'result': 'started'}), 200);
+      }),
+    );
+    final chat = ChatController(
+      api: client,
+      session: const SessionRow(id: 's', title: 'T', project: 'p'),
+    );
+    chat.timeline.apply(TimelineEvent('user', {'text': 'retry me', 'n': 0}));
+    chat.timeline.apply(TimelineEvent('turn_end', {'status': 'error', 'turn': 3}));
+    await chat.retryLast();
+
+    expect(requests.single.url.path, '/api/sessions/s/resume');
+    expect(jsonDecode(requests.single.body), {'turn': 3});
+  });
+
+  test('retryLast falls back to rewind on a server without resume', () async {
+    final requests = <http.Request>[];
+    final client = FreehandClient(
+      baseUrl: 'http://127.0.0.1:1',
+      token: 't',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/resume')) {
+          return http.Response(jsonEncode({'error': 'Not found.'}), 404);
+        }
+        if (request.url.path.endsWith('/rewind')) {
+          return http.Response(jsonEncode({'files': 0, 'conversation': true, 'overwritten': []}), 200);
+        }
+        return http.Response(jsonEncode({'result': 'ok'}), 200);
+      }),
+    );
+    final chat = ChatController(
+      api: client,
+      session: const SessionRow(id: 's', title: 'T', project: 'p'),
+    );
+    chat.timeline.apply(TimelineEvent('user', {'text': 'retry me', 'n': 0}));
+    chat.timeline.apply(TimelineEvent('turn_end', {'status': 'error', 'turn': 3}));
+    await chat.retryLast();
+
+    expect(requests.map((r) => r.url.path).where((p) => p.endsWith('/resume') || p.endsWith('/rewind') || p.endsWith('/message')), [
+      '/api/sessions/s/resume',
+      '/api/sessions/s/rewind',
+      '/api/sessions/s/message',
+    ]);
+  });
+
   test('failed rewind does not restore a duplicate draft because the message is still there', () async {
     final requests = <http.Request>[];
     final client = FreehandClient(

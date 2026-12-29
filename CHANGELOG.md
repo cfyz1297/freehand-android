@@ -6,8 +6,14 @@
   `7796539`): structured questions, switching connections mid-conversation,
   safer undo/rewind, retrying failed requests, model catalog updates and other
   upstream fixes. Local OpenCode Go and reasoning-effort patches are preserved.
-  Structured questions default to off until the Android interface can display
-  and answer them.
+- Structured questions now appear above the composer with selectable options,
+  free-text answers and Skip; open answers are reported as drafts so the engine
+  keeps non-blocking questions until the turn ends.
+- Try again resumes the failed request preserving completed tool results (with
+  the old rewind-and-resend fallback when the error has no turn number); the
+  session drawer shows a badge for conversations waiting for an answer.
+- Image attachments are capped at 8, matching the bundled engine instead of
+  silently dropping the ninth image.
 
 ## 0.6.2 - 2026-12-16
 

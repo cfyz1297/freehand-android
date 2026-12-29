@@ -191,8 +191,7 @@ def load_settings() -> dict[str, Any]:
         return {}
 
 
-# The Android UI has no answer form yet, so a waiting request_user_input would stall the turn.
-CONVERSATION_DEFAULTS = {"progress_updates": True, "request_user_input": False, "next_question": False}
+CONVERSATION_DEFAULTS = {"progress_updates": True, "request_user_input": True, "next_question": False}
 
 
 def apply_conversation_settings(agent: Agent) -> bool:

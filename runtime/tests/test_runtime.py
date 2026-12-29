@@ -112,7 +112,7 @@ def test_create_session_and_read_history(server):
     status, one = api(server, f"/api/sessions/{sid}")
     assert status == 200
     assert one["state"]["id"] == sid
-    assert one["state"]["request_user_input"] is False
+    assert one["state"]["request_user_input"] is True
     assert one["history"] == []
     status, changes = api(server, f"/api/sessions/{sid}/changes")
     assert status == 200

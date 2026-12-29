@@ -156,6 +156,14 @@ class FreehandClient {
 
   Future<void> interrupt(String id) async => post('/api/sessions/$id/interrupt');
 
+  Future<void> resume(String id, int turn) async => post('/api/sessions/$id/resume', {'turn': turn});
+
+  Future<void> answerQuestion(String id, String requestId, List<String>? answers) async =>
+      post('/api/sessions/$id/answer', {'id': requestId, 'answers': answers});
+
+  Future<void> reportQuestionDrafts(String id, String check, List<String> ids) async =>
+      post('/api/sessions/$id/question-draft', {'check': check, 'ids': ids});
+
   Future<SessionState> unqueue(String id, {String text = '', String queueId = ''}) async {
     final data = asMap(await post('/api/sessions/$id/unqueue', {'text': text, 'queue_id': queueId}));
     return SessionState.fromJson(data['state']);

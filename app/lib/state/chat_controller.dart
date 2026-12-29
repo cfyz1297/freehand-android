@@ -46,6 +46,7 @@ class ChatController extends ChangeNotifier {
   StreamSubscription<TimelineEvent>? _subscription;
   Timer? _reconnect;
   bool _closed = false;
+  final Set<String> _questionDrafts = {};
 
   String get id => session.id;
   bool get busy => state?.busy ?? (timeline.state?.busy ?? false);
@@ -95,9 +96,15 @@ class ChatController extends ChangeNotifier {
         if (_closed) return;
         connected = true;
         retryCount = 0;
-        final wasBusy = busy;
         timeline.apply(event);
         state = timeline.state ?? state;
+        if (state != null) {
+          _questionDrafts.retainWhere((id) => state!.questions.any((q) => q.id == id));
+        }
+        if (event.type == 'question_drafts') {
+          final check = strOf(event.data['check']);
+          if (check.isNotEmpty) unawaited(_reportDrafts(check));
+        }
         if (event.type == 'title') {
           session = session.copyWith(title: timeline.title);
           onTitle?.call(timeline.title);
@@ -111,7 +118,6 @@ class ChatController extends ChangeNotifier {
         if (event.type == 'error') {
           onFailed?.call(strOf(event.data['error'], strOf(event.data['message'])));
         }
-        if (wasBusy != busy || event.type == 'hello') notifyListeners();
         notifyListeners();
       },
       onError: (Object e) {
@@ -214,6 +220,16 @@ class ChatController extends ChangeNotifier {
   /// last message and send it again, keeping the message's stored pictures.
   Future<void> retryLast() async {
     if (busy) return;
+    final failedTurn = _lastFailedTurn();
+    if (failedTurn != null) {
+      try {
+        await api.resume(id, failedTurn);
+        return;
+      } on ApiException catch (e) {
+        // Older remote Freehand servers have no resume route; keep the rewind fallback for them.
+        if (e.status != 404) rethrow;
+      }
+    }
     final user = timeline.entries.whereType<UserEntry>().where((e) => e.n != null).lastOrNull;
     if (user == null) return;
     var rewound = false;
@@ -226,6 +242,39 @@ class ChatController extends ChangeNotifier {
       if (!rewound) rethrow;
       throw DraftRecovery(text: user.text, pictures: user.pictures, cause: e);
     }
+  }
+
+  int? _lastFailedTurn() {
+    for (final entry in timeline.entries.reversed) {
+      if (entry is NoteEntry && entry.kind == 'turn_end' && entry.data['status'] == 'error') {
+        final turn = entry.data['turn'];
+        if (turn is int) return turn;
+        if (turn is num && turn == turn.roundToDouble()) return turn.toInt();
+        return null;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _reportDrafts(String check) async {
+    try {
+      await api.reportQuestionDrafts(id, check, _questionDrafts.toList());
+    } catch (_) {
+      // A missed draft report only lets an unanswered, non-blocking question expire.
+    }
+  }
+
+  void markQuestionDraft(String requestId, bool drafted) {
+    if (drafted) {
+      _questionDrafts.add(requestId);
+    } else {
+      _questionDrafts.remove(requestId);
+    }
+  }
+
+  Future<void> answerQuestion(String requestId, List<String>? answers) async {
+    _questionDrafts.remove(requestId);
+    await api.answerQuestion(id, requestId, answers);
   }
 
   Future<void> unqueue({String text = '', String queueId = ''}) async {
