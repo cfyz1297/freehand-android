@@ -8,6 +8,7 @@ import 'package:freehand_app/data/api_client.dart';
 import 'package:freehand_app/state/app_state.dart';
 import 'package:freehand_app/state/chat_controller.dart';
 import 'package:freehand_app/ui/settings/settings_screen.dart';
+import 'package:freehand_app/ui/common/section.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -177,6 +178,40 @@ void main() {
     final rect = tester.getRect(find.text('Diagnostics'));
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(600));
+  });
+
+  testWidgets('settings switches and chat text size update the state', (tester) async {
+    final app = AppState(runtime: _FakeRuntime());
+    await tester.pumpWidget(wrap(app));
+    await scrollTo(tester, 'Chat text size');
+    await tester.tap(find.text('Chat text size'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('115%'));
+    await tester.pumpAndSettle();
+    expect(app.chatScale, 1.15);
+
+    Finder rowSwitch(String title) => find.descendant(
+          of: find.ancestor(of: find.text(title), matching: find.byType(SettingsRow)),
+          matching: find.byType(Switch),
+        );
+    await scrollTo(tester, 'Haptics');
+    await tester.tap(rowSwitch('Haptics'));
+    await tester.pump();
+    expect(app.haptics, isFalse);
+    await tester.tap(rowSwitch('Sounds'));
+    await tester.pump();
+    expect(app.sounds, isTrue);
+    await scrollTo(tester, 'Send with hardware Enter');
+    await tester.tap(rowSwitch('Send with hardware Enter'));
+    await tester.pump();
+    expect(app.enterSends, isTrue);
+    await scrollTo(tester, 'Turn finished');
+    await tester.tap(rowSwitch('Turn finished'));
+    await tester.pump();
+    expect(app.notifyFinished, isFalse);
+    await tester.tap(rowSwitch('Errors and stops'));
+    await tester.pump();
+    expect(app.notifyFailed, isFalse);
   });
 
   testWidgets('settings keep one models/keys entry and one plan limits entry', (tester) async {

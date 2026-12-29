@@ -42,6 +42,9 @@
 - Switching conversations now disposes idle inactive ChatControllers and their
   SSE streams, while busy background chats stay live for completion
   notifications.
+- Replaced redundant source-scan regression checks with behavior tests for
+  settings toggles, chat text size, question flow, idle chat disposal and the
+  waiting filter.
 
 ## 0.6.2 - 2026-12-16
 

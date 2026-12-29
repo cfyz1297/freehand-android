@@ -17,16 +17,6 @@ void main() {
     expect(chat, contains('_openAttachmentMenu'));
   });
 
-  test('settings search, feel and voice are wired', () {
-    final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
-    final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
-    expect(settings, contains('SettingsSearchScreen'));
-    expect(settings, contains('setHaptics'));
-    expect(settings, contains('setSounds'));
-    expect(chat, contains('Voice.speak'));
-    expect(File('lib/core/voice.dart').existsSync(), isTrue);
-  });
-
   test('model picking uses the requested connection and persists it', () {
     final catalog = File('lib/ui/chat/model_catalog.dart').readAsStringSync();
     final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
@@ -38,13 +28,6 @@ void main() {
     expect(File('lib/data/opencode_models.dart').readAsStringSync(), contains('deepseek-v4.1-flash'));
     expect(catalog, contains('openCodeGoModels'));
     expect(File('lib/ui/settings/advanced_screen.dart').existsSync(), isFalse);
-  });
-
-  test('all features hub and chat scale are reachable', () {
-    final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
-    expect(settings, contains('AllFeaturesScreen'));
-    expect(settings, contains('chatScale'));
-    expect(File('lib/ui/settings/all_features_screen.dart').existsSync(), isTrue);
   });
 
   test('input, voice and notification settings are wired', () {
@@ -144,16 +127,6 @@ void main() {
     expect(chat, contains('speechService'));
   });
 
-  test('batch chat actions are wired through AppState', () {
-    final state = File('lib/state/app_state.dart').readAsStringSync();
-    final drawer = File('lib/ui/sessions/session_drawer.dart').readAsStringSync();
-    expect(state, contains('Future<void> archiveSessions'));
-    expect(state, contains('Future<void> deleteSessions'));
-    expect(drawer, contains("'Select'"));
-    expect(drawer, contains('_archiveSelected'));
-    expect(drawer, contains('_deleteSelected'));
-  });
-
   test('update checker is reachable from settings and stays fail-closed', () {
     final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
     final checker = File('lib/core/update_checker.dart').readAsStringSync();
@@ -162,18 +135,6 @@ void main() {
     expect(checker, contains('api.github.com/repos/'));
     expect(checker, contains("uri.host != 'github.com'"));
     expect(checker, contains('isNewerVersion'));
-  });
-
-  test('diagnostics can ask the active model and HomeShell adopts the new chat', () {
-    final diagnostics = File('lib/core/diagnostics.dart').readAsStringSync();
-    final state = File('lib/state/app_state.dart').readAsStringSync();
-    final settings = File('lib/ui/settings/settings_screen.dart').readAsStringSync();
-    final shell = File('lib/ui/shell/home_shell.dart').readAsStringSync();
-    expect(diagnostics, contains('String diagnosticsPrompt('));
-    expect(state, contains('Future<ChatController> startDiagnosticsChat'));
-    expect(settings, contains("'Ask AI'"));
-    expect(settings, contains('startDiagnosticsChat'));
-    expect(shell, contains('app.activeChat'));
   });
 
   test('engine logs redact tokens at the native source and manual URLs are validated', () {

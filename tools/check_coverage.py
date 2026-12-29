@@ -8,10 +8,10 @@ from pathlib import Path
 
 # (label, path prefix, minimum percent). Ratchet these up as tests are added.
 THRESHOLDS = [
-    ("overall", "", 80.0),
-    ("lib/core", "lib/core/", 85.0),
-    ("lib/data", "lib/data/", 80.0),
-    ("lib/state", "lib/state/", 65.0),
+    ("overall", "", 82.0),
+    ("lib/core", "lib/core/", 88.0),
+    ("lib/data", "lib/data/", 90.0),
+    ("lib/state", "lib/state/", 72.0),
 ]
 
 
