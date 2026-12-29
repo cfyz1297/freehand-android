@@ -25,8 +25,9 @@ void main() {
     'SessionState parses pending questions and session rows parse question_count',
     () {
       final state = SessionState.fromJson({
-        'id': 's',
-        'cwd': '/w',
+      'id': 's',
+      'cwd': '/w',
+      'connection': 'conn2',
         'questions': [
           {
             'id': 'q1',
@@ -43,7 +44,8 @@ void main() {
       });
       expect(state.questions.single.id, 'q1');
       expect(state.questions.single.wait, isTrue);
-      expect(state.questions.single.questions.single.options, ['Red', 'Blue']);
+    expect(state.questions.single.questions.single.options, ['Red', 'Blue']);
+    expect(state.connection, 'conn2');
 
       final row = SessionRow.fromJson({
         'id': 's',

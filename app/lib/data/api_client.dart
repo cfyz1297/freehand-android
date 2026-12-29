@@ -169,8 +169,10 @@ class FreehandClient {
     return SessionState.fromJson(data['state']);
   }
 
-  Future<SessionState> configure(String id, String key, Object? value) async {
-    final data = asMap(await post('/api/sessions/$id/config', {'key': key, 'value': value}));
+  Future<SessionState> configure(String id, String key, Object? value, {String? connection}) async {
+    final body = <String, Object?>{'key': key, 'value': value};
+    if (connection != null) body['connection'] = connection;
+    final data = asMap(await post('/api/sessions/$id/config', body));
     return SessionState.fromJson(data['state']);
   }
 

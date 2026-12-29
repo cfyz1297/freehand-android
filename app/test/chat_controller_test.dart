@@ -27,6 +27,7 @@ class _FakeClient extends FreehandClient {
   bool? lastShare;
   String? lastConfigKey;
   Object? lastConfigValue;
+  String? lastConfigConnection;
   String? lastQueueId;
   String? lastQuestionId;
   List<String>? lastAnswers;
@@ -98,11 +99,12 @@ class _FakeClient extends FreehandClient {
   }
 
   @override
-  Future<SessionState> configure(String id, String key, Object? value) async {
+  Future<SessionState> configure(String id, String key, Object? value, {String? connection}) async {
     calls.add('configure');
     lastConfigKey = key;
     lastConfigValue = value;
-    return const SessionState(id: 's', title: 'Server title', cwd: '/w', model: 'configured');
+    lastConfigConnection = connection;
+    return SessionState(id: 's', title: 'Server title', cwd: '/w', model: 'configured', connection: connection ?? 'current');
   }
 
   @override
@@ -209,6 +211,10 @@ void main() {
     expect(client.lastConfigValue, 'gpt-6');
     expect(chat.state!.model, 'configured');
     expect(chat.timeline.state, same(chat.state));
+
+    await chat.configure('model', 'other-model', connection: 'conn2');
+    expect(client.lastConfigConnection, 'conn2');
+    expect(chat.state!.connection, 'conn2');
 
     await chat.rename('Renamed');
     expect(chat.session.title, 'Renamed');

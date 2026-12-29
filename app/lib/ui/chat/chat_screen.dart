@@ -48,7 +48,6 @@ class ChatScreen extends StatefulWidget {
     this.commands = const [],
     this.files = const [],
     this.onDefaultModel,
-    this.onNewConversationWithModel,
   });
 
   final ChatController? chat;
@@ -63,7 +62,6 @@ class ChatScreen extends StatefulWidget {
   final List<SlashCommand> commands;
   final List<String> files;
   final void Function(String model, String effort)? onDefaultModel;
-  final void Function(String connection, String model, String effort)? onNewConversationWithModel;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -405,61 +403,48 @@ class _ChatScreenState extends State<ChatScreen> {
     final state = chat?.state;
     final current = state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? '');
     final effort = state?.effort.isNotEmpty == true ? state!.effort : (widget.overview?.reasoningEffort ?? 'high');
+    final sessionConnection = state?.connection ?? app.overview?.connection ?? 'current';
     final choice = await showModelCatalog(
       context,
       app: app,
-      connection: app.overview?.connection ?? 'current',
+      connection: sessionConnection,
       model: current,
       effort: effort,
     );
     if (choice == null) return;
     final active = app.overview?.connection ?? 'current';
-    final wantsAnotherConnection = choice.connection != active;
-    final sessionMismatch = _connectionChanged(chat, app);
-    if (chat != null && (wantsAnotherConnection || sessionMismatch)) {
-      if (widget.onNewConversationWithModel == null) return;
-      if (!mounted) return;
-      final start = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: context.colors.bg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(tr(context, 'Start a new conversation?', 'Начать новый разговор?'),
-              style: context.text.headlineSmall),
-          content: Text(
-            tr(context,
-                'This model belongs to another connection. The current conversation keeps its old model.',
-                'Эта модель из другого подключения. Текущий разговор останется на старой модели.'),
-            style: context.text.bodySmall?.copyWith(color: context.colors.muted),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(backgroundColor: context.colors.ink, foregroundColor: context.colors.bg),
-              child: Text(tr(context, 'New conversation', 'Новый разговор')),
-            ),
-          ],
-        ),
-      );
-      if (start == true) widget.onNewConversationWithModel!(choice.connection, choice.model, choice.effort);
-      return;
-    }
     if (chat != null) {
-      await chat!.configure('model', choice.model);
-      if (choice.effort.isNotEmpty) await chat!.configure('reasoning_effort', choice.effort);
-      // Keep the connection's default in step with the chat choice, so the
-      // next new conversation does not silently fall back to the old model.
-      if (active.isNotEmpty) {
-        try {
-          await app.api?.workbenchAction('connection', {
-            'operation': 'activate',
-            'id': active,
-            'model': choice.model,
-          });
-        } catch (_) {}
+      if (choice.connection != sessionConnection) {
+        await chat!.configure('model', choice.model, connection: choice.connection);
+        if (chat!.state?.connection != choice.connection) {
+          // Older remote servers ignore the connection field and keep the old route.
+          if (current.isNotEmpty) await chat!.configure('model', current);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(tr(context,
+                  'This server cannot switch connections mid-conversation. Start a new conversation instead.',
+                  'Этот сервер не умеет менять подключение в середине диалога. Начни новый разговор.')),
+            ));
+          }
+          return;
+        }
+      } else {
+        await chat!.configure('model', choice.model);
+        // Keep the connection's default in step with the chat choice, so the
+        // next new conversation does not silently fall back to the old model.
+        if (active.isNotEmpty) {
+          try {
+            await app.api?.workbenchAction('connection', {
+              'operation': 'activate',
+              'id': active,
+              'model': choice.model,
+            });
+          } catch (_) {}
+        }
       }
+      if (choice.effort.isNotEmpty) await chat!.configure('reasoning_effort', choice.effort);
     } else {
+      final wantsAnotherConnection = choice.connection != active;
       if (wantsAnotherConnection && app.api != null) {
         await app.api!.workbenchAction('connection', {
           'operation': 'activate',
@@ -512,15 +497,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _composer.text = text;
     _composer.selection = TextSelection.collapsed(offset: text.length);
     _focus.requestFocus();
-  }
-
-  bool _connectionChanged(ChatController? c, AppState app) {
-    final session = c?.state;
-    if (session == null) return false;
-    final activeScope = app.overview?.modelsScope ?? '';
-    final activeProvider = app.settings?.provider ?? '';
-    return (session.modelsScope.isNotEmpty && activeScope.isNotEmpty && session.modelsScope != activeScope)
-        || (session.provider.isNotEmpty && activeProvider.isNotEmpty && session.provider != activeProvider);
   }
 
   Future<void> _pickProject() async {
@@ -607,7 +583,6 @@ class _ChatScreenState extends State<ChatScreen> {
             final state = chat?.state;
             final app = context.watch<AppState>();
             final signedIn = app.overview?.ready ?? false;
-            final changedConnection = _connectionChanged(chat, app);
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -678,40 +653,6 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                if (changedConnection)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-                    child: Pressable(
-                      onTap: widget.onNewConversationWithModel == null
-                          ? null
-                          : () => widget.onNewConversationWithModel!(
-                              app.overview?.connection ?? 'current',
-                              app.overview?.model ?? state?.model ?? '',
-                              app.overview?.reasoningEffort ?? state?.effort ?? ''),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
-                        decoration: BoxDecoration(
-                          color: context.colors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: context.colors.accent, width: 0.8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.swap_horiz_rounded, size: 16, color: context.colors.accent),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                tr(context,
-                                    'Connection changed. Start a new conversation to use ${app.overview?.model ?? 'this model'}.',
-                                    'Подключение изменено. Начни новый разговор на ${app.overview?.model ?? 'этой модели'}.'),
-                                style: context.text.labelSmall?.copyWith(color: context.colors.ink),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                 if (state != null && state.questions.isNotEmpty)
                   QuestionBanner(
                     requests: state.questions,
@@ -738,12 +679,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   commands: widget.commands,
                   files: widget.files,
                   onQueryFiles: widget.onQueryFiles,
-                  enabled: !_sendingDraft && signedIn && !changedConnection,
-                  hint: changedConnection
-                      ? tr(context, 'Start a new conversation for this connection', 'Начни новый разговор для этого подключения')
-                      : signedIn
-                          ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
-                          : tr(context, 'Add a model key to start', 'Добавь ключ модели'),
+                  enabled: !_sendingDraft && signedIn,
+                  hint: signedIn
+                      ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
+                      : tr(context, 'Add a model key to start', 'Добавь ключ модели'),
                 ),
               ],
             );

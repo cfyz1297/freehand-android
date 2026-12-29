@@ -77,6 +77,7 @@ Map<String, Object?> sessionJson({
   int? updated,
   bool busy = false,
   bool pinned = false,
+  int questionCount = 0,
 }) =>
     {
       'id': id,
@@ -86,6 +87,7 @@ Map<String, Object?> sessionJson({
       'updated': updated ?? 1765000000,
       'busy': busy,
       'pinned': pinned,
+      'question_count': questionCount,
     };
 
 http.Response jsonResponse(Object body, {int status = 200}) => http.Response(

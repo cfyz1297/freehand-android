@@ -96,4 +96,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(stateRequests, 1);
   });
+
+  testWidgets('activity screen shows conversations waiting for an answer', (tester) async {
+    final app = connectedApp(
+      httpClient: apiMock((request) async => jsonResponse({'error': 'not found'}, status: 404)),
+      overview: overviewJson(projects: [
+        {
+          'path': '/w',
+          'name': 'w',
+          'sessions': [
+            sessionJson(id: 'q', title: 'Question chat', busy: true, questionCount: 2),
+          ],
+          'count': 1,
+        },
+      ]),
+    );
+    addTearDown(app.dispose);
+    await tester.pumpWidget(screenApp(app, const ActivityScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('WAITING FOR ANSWER'), findsOneWidget);
+    expect(find.text('Question chat'), findsWidgets);
+    expect(find.textContaining('waiting for your answer'), findsWidgets);
+    expect(find.text('2'), findsWidgets);
+    expect(find.text('Nothing is running'), findsNothing);
+  });
 }

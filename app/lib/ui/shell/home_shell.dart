@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/api_client.dart';
 import '../../data/models.dart';
@@ -115,40 +114,6 @@ class _HomeShellState extends State<HomeShell> {
     });
     _scaffold.currentState?.closeDrawer();
     _loadPalette();
-  }
-
-  Future<void> _newConversationWithModel(String connection, String model, String effort) async {
-    final app = context.read<AppState>();
-    final api = app.api;
-    if (api != null && (app.overview?.connection ?? 'current') != connection) {
-      try {
-        await api.workbenchAction('connection', {
-          'operation': 'activate',
-          'id': connection,
-          'model': model,
-        });
-        await app.refresh();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-        }
-        return;
-      }
-    }
-    if (!mounted) return;
-    final cwd = _chat?.cwd ?? _draftCwd ?? app.overview?.cwd;
-    app.setActiveChat(null);
-    setState(() {
-      _chat = null;
-      _draftCwd = cwd;
-      _draftModel = model;
-      _draftEffort = effort;
-    });
-    _scaffold.currentState?.closeDrawer();
-    _loadPalette();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tr(context, 'New conversation for $model', 'Новый разговор на $model'))),
-    );
   }
 
   Future<void> _open(SessionRow row) async {
@@ -338,7 +303,6 @@ class _HomeShellState extends State<HomeShell> {
         _draftModel = model;
         _draftEffort = effort;
       }),
-      onNewConversationWithModel: _newConversationWithModel,
       ),
     );
     final drawer = SessionDrawer(

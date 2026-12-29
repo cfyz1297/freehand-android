@@ -300,8 +300,8 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> configure(String key, Object? value) async {
-    state = await api.configure(id, key, value);
+  Future<void> configure(String key, Object? value, {String? connection}) async {
+    state = await api.configure(id, key, value, connection: connection);
     if (_closed) return;
     timeline.state = state;
     notifyListeners();

@@ -19,6 +19,11 @@
   refreshes as soon as a question arrives.
 - Sidebar updates after turns, titles and question changes now fetch only the
   overview, not the full settings and model lists.
+- A conversation can switch to a model from another saved connection without
+  starting a new chat; the picker opens on the session's own connection and the
+  old "connection changed" banner and blocking dialog are gone.
+- The Activity screen shows a section for conversations waiting for an answer
+  and follows the Russian/English language setting.
 
 ## 0.6.2 - 2026-12-16
 

@@ -29,12 +29,11 @@ void main() {
 
   test('model picking uses the requested connection and persists it', () {
     final catalog = File('lib/ui/chat/model_catalog.dart').readAsStringSync();
-    final home = File('lib/ui/shell/home_shell.dart').readAsStringSync();
     final chat = File('lib/ui/chat/chat_screen.dart').readAsStringSync();
     final provider = File('lib/ui/chat/provider_sheet.dart').readAsStringSync();
     expect(catalog, contains('requested?.id'));
-    expect(home, contains("'model': model"));
     expect(chat, contains("'model': choice.model"));
+    expect(chat, contains('connection: choice.connection'));
     expect(provider, contains('/inference/go/openai/v1/models'));
     expect(File('lib/data/opencode_models.dart').readAsStringSync(), contains('deepseek-v4.1-flash'));
     expect(catalog, contains('openCodeGoModels'));

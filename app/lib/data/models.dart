@@ -404,6 +404,7 @@ class SessionState {
     this.elsewhere = false,
     this.since,
     this.questions = const [],
+    this.connection = 'current',
   });
 
   final String id;
@@ -438,6 +439,7 @@ class SessionState {
   final bool elsewhere;
   final DateTime? since;
   final List<QuestionRequest> questions;
+  final String connection;
 
   factory SessionState.fromJson(Object? value) {
     final map = asMap(value);
@@ -477,6 +479,7 @@ class SessionState {
           .map(QuestionRequest.fromJson)
           .where((r) => r.id.isNotEmpty && r.questions.isNotEmpty)
           .toList(),
+      connection: strOf(map['connection'], 'current'),
     );
   }
 
