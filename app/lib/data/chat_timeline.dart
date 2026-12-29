@@ -71,12 +71,19 @@ class ChatTimeline {
   int lastSeq = 0;
   int revision = 0;
   int _next = 1;
+  int _structure = 0;
+  int _blocksAt = -1;
+  List<ChatBlock>? _blocks;
   bool streaming = false;
 
-  int _id() => _next++;
+  int _id() {
+    _structure++;
+    return _next++;
+  }
 
   void reset({required List<TimelineEvent> history, SessionState? state, String title = ''}) {
     entries.clear();
+    _structure++;
     this.state = state;
     this.title = title;
     lastSeq = 0;
@@ -278,6 +285,8 @@ class ChatTimeline {
   bool get isEmpty => entries.isEmpty;
 
   List<ChatBlock> blocks() {
+    final cached = _blocks;
+    if (cached != null && _blocksAt == _structure) return cached;
     final out = <ChatBlock>[];
     final activity = <ChatEntry>[];
     void flush() {
@@ -306,6 +315,8 @@ class ChatTimeline {
       }
     }
     flush();
+    _blocks = out;
+    _blocksAt = _structure;
     return out;
   }
 }

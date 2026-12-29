@@ -44,7 +44,7 @@ class SessionDrawer extends StatefulWidget {
 }
 
 class _SessionDrawerState extends State<SessionDrawer> {
-  bool _runningOnly = false;
+  String _filter = 'all';
   bool _selecting = false;
   bool _busy = false;
   final Set<String> _selected = {};
@@ -84,7 +84,11 @@ class _SessionDrawerState extends State<SessionDrawer> {
   }
 
   List<SessionRow> _visible(List<SessionRow> rows) =>
-      _runningOnly ? rows.where((s) => s.busy).toList() : rows;
+      switch (_filter) {
+        'running' => rows.where((s) => s.busy).toList(),
+        'waiting' => rows.where((s) => s.questionCount > 0).toList(),
+        _ => rows,
+      };
 
   Set<String> _visibleIds(Overview? overview) {
     if (overview == null) return const {};
@@ -404,18 +408,27 @@ class _SessionDrawerState extends State<SessionDrawer> {
                 children: [
                   _FilterPill(
                     label: tr(context, 'All', 'Все'),
-                    selected: !_runningOnly,
+                    selected: _filter == 'all',
                     onTap: () => setState(() {
-                      _runningOnly = false;
+                      _filter = 'all';
                       _pruneSelection();
                     }),
                   ),
                   const SizedBox(width: 6),
                   _FilterPill(
                     label: tr(context, 'Running', 'Работают'),
-                    selected: _runningOnly,
+                    selected: _filter == 'running',
                     onTap: () => setState(() {
-                      _runningOnly = true;
+                      _filter = 'running';
+                      _pruneSelection();
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+                  _FilterPill(
+                    label: tr(context, 'Waiting', 'Ждут'),
+                    selected: _filter == 'waiting',
+                    onTap: () => setState(() {
+                      _filter = 'waiting';
                       _pruneSelection();
                     }),
                   ),

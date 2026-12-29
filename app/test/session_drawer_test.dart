@@ -87,6 +87,32 @@ void main() {
     expect(find.text('Idle chat'), findsOneWidget);
   });
 
+  testWidgets('Waiting filter keeps conversations with pending questions', (tester) async {
+    final app = AppState()
+      ..overview = overviewWith(const [
+        SessionRow(id: 'idle', title: 'Idle chat', project: 'No project'),
+        SessionRow(id: 'waiting', title: 'Question chat', project: 'No project', busy: true, questionCount: 2),
+      ]);
+    await tester.pumpWidget(wrap(SessionDrawer(
+      state: app,
+      activeId: null,
+      onNew: ({String? cwd, bool noProject = false}) {},
+      onOpen: (_) {},
+      onSearch: () {},
+      onActivity: () {},
+      onUsage: () {},
+      onSettings: () {},
+      onEngine: () {},
+    )));
+    await tester.tap(find.text('Waiting'));
+    await tester.pump();
+    expect(find.text('Idle chat'), findsNothing);
+    expect(find.text('Question chat'), findsOneWidget);
+    await tester.tap(find.text('All'));
+    await tester.pump();
+    expect(find.text('Idle chat'), findsOneWidget);
+  });
+
   testWidgets('long press opens pin, archive and delete actions', (tester) async {
     final app = AppState()
       ..overview = overviewWith(const [

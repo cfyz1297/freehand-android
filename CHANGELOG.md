@@ -33,6 +33,12 @@
   Git, Usage, onboarding, provider, picker, session and shell screens (more than
   200 user-facing strings) and removed duplicate entries from Activity's RECENT
   list.
+- Chat header and error bar now update while the transcript is pinned to the
+  bottom; streaming deltas no longer rebuild the whole screen, auto-scroll is
+  coalesced per frame, and the transcript block list is cached across text deltas.
+- Terminal polling no longer overlaps requests or leaks a terminal closed during
+  startup; stopping the runtime emits one state change instead of two, the
+  composer rebuilds once per keystroke, and the drawer has a Waiting filter.
 
 ## 0.6.2 - 2026-12-16
 

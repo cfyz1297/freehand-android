@@ -84,11 +84,9 @@ class _ComposerState extends State<Composer> {
     final next = panel ?? filePanel;
     final query = next == 'files' && at >= 0 ? value.substring(at + 1) : value;
     if (next != _panel || query != _panelQuery) {
-      setState(() {
-        _panel = next;
-        _panelQuery = query;
-        _selected = 0;
-      });
+      _panel = next;
+      _panelQuery = query;
+      _selected = 0;
     }
     if (filePanel != null) {
       widget.onQueryFiles?.call(value.substring(at + 1));

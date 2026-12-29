@@ -224,7 +224,6 @@ class AppState extends ChangeNotifier {
   Future<void> stopRuntime() async {
     runtime = await _runtime.stop();
     await disconnect();
-    notifyListeners();
   }
 
   Future<void> resetRuntime({bool deleteData = false}) async {

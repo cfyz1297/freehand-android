@@ -83,4 +83,20 @@ void main() {
     timeline.apply(event('title', {'title': 'Renamed'}));
     expect(timeline.title, 'Renamed');
   });
+
+  test('blocks cache survives streaming deltas and invalidates on new entries', () {
+    final timeline = ChatTimeline();
+    timeline.apply(event('user', {'text': 'hi', 'n': 0}));
+    timeline.apply(event('text', {'delta': 'A'}));
+    final first = timeline.blocks();
+    expect(first.where((b) => b.isAnswer).single.answer!.text, 'A');
+
+    timeline.apply(event('text', {'delta': 'B'}));
+    final second = timeline.blocks();
+    expect(identical(first, second), isTrue);
+    expect(second.where((b) => b.isAnswer).single.answer!.text, 'AB');
+
+    timeline.apply(event('finish', {'summary': 'done'}));
+    expect(identical(second, timeline.blocks()), isFalse);
+  });
 }

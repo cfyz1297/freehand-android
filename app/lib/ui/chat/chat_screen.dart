@@ -75,6 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _stick = true;
   bool _scrolled = false;
   int _lastRevision = -1;
+  bool _scrollScheduled = false;
   bool _sendingDraft = false;
   bool _listening = false;
   bool _dictateCancelled = false;
@@ -115,21 +116,28 @@ class _ChatScreenState extends State<ChatScreen> {
     if (c == null || !mounted) return;
     final changed = c.timeline.revision != _lastRevision;
     _lastRevision = c.timeline.revision;
-    if (changed) {
-      if (_stick) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
-      } else {
-        setState(() {});
-      }
-    }
+    if (changed && _stick) _scheduleToBottom();
+  }
+
+  void _scheduleToBottom() {
+    if (_scrollScheduled) return;
+    _scrollScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollScheduled = false;
+      if (mounted) _toBottom();
+    });
   }
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final atBottom = _scroll.position.maxScrollExtent - _scroll.offset < 150;
     final nearTop = _scroll.offset > 6;
-    if (atBottom != _stick) setState(() => _stick = atBottom);
-    if (nearTop != _scrolled) setState(() => _scrolled = nearTop);
+    if (atBottom != _stick || nearTop != _scrolled) {
+      setState(() {
+        _stick = atBottom;
+        _scrolled = nearTop;
+      });
+    }
   }
 
   void _toBottom({bool force = false}) {
@@ -529,16 +537,19 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _TopBar(
-          title: chat?.session.displayTitle ?? tr(context, 'New conversation', 'Новый разговор'),
-          subtitle: _subtitle(context),
-          scrolled: _scrolled,
-          onMenu: widget.onMenu,
-          onWorkbench: widget.onOpenWorkbench,
-          onMore: _openSessionMenu,
-          showMore: chat != null,
-          busy: chat?.busy ?? false,
-          onSettings: widget.onSettings,
+        ListenableBuilder(
+          listenable: chat ?? _noChat,
+          builder: (context, _) => _TopBar(
+            title: chat?.session.displayTitle ?? tr(context, 'New conversation', 'Новый разговор'),
+            subtitle: _subtitle(context),
+            scrolled: _scrolled,
+            onMenu: widget.onMenu,
+            onWorkbench: widget.onOpenWorkbench,
+            onMore: _openSessionMenu,
+            showMore: chat != null,
+            busy: chat?.busy ?? false,
+            onSettings: widget.onSettings,
+          ),
         ),
         Expanded(
           child: chat == null
@@ -579,8 +590,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   },
                 ),
         ),
-        if (chat?.error != null)
-          _ErrorBar(message: chat!.error!, onRetry: () => chat!.load()),
+        ListenableBuilder(
+          listenable: chat ?? _noChat,
+          builder: (context, _) => chat?.error != null
+              ? _ErrorBar(message: chat!.error!, onRetry: () => chat!.load())
+              : const SizedBox.shrink(),
+        ),
         ListenableBuilder(
           listenable: chat ?? _noChat,
           builder: (context, _) {

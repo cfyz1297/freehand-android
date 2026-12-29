@@ -24,6 +24,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
   Timer? _poll;
   String? _terminalId;
   bool _starting = true;
+  bool _reading = false;
   String? _error;
   int _cursor = 0;
   List<Map<String, dynamic>> _scripts = const [];
@@ -55,7 +56,10 @@ class _TerminalPanelState extends State<TerminalPanel> {
   Future<void> _start() async {
     try {
       final term = await widget.chat.api.startTerminal(widget.chat.id);
-      if (!mounted) return;
+      if (!mounted) {
+        unawaited(_closeQuietly(term.id));
+        return;
+      }
       setState(() {
         _terminalId = term.id;
         _starting = false;
@@ -73,11 +77,22 @@ class _TerminalPanelState extends State<TerminalPanel> {
     }
   }
 
+  Future<void> _closeQuietly(String id) async {
+    try {
+      await widget.chat.api.terminalClose(widget.chat.id, id);
+    } catch (_) {
+      // The terminal may already be gone or the server disconnected.
+    }
+  }
+
   Future<void> _read() async {
+    if (_reading) return;
     final id = _terminalId;
     if (id == null) return;
+    _reading = true;
     try {
       final items = await widget.chat.api.terminals(widget.chat.id, after: _cursor);
+      if (!mounted) return;
       final term = items.where((t) => t.id == id).firstOrNull;
       if (term == null) return;
       if (term.reset) {
@@ -92,7 +107,11 @@ class _TerminalPanelState extends State<TerminalPanel> {
         _poll = null;
         _terminal.write('\r\n\x1b[90m[process exited: ${term.exit}]\x1b[0m\r\n');
       }
-    } catch (_) {}
+    } catch (_) {
+      // Keep the existing screen through transient polling failures.
+    } finally {
+      _reading = false;
+    }
   }
 
   @override
