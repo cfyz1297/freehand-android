@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-29
 
 - Bundled Freehand updated from 0.1.5 (upstream `a5e3ebe`) to 0.2.1 (upstream
   `7796539`): structured questions, switching connections mid-conversation,
@@ -45,6 +45,8 @@
 - Replaced redundant source-scan regression checks with behavior tests for
   settings toggles, chat text size, question flow, idle chat disposal and the
   waiting filter.
+- Flutter suite: 265 tests at 84.0% line coverage; Python runtime tests: 24
+  passed; coverage floors raised to 82/88/90/72.
 
 ## 0.6.2 - 2026-12-16
 
