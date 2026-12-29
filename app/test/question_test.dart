@@ -4,6 +4,7 @@ import 'package:freehand_app/core/theme.dart';
 import 'package:freehand_app/data/chat_timeline.dart';
 import 'package:freehand_app/data/models.dart';
 import 'package:freehand_app/ui/chat/question_card.dart';
+import 'package:freehand_app/ui/chat/message_view.dart';
 
 Widget wrap(Widget child) => MaterialApp(
   theme: AppTheme.light(),
@@ -133,5 +134,22 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(sent, isNull);
+  });
+
+  testWidgets('question tool card shows the asked question', (tester) async {
+    final entry = ToolEntry(
+      1,
+      name: 'request_user_input',
+      args: {
+        'questions': [
+          {'title': 'Which color?'}
+        ],
+      },
+      output: 'Sent to the conversation',
+      running: false,
+    );
+    await tester.pumpWidget(wrap(ToolCard(entry: entry)));
+    expect(find.text('Which color?'), findsOneWidget);
+    expect(find.byIcon(Icons.help_outline_rounded), findsOneWidget);
   });
 }

@@ -109,7 +109,7 @@ class ChatController extends ChangeNotifier {
           session = session.copyWith(title: timeline.title);
           onTitle?.call(timeline.title);
         }
-        if (event.type == 'turn_end' || event.type == 'idle') {
+        if (event.type == 'turn_end' || event.type == 'idle' || event.type == 'questions_changed') {
           unawaited(onRefreshList?.call() ?? Future.value());
         }
         if (event.type == 'turn_end') {

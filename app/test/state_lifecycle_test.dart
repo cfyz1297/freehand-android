@@ -102,6 +102,8 @@ class _RefreshClient extends FreehandClient {
   final Completer<void>? gate;
   final bool failModels;
   final started = Completer<void>();
+  int settingsCalls = 0;
+  int modelsCalls = 0;
 
   @override
   Future<Overview> overview({
@@ -116,10 +118,14 @@ class _RefreshClient extends FreehandClient {
   }
 
   @override
-  Future<SettingsSnapshot> settings({String? cwd}) async => SettingsSnapshot.fromJson(_settingsJson());
+  Future<SettingsSnapshot> settings({String? cwd}) async {
+    settingsCalls++;
+    return SettingsSnapshot.fromJson(_settingsJson());
+  }
 
   @override
   Future<ModelsReply> models({String? cwd, String? connection}) async {
+    modelsCalls++;
     if (failModels) throw const FormatException('bad models payload');
     return const ModelsReply(models: [], current: 'test-model', modelsScope: '', efforts: {});
   }
@@ -479,6 +485,16 @@ void main() {
     app.dispose();
     gate.complete();
     await stale;
+  });
+
+  test('refreshOverview updates the sidebar without reloading settings or models', () async {
+    final client = _RefreshClient(Overview.fromJson(_overviewJson(model: 'sidebar-model')));
+    final app = AppState()..client = client;
+    await app.refreshOverview();
+    expect(app.overview!.model, 'sidebar-model');
+    expect(client.settingsCalls, 0);
+    expect(client.modelsCalls, 0);
+    app.dispose();
   });
 
   testWidgets('HomeShell drops the chat when the active connection clears it', (tester) async {

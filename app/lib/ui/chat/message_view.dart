@@ -7,8 +7,23 @@ import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/chat_timeline.dart';
+import '../../data/models.dart';
 import '../common/pressable.dart';
 import 'markdown_view.dart';
+
+String _toolTitle(BuildContext context, ToolEntry tool) {
+  if (tool.name == 'request_user_input') {
+    final questions = asList(tool.args['questions'])
+        .map(asMap)
+        .map((q) => strOf(q['title']))
+        .where((title) => title.isNotEmpty)
+        .toList();
+    return questions.isNotEmpty ? questions.first : tr(context, 'Asked a question', 'Задал вопрос');
+  }
+  if (tool.description.isNotEmpty) return tool.description;
+  if (tool.command.isNotEmpty) return tool.command.split('\n').first;
+  return tool.name;
+}
 
 class UserMessage extends StatelessWidget {
   const UserMessage({super.key, required this.entry, this.onImage, this.onEdit, this.onQuote});
@@ -248,7 +263,7 @@ class _ActivityBlockState extends State<ActivityBlock> {
     final thoughts = widget.entries.whereType<ThoughtEntry>().length;
     final notes = widget.entries.whereType<NoteEntry>().toList();
     final failure = notes.where((n) => n.kind == 'turn_end' && n.data['status'] == 'error').lastOrNull;
-    final summary = _summary(tools, thoughts, notes);
+    final summary = _summary(context, tools, thoughts, notes);
     final started = tools.where((t) => t.startedAt != null).map((t) => t.startedAt!).fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
     final seconds = started == null ? 0 : DateTime.now().difference(started).inSeconds;
 
@@ -343,9 +358,12 @@ class _ActivityBlockState extends State<ActivityBlock> {
     );
   }
 
-  String _summary(List<ToolEntry> tools, int thoughts, List<NoteEntry> notes) {
+  String _summary(BuildContext context, List<ToolEntry> tools, int thoughts, List<NoteEntry> notes) {
     if (tools.isEmpty && notes.isEmpty) {
       return thoughts > 1 ? 'Thinking · $thoughts notes' : 'Thinking';
+    }
+    if (tools.length == 1 && tools.first.name == 'request_user_input') {
+      return _toolTitle(context, tools.first);
     }
     if (tools.length == 1 && tools.first.description.isNotEmpty) {
       return tools.first.description;
@@ -390,7 +408,7 @@ class _ToolCardState extends State<ToolCard> {
   Widget build(BuildContext context) {
     final p = context.colors;
     final tool = widget.entry;
-    final title = tool.description.isNotEmpty ? tool.description : (tool.command.isNotEmpty ? tool.command.split('\n').first : tool.name);
+    final title = _toolTitle(context, tool);
     final output = stripAnsi(tool.output).trim();
     final hasOutput = output.isNotEmpty;
     return Container(
@@ -415,7 +433,15 @@ class _ToolCardState extends State<ToolCard> {
                     height: 26,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(8)),
-                    child: Icon(tool.name == 'bash' ? Icons.terminal_rounded : Icons.build_circle_outlined, size: 14, color: p.muted),
+                    child: Icon(
+                      tool.name == 'bash'
+                          ? Icons.terminal_rounded
+                          : tool.name == 'request_user_input'
+                              ? Icons.help_outline_rounded
+                              : Icons.build_circle_outlined,
+                      size: 14,
+                      color: p.muted,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

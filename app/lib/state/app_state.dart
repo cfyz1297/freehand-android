@@ -424,6 +424,20 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Light refresh used after turns and titles: the sidebar changes, the connection settings do not.
+  Future<void> refreshOverview() async {
+    final api = client;
+    if (api == null) return;
+    try {
+      final overview = await api.overview(projects: 80);
+      if (!identical(client, api)) return;
+      this.overview = overview;
+      notifyListeners();
+    } catch (_) {
+      // Keep the last good sidebar while the next turn or reconnect refreshes it.
+    }
+  }
+
   ChatController chatFor(SessionRow row, {String? cwd, bool loadImmediately = true}) {
     final existing = _chats[row.id];
     if (existing != null) return existing;
@@ -432,9 +446,9 @@ class AppState extends ChangeNotifier {
       session: row,
       cwd: cwd ?? overview?.cwd,
       onTitle: (title) {
-        unawaited(refresh());
+        unawaited(refreshOverview());
       },
-      onRefreshList: refresh,
+      onRefreshList: refreshOverview,
       onFinished: (title) {
         if (notifyFinished) Notifications.turnFinished(title);
       },

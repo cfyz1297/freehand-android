@@ -242,9 +242,13 @@ void main() {
 
   test('question drafts are reported and answers go to the engine', () async {
     final client = _FakeClient();
+    var refreshes = 0;
     final chat = ChatController(
       api: client,
       session: const SessionRow(id: 's', title: 'T', project: 'p'),
+      onRefreshList: () async {
+        refreshes++;
+      },
     );
     await chat.load();
     client.eventController.add(TimelineEvent('questions_changed', {
@@ -262,6 +266,7 @@ void main() {
       },
     }));
     await settle();
+    expect(refreshes, 1);
     chat.markQuestionDraft('q1', true);
     client.eventController.add(TimelineEvent('question_drafts', {'check': 'c1'}));
     await settle();

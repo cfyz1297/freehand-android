@@ -14,6 +14,11 @@
   session drawer shows a badge for conversations waiting for an answer.
 - Image attachments are capped at 8, matching the bundled engine instead of
   silently dropping the ninth image.
+- Question tool cards in the activity log show the question title and a question
+  icon instead of the raw `request_user_input` name; the session drawer badge
+  refreshes as soon as a question arrives.
+- Sidebar updates after turns, titles and question changes now fetch only the
+  overview, not the full settings and model lists.
 
 ## 0.6.2 - 2026-12-16
 
