@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -66,15 +67,17 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Move to Trash?', style: context.text.headlineSmall),
-        content: Text('The conversation leaves the archive and can be restored from Settings → Trash. Project files stay untouched.',
+        title: Text(tr(context, 'Move to Trash?', 'Переместить в корзину?'), style: context.text.headlineSmall),
+        content: Text(tr(context,
+                'The conversation leaves the archive and can be restored from Settings → Trash. Project files stay untouched.',
+                'Разговор уйдёт из архива и его можно будет восстановить в Настройки → Корзина. Файлы проекта не изменятся.'),
             style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
-            child: const Text('Delete'),
+            child: Text(tr(context, 'Delete', 'Удалить')),
           ),
         ],
       ),
@@ -90,16 +93,21 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
     final p = context.colors;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Archived conversations'),
+        title: Text(tr(context, 'Archived conversations', 'Архив разговоров')),
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
         actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 20))],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null
-              ? EmptyView(icon: Icons.error_outline_rounded, title: 'Could not load the archive', message: _error)
+              ? EmptyView(icon: Icons.error_outline_rounded, title: tr(context, 'Could not load the archive', 'Не удалось загрузить архив'), message: _error)
               : _rows.isEmpty
-                  ? const EmptyView(icon: Icons.archive_outlined, title: 'Nothing archived', message: 'Archived conversations stay here until you restore or delete them.')
+                  ? EmptyView(
+                      icon: Icons.archive_outlined,
+                      title: tr(context, 'Nothing archived', 'Архив пуст'),
+                      message: tr(context, 'Archived conversations stay here until you restore or delete them.',
+                          'Архивные разговоры остаются здесь, пока их не восстановишь или не удалишь.'),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                       itemCount: _rows.length,
@@ -117,16 +125,18 @@ class _ArchivedScreenState extends State<ArchivedScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(row.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                                      Text('${row.project} · ${relativeTime(row.asked ?? row.updated)} ago',
+                                      Text(
+                                          tr(context, '${row.project} · ${relativeTime(row.asked ?? row.updated)} ago',
+                                              '${row.project} · ${relativeTime(row.asked ?? row.updated)} назад'),
                                           style: context.text.labelSmall?.copyWith(color: p.faint)),
                                     ],
                                   ),
                                 ),
-                                TextButton(onPressed: () => _restore(row), child: const Text('Restore')),
+                                TextButton(onPressed: () => _restore(row), child: Text(tr(context, 'Restore', 'Восстановить'))),
                                 IconButton(
                                   onPressed: () => _delete(row),
                                   icon: Icon(Icons.delete_outline_rounded, size: 18, color: p.danger),
-                                  tooltip: 'Delete',
+                                  tooltip: tr(context, 'Delete', 'Удалить'),
                                 ),
                               ],
                             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -33,7 +34,7 @@ class _UsageScreenState extends State<UsageScreen> {
     });
     try {
       final api = context.read<AppState>().api;
-      if (api == null) throw StateError('Not connected');
+      if (api == null) throw StateError(tr(context, 'Not connected', 'Нет подключения'));
       final data = await api.workbenchGet('usage');
       if (!mounted) return;
       setState(() => _rows = asList(data['items']).map(asMap).toList());
@@ -58,7 +59,7 @@ class _UsageScreenState extends State<UsageScreen> {
                 children: [
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
                   const SizedBox(width: 2),
-                  Text('Usage', style: context.text.headlineMedium),
+                  Text(tr(context, 'Usage', 'Расход'), style: context.text.headlineMedium),
                   const Spacer(),
                   IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 20)),
                 ],
@@ -68,7 +69,7 @@ class _UsageScreenState extends State<UsageScreen> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                   : _error != null
-                      ? EmptyView(icon: Icons.insights_outlined, title: 'Could not load usage', message: _error)
+                      ? EmptyView(icon: Icons.insights_outlined, title: tr(context, 'Could not load usage', 'Не удалось загрузить расход'), message: _error)
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                           children: [
@@ -81,19 +82,19 @@ class _UsageScreenState extends State<UsageScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('TOTAL SPEND', style: context.text.labelSmall?.copyWith(color: p.bg.withValues(alpha: 0.55), letterSpacing: 1.1)),
+                                        Text(tr(context, 'TOTAL SPEND', 'ВСЕГО ПОТРАЧЕНО'), style: context.text.labelSmall?.copyWith(color: p.bg.withValues(alpha: 0.55), letterSpacing: 1.1)),
                                         const SizedBox(height: 4),
                                         Text('\$${total.toStringAsFixed(4)}', style: context.text.headlineMedium?.copyWith(color: p.bg, fontFamily: 'JetBrainsMono')),
                                       ],
                                     ),
                                   ),
-                                  Text('${_rows.length} sessions', style: context.text.labelSmall?.copyWith(color: p.bg.withValues(alpha: 0.6))),
+                                  Text(tr(context, '${_rows.length} sessions', 'Сессий: ${_rows.length}'), style: context.text.labelSmall?.copyWith(color: p.bg.withValues(alpha: 0.6))),
                                 ],
                               ),
                             ),
                             const SizedBox(height: 18),
                             if (_rows.isEmpty)
-                              const EmptyView(icon: Icons.receipt_long_outlined, title: 'Nothing spent yet', message: 'Token counts and cost appear after the first turn.')
+                              EmptyView(icon: Icons.receipt_long_outlined, title: tr(context, 'Nothing spent yet', 'Пока ничего не потрачено'), message: tr(context, 'Token counts and cost appear after the first turn.', 'Токены и стоимость появятся после первого хода.'))
                             else
                               ..._rows.map((row) {
                                 final cost = double.tryParse('${row['cost'] ?? 0}') ?? 0;
@@ -120,12 +121,12 @@ class _UsageScreenState extends State<UsageScreen> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(strOf(row['title'], 'Untitled'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                            Text(strOf(row['title'], tr(context, 'Untitled', 'Без названия')), maxLines: 1, overflow: TextOverflow.ellipsis,
                                                 style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
                                             Text(
                                               [
                                                 if (strOf(row['model']).isNotEmpty) strOf(row['model']),
-                                                if (!known) 'cost unknown' else '${compactTokens(input)} in · ${compactTokens(output)} out',
+                                                if (!known) tr(context, 'cost unknown', 'стоимость неизвестна') else tr(context, '${compactTokens(input)} in · ${compactTokens(output)} out', '${compactTokens(input)} вход · ${compactTokens(output)} выход'),
                                               ].join(' · '),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,

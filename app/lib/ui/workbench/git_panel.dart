@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/chat_controller.dart';
@@ -65,11 +66,11 @@ class _GitPanelState extends State<GitPanel> {
         title: Text(title, style: context.text.headlineSmall),
         content: Text(body, style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Continue'),
+            child: Text(tr(context, 'Continue', 'Продолжить')),
           ),
         ],
       ),
@@ -87,25 +88,25 @@ class _GitPanelState extends State<GitPanel> {
         child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Commit all changes', style: context.text.headlineSmall),
+        title: Text(tr(context, 'Commit all changes', 'Закоммитить все изменения'), style: context.text.headlineSmall),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 3,
           minLines: 1,
           decoration: InputDecoration(
-            hintText: 'What changed?',
+            hintText: tr(context, 'What changed?', 'Что изменилось?'),
             filled: true,
             fillColor: p.surfaceAlt,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Commit'),
+            child: Text(tr(context, 'Commit', 'Закоммитить')),
           ),
         ],
         ),
@@ -129,7 +130,7 @@ class _GitPanelState extends State<GitPanel> {
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
               child: Row(
                 children: [
-                  Expanded(child: Text('Branches', style: context.text.headlineSmall)),
+                  Expanded(child: Text(tr(context, 'Branches', 'Ветки'), style: context.text.headlineSmall)),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
@@ -148,12 +149,12 @@ class _GitPanelState extends State<GitPanel> {
                   const Divider(height: 18),
                   ListTile(
                     leading: Icon(Icons.add_rounded, size: 19, color: p.accent),
-                    title: Text('New branch', style: context.text.bodyMedium),
+                    title: Text(tr(context, 'New branch', 'Новая ветка'), style: context.text.bodyMedium),
                     onTap: () => Navigator.pop(context, 'new'),
                   ),
                   ListTile(
                     leading: Icon(Icons.call_split_rounded, size: 19, color: p.muted),
-                    title: Text('New worktree', style: context.text.bodyMedium),
+                    title: Text(tr(context, 'New worktree', 'Новый worktree'), style: context.text.bodyMedium),
                     onTap: () => Navigator.pop(context, 'worktree'),
                   ),
                 ],
@@ -176,23 +177,23 @@ class _GitPanelState extends State<GitPanel> {
         child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(choice == 'new' ? 'New branch' : 'New worktree', style: context.text.headlineSmall),
+        title: Text(choice == 'new' ? tr(context, 'New branch', 'Новая ветка') : tr(context, 'New worktree', 'Новый worktree'), style: context.text.headlineSmall),
         content: TextField(
           controller: controller,
           autofocus: true,
           decoration: InputDecoration(
-            hintText: 'branch-name',
+            hintText: tr(context, 'branch-name', 'имя-ветки'),
             filled: true,
             fillColor: p.surfaceAlt,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Create'),
+            child: Text(tr(context, 'Create', 'Создать')),
           ),
         ],
         ),
@@ -249,7 +250,7 @@ class _GitPanelState extends State<GitPanel> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: p.codeBg, borderRadius: BorderRadius.circular(14)),
                 child: SingleChildScrollView(
-                  child: SelectableText(text.isEmpty ? 'No textual changes.' : text,
+                  child: SelectableText(text.isEmpty ? tr(context, 'No textual changes.', 'Текстовых изменений нет.') : text,
                       style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.5, color: p.ink)),
                 ),
               ),
@@ -257,7 +258,7 @@ class _GitPanelState extends State<GitPanel> {
             if (boolOf(patch['cut']))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text('Diff is truncated.', style: context.text.labelSmall?.copyWith(color: p.warning)),
+                child: Text(tr(context, 'Diff is truncated.', 'Дифф обрезан.'), style: context.text.labelSmall?.copyWith(color: p.warning)),
               ),
           ],
         ),
@@ -266,7 +267,12 @@ class _GitPanelState extends State<GitPanel> {
   }
 
   Future<void> _removeWorktree(String path) async {
-    if (!await _ask('Remove worktree?', 'The working tree at $path is deleted. Its branch stays.')) return;
+    if (!await _ask(
+        tr(context, 'Remove worktree?', 'Удалить worktree?'),
+        tr(context, 'The working tree at $path is deleted. Its branch stays.',
+            'Рабочая копия в $path будет удалена. Ветка останется.'))) {
+      return;
+    }
     await _git('worktree-remove', confirm: true, extra: {'path': path});
   }
 
@@ -277,8 +283,9 @@ class _GitPanelState extends State<GitPanel> {
     if (_error != null) {
       return EmptyView(
         icon: Icons.account_tree_outlined,
-        title: 'Not a git repository',
-        message: 'This project is not under git. The agent can still edit its files.',
+        title: tr(context, 'Not a git repository', 'Это не git-репозиторий'),
+        message: tr(context, 'This project is not under git. The agent can still edit its files.',
+            'Этот проект не под git. Агент всё равно может менять его файлы.'),
       );
     }
     final status = _status!;
@@ -301,7 +308,7 @@ class _GitPanelState extends State<GitPanel> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(status.branch.isEmpty ? 'detached' : status.branch,
+                            child: Text(status.branch.isEmpty ? tr(context, 'detached', 'без ветки') : status.branch,
                                 style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700, fontFamily: 'JetBrainsMono', fontSize: 13)),
                           ),
                           const SizedBox(width: 3),
@@ -309,7 +316,7 @@ class _GitPanelState extends State<GitPanel> {
                         ],
                       ),
                       Text(
-                        status.clean ? 'Clean working tree' : '${status.files.length} changed files',
+                        status.clean ? tr(context, 'Clean working tree', 'Рабочая копия чиста') : tr(context, '${status.files.length} changed files', 'Изменено файлов: ${status.files.length}'),
                         style: context.text.labelSmall?.copyWith(color: status.clean ? p.success : p.warning),
                       ),
                     ],
@@ -330,15 +337,15 @@ class _GitPanelState extends State<GitPanel> {
                 color: p.bg,
                 onSelected: (value) async {
                   final confirm = const {'fetch', 'pull', 'push'}.contains(value);
-                  if (confirm && !await _ask('$value?', 'Run git $value in this project?')) return;
+                  if (confirm && !await _ask('$value?', tr(context, 'Run git $value in this project?', 'Запустить git $value в этом проекте?'))) return;
                   await _git(value, confirm: confirm);
                 },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'fetch', child: Text('Fetch')),
-                  PopupMenuItem(value: 'pull', child: Text('Pull')),
-                  PopupMenuItem(value: 'push', child: Text('Push')),
-                  PopupMenuItem(value: 'stash', child: Text('Stash changes')),
-                  PopupMenuItem(value: 'stash-pop', child: Text('Pop stash')),
+                itemBuilder: (context) => [
+                  const PopupMenuItem(value: 'fetch', child: Text('Fetch')),
+                  const PopupMenuItem(value: 'pull', child: Text('Pull')),
+                  const PopupMenuItem(value: 'push', child: Text('Push')),
+                  PopupMenuItem(value: 'stash', child: Text(tr(context, 'Stash changes', 'Спрятать изменения'))),
+                  PopupMenuItem(value: 'stash-pop', child: Text(tr(context, 'Pop stash', 'Достать stash'))),
                 ],
               ),
             ],
@@ -365,7 +372,7 @@ class _GitPanelState extends State<GitPanel> {
                         child: Text(file.path, maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink)),
                       ),
-                      Text(file.staged ? 'staged' : 'working tree', style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5)),
+                      Text(file.staged ? tr(context, 'staged', 'в индексе') : tr(context, 'working tree', 'рабочая копия'), style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5)),
                       IconButton(
                         onPressed: () => _stage(file),
                         visualDensity: VisualDensity.compact,
@@ -381,12 +388,12 @@ class _GitPanelState extends State<GitPanel> {
             onPressed: _commitAll,
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg, minimumSize: const Size.fromHeight(46), shape: const StadiumBorder()),
             icon: const Icon(Icons.check_rounded, size: 17),
-            label: const Text('Commit all changes'),
+            label: Text(tr(context, 'Commit all changes', 'Закоммитить все изменения')),
           ),
         ],
         if (status.worktrees.length > 1) ...[
           const SizedBox(height: 22),
-          Text('Worktrees', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
+          Text(tr(context, 'Worktrees', 'Worktree'), style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
           const SizedBox(height: 6),
           ...status.worktrees.map(asMap).where((w) {
             final path = strOf(w['worktree']);
@@ -401,7 +408,7 @@ class _GitPanelState extends State<GitPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(strOf(w['branch']).isEmpty ? 'detached' : strOf(w['branch']),
+                      Text(strOf(w['branch']).isEmpty ? tr(context, 'detached', 'без ветки') : strOf(w['branch']),
                           style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
                       Text(path, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint)),
                     ],
@@ -417,7 +424,7 @@ class _GitPanelState extends State<GitPanel> {
         ],
         if (status.log.isNotEmpty) ...[
           const SizedBox(height: 22),
-          Text('Recent commits', style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
+          Text(tr(context, 'Recent commits', 'Недавние коммиты'), style: context.text.labelSmall?.copyWith(color: p.faint, letterSpacing: 0.8)),
           const SizedBox(height: 6),
           ...status.log.split('\n').where((line) => line.trim().isNotEmpty).take(8).map((line) {
             final parts = line.split('\t');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../core/i18n.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../common/controlled_dialog.dart';
@@ -58,7 +59,8 @@ class _SkillsScreenState extends State<SkillsScreen> {
         child: AlertDialog(
           backgroundColor: p.bg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(skill == null ? 'New skill' : 'Edit skill', style: context.text.headlineSmall),
+          title: Text(skill == null ? tr(context, 'New skill', 'Новый skill') : tr(context, 'Edit skill', 'Изменить skill'),
+              style: context.text.headlineSmall),
           content: SingleChildScrollView(
             child: SizedBox(
               width: 520,
@@ -68,7 +70,7 @@ class _SkillsScreenState extends State<SkillsScreen> {
                   TextField(
                     controller: name,
                     readOnly: skill != null,
-                    decoration: const InputDecoration(labelText: 'Name', hintText: 'release-checklist'),
+                    decoration: InputDecoration(labelText: tr(context, 'Name', 'Название'), hintText: 'release-checklist'),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -76,10 +78,11 @@ class _SkillsScreenState extends State<SkillsScreen> {
                     minLines: 8,
                     maxLines: 14,
                     style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'SKILL.md',
                       alignLabelWithHint: true,
-                      hintText: '---\ndescription: ...\n---\n\nInstructions for the model.',
+                      hintText: tr(context, '---\ndescription: ...\n---\n\nInstructions for the model.',
+                          '---\ndescription: ...\n---\n\nИнструкции для модели.'),
                     ),
                   ),
                 ],
@@ -87,11 +90,11 @@ class _SkillsScreenState extends State<SkillsScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
               style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-              child: const Text('Save'),
+              child: Text(tr(context, 'Save', 'Сохранить')),
             ),
           ],
         ),
@@ -123,14 +126,15 @@ class _SkillsScreenState extends State<SkillsScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Remove $name?', style: context.text.headlineSmall),
-        content: Text('The SKILL.md is deleted from ~/.freehand/skills.', style: context.text.bodySmall?.copyWith(color: p.muted)),
+        title: Text(tr(context, 'Remove $name?', 'Удалить $name?'), style: context.text.headlineSmall),
+        content: Text(tr(context, 'The SKILL.md is deleted from ~/.freehand/skills.', 'SKILL.md будет удалён из ~/.freehand/skills.'),
+            style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
-            child: const Text('Remove'),
+            child: Text(tr(context, 'Remove', 'Удалить')),
           ),
         ],
       ),
@@ -155,18 +159,19 @@ class _SkillsScreenState extends State<SkillsScreen> {
         title: const Text('Skills'),
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
         actions: [
-          IconButton(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), tooltip: 'New skill'),
+          IconButton(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), tooltip: tr(context, 'New skill', 'Новый skill')),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null
-              ? EmptyView(icon: Icons.extension_outlined, title: 'Could not load skills', message: _error)
+              ? EmptyView(icon: Icons.extension_outlined, title: tr(context, 'Could not load skills', 'Не удалось загрузить skills'), message: _error)
               : _skills.isEmpty
-                  ? const EmptyView(
+                  ? EmptyView(
                       icon: Icons.extension_outlined,
-                      title: 'No skills yet',
-                      message: 'A skill is a folder with a SKILL.md. Add one here or put it in ~/.freehand/skills.',
+                      title: tr(context, 'No skills yet', 'Skills пока нет'),
+                      message: tr(context, 'A skill is a folder with a SKILL.md. Add one here or put it in ~/.freehand/skills.',
+                          'Skill — это папка с файлом SKILL.md. Добавь его здесь или положи в ~/.freehand/skills.'),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),

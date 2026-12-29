@@ -143,7 +143,7 @@ class ShareCard extends StatelessWidget {
                     children: [
                       BrushMark(size: 14),
                       const SizedBox(width: 6),
-                      Text('Freehand on Android', style: context.text.labelSmall?.copyWith(color: p.faint)),
+                      Text(tr(context, 'Freehand on Android', 'Freehand для Android'), style: context.text.labelSmall?.copyWith(color: p.faint)),
                     ],
                   ),
                 ),

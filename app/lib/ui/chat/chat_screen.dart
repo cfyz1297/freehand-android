@@ -530,8 +530,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Column(
       children: [
         _TopBar(
-          title: chat?.session.displayTitle ?? 'New conversation',
-          subtitle: _subtitle(),
+          title: chat?.session.displayTitle ?? tr(context, 'New conversation', 'Новый разговор'),
+          subtitle: _subtitle(context),
           scrolled: _scrolled,
           onMenu: widget.onMenu,
           onWorkbench: widget.onOpenWorkbench,
@@ -673,7 +673,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   onSend: _send,
                   onStop: () => chat?.interrupt(),
                   busy: chat?.busy ?? false,
-                  model: state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? 'model'),
+                  model: state?.model.isNotEmpty == true ? state!.model : (widget.overview?.model ?? tr(context, 'model', 'модель')),
                   effort: state?.effort.isNotEmpty == true ? state!.effort : (widget.overview?.reasoningEffort ?? ''),
                   projectName: pathName(state?.project ?? chat?.cwd ?? widget.draftCwd ?? widget.overview?.cwd),
                   onModelTap: _pickModel,
@@ -812,13 +812,13 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  String _subtitle() {
+  String _subtitle(BuildContext context) {
     final state = chat?.state;
     if (state == null) return pathName(widget.draftCwd ?? widget.overview?.cwd);
     final parts = <String>[
       if (state.model.isNotEmpty) state.model,
       if (state.project != null) pathName(state.project),
-      if (chat!.busy) 'working',
+      if (chat!.busy) tr(context, 'working', 'работает'),
     ];
     return parts.join(' · ');
   }

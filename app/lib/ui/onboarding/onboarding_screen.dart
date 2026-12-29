@@ -188,7 +188,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                         width: 640,
                                         height: 420,
                                         child: SingleChildScrollView(
-                                          child: SelectableText(log.isEmpty ? 'The engine has not written a log yet.' : log,
+                                          child: SelectableText(log.isEmpty ? tr(context, 'The engine has not written a log yet.', 'Движок ещё не написал лог.') : log,
                                               style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.4)),
                                         ),
                                       ),

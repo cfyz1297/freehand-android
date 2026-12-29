@@ -74,7 +74,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 8, 6),
               child: Row(
                 children: [
-                  Expanded(child: Text('Add a connection', style: context.text.headlineSmall)),
+                  Expanded(child: Text(tr(context, 'Add a connection', 'Добавить подключение'), style: context.text.headlineSmall)),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
@@ -249,7 +249,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         child: AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(item == null ? 'New connection' : 'Edit connection', style: context.text.headlineSmall),
+        title: Text(item == null ? tr(context, 'New connection', 'Новое подключение') : tr(context, 'Edit connection', 'Изменить подключение'),
+            style: context.text.headlineSmall),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -260,18 +261,19 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
               children: [
                 Text('$provider · $auth', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10, color: p.faint)),
                 const SizedBox(height: 10),
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
+                TextField(controller: name, decoration: InputDecoration(labelText: tr(context, 'Name', 'Название'))),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: base,
                   keyboardType: TextInputType.url,
                   style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
-                  decoration: const InputDecoration(labelText: 'API base', hintText: 'https://…/v1'),
+                  decoration: InputDecoration(labelText: tr(context, 'API base', 'Базовый URL API'), hintText: 'https://…/v1'),
                   validator: (v) {
                     final text = (v ?? '').trim();
                     if (text.isEmpty) return null;
                     return safeHttpBase(text) == null
-                        ? 'Use https:// for a remote API (http:// only for localhost)'
+                        ? tr(context, 'Use https:// for a remote API (http:// only for localhost)',
+                            'Используй https:// для удалённого API (http:// только для localhost)')
                         : null;
                   },
                 ),
@@ -287,7 +289,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                         },
                   style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
                   decoration: InputDecoration(
-                    labelText: 'Default model',
+                    labelText: tr(context, 'Default model', 'Модель по умолчанию'),
                     suffixIcon: item == null ? null : const Icon(Icons.expand_more_rounded, size: 18),
                     helperText: item == null ? null : tr(context, 'Tap to choose from the provider list', 'Нажми, чтобы выбрать из списка провайдера'),
                   ),
@@ -297,8 +299,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   controller: key,
                   obscureText: true,
                   decoration: InputDecoration(
-                    labelText: auth == 'api_key' ? 'API key (optional)' : 'API key (not used for $auth)',
-                    helperText: item == null ? null : 'Leave blank to keep the current key',
+                    labelText: auth == 'api_key'
+                        ? tr(context, 'API key (optional)', 'API-ключ (необязательно)')
+                        : tr(context, 'API key (not used for $auth)', 'API-ключ (не используется для $auth)'),
+                    helperText: item == null
+                        ? null
+                        : tr(context, 'Leave blank to keep the current key', 'Оставь пустым, чтобы сохранить текущий ключ'),
                   ),
                 ),
               ],
@@ -307,14 +313,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () {
               if (!(formKey.currentState?.validate() ?? false)) return;
               Navigator.pop(context, true);
             },
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Save and use'),
+            child: Text(tr(context, 'Save and use', 'Сохранить и использовать')),
           ),
         ],
         ),
@@ -340,11 +346,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove connection?'),
-        content: Text('${strOf(item['name'])} is removed from Freehand. The stored key is deleted too.'),
+        title: Text(tr(context, 'Remove connection?', 'Удалить подключение?')),
+        content: Text(tr(context, '${strOf(item['name'])} is removed from Freehand. The stored key is deleted too.',
+            '${strOf(item['name'])} будет удалено из Freehand. Сохранённый ключ тоже удаляется.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(context, 'Remove', 'Удалить'))),
         ],
       ),
     );
@@ -357,14 +364,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Connections'),
+        title: Text(tr(context, 'Connections', 'Подключения')),
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-        actions: [IconButton(onPressed: _add, icon: const Icon(Icons.add_rounded), tooltip: 'Add a connection')],
+        actions: [IconButton(onPressed: _add, icon: const Icon(Icons.add_rounded), tooltip: tr(context, 'Add a connection', 'Добавить подключение'))],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null
-              ? EmptyView(icon: Icons.dns_outlined, title: 'Could not load connections', message: _error)
+              ? EmptyView(icon: Icons.dns_outlined, title: tr(context, 'Could not load connections', 'Не удалось загрузить подключения'), message: _error)
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                   itemCount: items.length,
@@ -383,7 +390,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                         [
                           strOf(config['model'], strOf(item['default_model'])),
                           strOf(config['api_base'], strOf(config['provider'])),
-                          if (credential['ready'] != true) 'key missing',
+                          if (credential['ready'] != true) tr(context, 'key missing', 'нет ключа'),
                         ].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -405,12 +412,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                           ),
                           if (!active)
                             IconButton(
-                              tooltip: 'Use for new conversations',
+                              tooltip: tr(context, 'Use for new conversations', 'Использовать для новых разговоров'),
                               onPressed: () => _mutate({'operation': 'activate', 'id': item['id']}),
                               icon: const Icon(Icons.play_circle_outline_rounded, size: 19),
                             ),
                           IconButton(
-                            tooltip: 'Remove',
+                            tooltip: tr(context, 'Remove', 'Удалить'),
                             onPressed: () => _delete(item),
                             icon: Icon(Icons.delete_outline_rounded, size: 18, color: p.danger),
                           ),

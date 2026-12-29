@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../common/controlled_dialog.dart';
@@ -31,16 +32,19 @@ Future<(String, String)?> showModelPicker(
               children: [
                 Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
                 const SizedBox(height: 20),
-                Text('Model', style: context.text.headlineMedium),
+                Text(tr(context, 'Model', 'Модель'), style: context.text.headlineMedium),
                 const SizedBox(height: 4),
-                Text('The strongest model you have access to gets the most out of Freehand.',
+                Text(tr(context, 'The strongest model you have access to gets the most out of Freehand.',
+                        'Самая сильная доступная модель раскроет Freehand лучше всего.'),
                     style: context.text.bodySmall?.copyWith(color: p.muted)),
                 const SizedBox(height: 14),
                 if (models.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(14)),
-                    child: Text('No model list yet. Add a key first; the current model is "$selected".',
+                    child: Text(
+                        tr(context, 'No model list yet. Add a key first; the current model is "$selected".',
+                            'Списка моделей пока нет. Сначала добавь ключ; текущая модель — "$selected".'),
                         style: context.text.bodySmall?.copyWith(color: p.muted)),
                   )
                 else
@@ -87,7 +91,7 @@ Future<(String, String)?> showModelPicker(
                   ),
                 if (allEfforts.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text('Reasoning effort', style: context.text.labelMedium?.copyWith(color: p.muted)),
+                  Text(tr(context, 'Reasoning effort', 'Глубина рассуждений'), style: context.text.labelMedium?.copyWith(color: p.muted)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 7,
@@ -112,7 +116,7 @@ Future<(String, String)?> showModelPicker(
                 FilledButton(
                   onPressed: () => Navigator.pop(context, (selected, selectedEffort)),
                   style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg, minimumSize: const Size.fromHeight(50), shape: const StadiumBorder()),
-                  child: const Text('Use this model'),
+                  child: Text(tr(context, 'Use this model', 'Использовать эту модель')),
                 ),
               ],
             ),
@@ -138,16 +142,22 @@ Future<(String?, bool)?> showProjectPicker(BuildContext context, Overview? overv
             children: [
               Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: p.hairline, borderRadius: BorderRadius.circular(99)))),
               const SizedBox(height: 20),
-              Text('Work in', style: context.text.headlineMedium),
+              Text(tr(context, 'Work in', 'Работать в'), style: context.text.headlineMedium),
               const SizedBox(height: 4),
-              Text('A project is a folder the agent can read and change.',
+              Text(tr(context, 'A project is a folder the agent can read and change.',
+                      'Проект — это папка, которую агент может читать и изменять.'),
                   style: context.text.bodySmall?.copyWith(color: p.muted)),
               const SizedBox(height: 12),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    _projectRow(context, icon: Icons.inbox_outlined, title: 'No project', subtitle: 'A private workspace for one conversation', active: currentPath == null, onTap: () => Navigator.pop(context, (null, true))),
+                    _projectRow(context,
+                        icon: Icons.inbox_outlined,
+                        title: tr(context, 'No project', 'Без проекта'),
+                        subtitle: tr(context, 'A private workspace for one conversation', 'Личное рабочее пространство для одного разговора'),
+                        active: currentPath == null,
+                        onTap: () => Navigator.pop(context, (null, true))),
                     ...?overview?.projects.map((project) => _projectRow(
                           context,
                           icon: Icons.folder_outlined,
@@ -166,7 +176,7 @@ Future<(String?, bool)?> showProjectPicker(BuildContext context, Overview? overv
                   if (path != null && context.mounted) Navigator.pop(context, (path, false));
                 },
                 icon: const Icon(Icons.create_new_folder_outlined, size: 16),
-                label: const Text('Add a folder'),
+                label: Text(tr(context, 'Add a folder', 'Добавить папку')),
               ),
             ],
           ),
@@ -186,12 +196,13 @@ Future<String?> _askFolder(BuildContext context, {required String initial}) asyn
       child: AlertDialog(
       backgroundColor: p.bg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text('Folder inside the phone', style: context.text.headlineSmall),
+      title: Text(tr(context, 'Folder inside the phone', 'Папка на телефоне'), style: context.text.headlineSmall),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('The path must exist inside Freehand\'s Linux environment.',
+          Text(tr(context, 'The path must exist inside Freehand\'s Linux environment.',
+                  'Путь должен существовать в Linux-окружении Freehand.'),
               style: context.text.bodySmall?.copyWith(color: p.muted)),
           const SizedBox(height: 12),
           TextField(
@@ -207,11 +218,11 @@ Future<String?> _askFolder(BuildContext context, {required String initial}) asyn
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
         FilledButton(
           onPressed: () => Navigator.pop(context, controller.text.trim()),
           style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-          child: const Text('Use folder'),
+          child: Text(tr(context, 'Use folder', 'Использовать папку')),
         ),
       ],
       ),

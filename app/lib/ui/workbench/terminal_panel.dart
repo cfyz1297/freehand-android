@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/chat_controller.dart';
@@ -111,7 +112,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
   Widget build(BuildContext context) {
     final p = context.colors;
     if (_starting) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    if (_error != null) return EmptyView(icon: Icons.terminal_rounded, title: 'No terminal', message: _error);
+    if (_error != null) return EmptyView(icon: Icons.terminal_rounded, title: tr(context, 'No terminal', 'Нет терминала'), message: _error);
     return Column(
       children: [
         Expanded(
@@ -129,7 +130,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
             children: [
               if (_scripts.isNotEmpty)
                 PopupMenuButton<String>(
-                  tooltip: 'Run project script',
+                  tooltip: tr(context, 'Run project script', 'Запустить скрипт проекта'),
                   icon: Icon(Icons.play_circle_outline_rounded, size: 19, color: p.accent),
                   color: p.bg,
                   onSelected: (command) => _send('$command\r'),

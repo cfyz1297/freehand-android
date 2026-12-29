@@ -122,7 +122,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                                   children: [
                                     Text(strOf(row['id']), style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink)),
                                     Text(
-                                      '${fileSize(intOf(row['bytes']))} · ${intOf(row['files'])} files · $owners sessions',
+                                      tr(context,
+                                          '${fileSize(intOf(row['bytes']))} · ${intOf(row['files'])} files · $owners sessions',
+                                          '${fileSize(intOf(row['bytes']))} · файлов: ${intOf(row['files'])} · сессий: $owners'),
                                       style: context.text.labelSmall?.copyWith(color: p.muted, fontSize: 10),
                                     ),
                                   ],

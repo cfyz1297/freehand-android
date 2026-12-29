@@ -213,6 +213,7 @@ class _SessionDrawerState extends State<SessionDrawer> {
       }
       return;
     }
+    final subject = tr(context, 'Freehand conversations', 'Разговоры Freehand');
     await _run(() async {
       final exports = <ChatExport>[];
       for (final row in rows) {
@@ -223,7 +224,7 @@ class _SessionDrawerState extends State<SessionDrawer> {
       final zip = buildChatHistoryZip(exports);
       await Share.shareXFiles(
         [XFile.fromData(zip, name: 'freehand-chats.zip', mimeType: 'application/zip')],
-        subject: 'Freehand conversations',
+        subject: subject,
       );
       if (mounted) _clearSelection();
     });

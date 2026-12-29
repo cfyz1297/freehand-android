@@ -247,7 +247,8 @@ class _Meter extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              tr(context, 'Resets ${_resetText(reset.millisecondsSinceEpoch / 1000)}', 'Сброс ${_resetText(reset.millisecondsSinceEpoch / 1000)}'),
+              tr(context, 'Resets ${_resetText(context, reset.millisecondsSinceEpoch / 1000)}',
+                  'Сброс ${_resetText(context, reset.millisecondsSinceEpoch / 1000)}'),
               style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5),
             ),
           ),
@@ -324,13 +325,13 @@ class _LimitCard extends StatelessWidget {
   }
 }
 
-String _resetText(double epochSeconds) {
+String _resetText(BuildContext context, double epochSeconds) {
   final at = DateTime.fromMillisecondsSinceEpoch((epochSeconds * 1000).toInt());
   final diff = at.difference(DateTime.now());
-  if (diff.isNegative || diff.inMinutes < 1) return 'soon';
-  if (diff.inMinutes < 60) return 'in ${diff.inMinutes}m';
-  if (diff.inHours < 24) return 'in ${diff.inHours}h';
-  return 'in ${diff.inDays}d';
+  if (diff.isNegative || diff.inMinutes < 1) return tr(context, 'soon', 'скоро');
+  if (diff.inMinutes < 60) return tr(context, 'in ${diff.inMinutes}m', 'через ${diff.inMinutes} мин');
+  if (diff.inHours < 24) return tr(context, 'in ${diff.inHours}h', 'через ${diff.inHours} ч');
+  return tr(context, 'in ${diff.inDays}d', 'через ${diff.inDays} д');
 }
 
 class _WindowBar extends StatelessWidget {
@@ -367,7 +368,7 @@ class _WindowBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              tr(context, 'Resets ${_resetText(resets)}', 'Сброс ${_resetText(resets)}'),
+              tr(context, 'Resets ${_resetText(context, resets)}', 'Сброс ${_resetText(context, resets)}'),
               style: context.text.labelSmall?.copyWith(color: p.faint, fontSize: 9.5),
             ),
           ),

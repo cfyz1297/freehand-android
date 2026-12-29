@@ -83,7 +83,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              [if (chat.session.project.isNotEmpty) chat.session.project, if (s != null) _ago(s), if (s?.model.isNotEmpty == true) s!.model]
+              [if (chat.session.project.isNotEmpty) chat.session.project, if (s != null) _ago(context, s), if (s?.model.isNotEmpty == true) s!.model]
                   .where((e) => e.isNotEmpty)
                   .join(' · '),
               style: context.text.bodySmall?.copyWith(color: p.muted),
@@ -107,7 +107,7 @@ class _SessionSheetState extends State<_SessionSheet> {
             ),
             _Action(
               icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-              label: pinned ? 'Unpin conversation' : 'Pin conversation',
+              label: pinned ? tr(context, 'Unpin conversation', 'Открепить разговор') : tr(context, 'Pin conversation', 'Закрепить разговор'),
               onTap: _busy
                   ? null
                   : () => _guard(() async {
@@ -125,7 +125,7 @@ class _SessionSheetState extends State<_SessionSheet> {
                         await widget.app.refresh();
                         if (context.mounted) {
                           Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Branched into $id')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Branched into $id', 'Создана ветка $id'))));
                         }
                       }),
             ),
@@ -154,7 +154,7 @@ class _SessionSheetState extends State<_SessionSheet> {
                         await Clipboard.setData(ClipboardData(text: md));
                         if (context.mounted) {
                           Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Conversation copied')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Conversation copied', 'Разговор скопирован'))));
                         }
                       }),
             ),
@@ -218,10 +218,10 @@ class _SessionSheetState extends State<_SessionSheet> {
     );
   }
 
-  String _ago(SessionState s) {
+  String _ago(BuildContext context, SessionState s) {
     final at = s.since;
     if (at == null) return '';
-    return '${relativeTime(at)} ago';
+    return tr(context, '${relativeTime(at)} ago', '${relativeTime(at)} назад');
   }
 
   Future<void> _undo(BuildContext context) async {
@@ -243,7 +243,7 @@ class _SessionSheetState extends State<_SessionSheet> {
   Future<void> _rewind(BuildContext context) async {
     final messages = chat.timeline.entries.whereType<UserEntry>().where((e) => e.n != null).toList();
     if (messages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('There is nothing to rewind yet')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'There is nothing to rewind yet', 'Пока нечего откатывать'))));
       return;
     }
     final p = context.colors;

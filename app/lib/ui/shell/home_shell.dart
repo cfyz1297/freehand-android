@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/api_client.dart';
 import '../../data/models.dart';
@@ -128,9 +129,9 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _sendDraft(String text, String mode, List<Map<String, String>> images) async {
     final app = context.read<AppState>();
     final api = app.api;
-    if (api == null) throw ApiException('Freehand is not connected');
+    if (api == null) throw ApiException(tr(context, 'Freehand is not connected', 'Freehand не подключён'));
     if (app.overview?.ready != true) {
-      throw ApiException('Add a model key first');
+      throw ApiException(tr(context, 'Add a model key first', 'Сначала добавь ключ модели'));
     }
     ChatController? chat;
     var cwd = _draftCwd;
@@ -139,14 +140,14 @@ class _HomeShellState extends State<HomeShell> {
     } on ApiException catch (e) {
       if (e.needsTrust && e.project != null) {
         if (!mounted) return;
-        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
+        if (!identical(app.api, api)) throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
         final trusted = await _askTrust(e.project!);
         if (!mounted) return;
-        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
+        if (!identical(app.api, api)) throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
         if (!trusted) rethrow;
         await api.trust(e.project!);
         if (!mounted) return;
-        if (!identical(app.api, api)) throw ApiException('The connection changed while sending the message');
+        if (!identical(app.api, api)) throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
         cwd = e.project;
         chat = await app.createSession(cwd: cwd);
       } else {
@@ -156,17 +157,17 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     final created = chat;
     if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
-      throw ApiException('The connection changed while sending the message');
+      throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
     }
     if (_draftModel != null) await created.configure('model', _draftModel);
     if (!mounted) return;
     if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
-      throw ApiException('The connection changed while sending the message');
+      throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
     }
     if (_draftEffort != null) await created.configure('reasoning_effort', _draftEffort);
     if (!mounted) return;
     if (!identical(app.api, api) || !identical(app.chat(created.id), created)) {
-      throw ApiException('The connection changed while sending the message');
+      throw ApiException(tr(context, 'The connection changed while sending the message', 'Подключение изменилось во время отправки сообщения'));
     }
     app.setActiveChat(created);
     setState(() => _chat = created);
@@ -183,17 +184,18 @@ class _HomeShellState extends State<HomeShell> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Trust this folder?', style: context.text.headlineSmall),
+        title: Text(tr(context, 'Trust this folder?', 'Доверять этой папке?'), style: context.text.headlineSmall),
         content: Text(
-          'Freehand will read and may change files in\n$path.\n\nOnly continue for a project you own or trust.',
+          tr(context, 'Freehand will read and may change files in\n$path.\n\nOnly continue for a project you own or trust.',
+              'Freehand будет читать и может менять файлы в\n$path.\n\nПродолжай только для проекта, которым владеешь или которому доверяешь.'),
           style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.5),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-            child: const Text('Trust folder'),
+            child: Text(tr(context, 'Trust folder', 'Доверять папке')),
           ),
         ],
       ),
@@ -267,7 +269,7 @@ class _HomeShellState extends State<HomeShell> {
   void _openWorkbench() {
     final c = _chat;
     if (c == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start a conversation to open its workbench')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Start a conversation to open its workbench', 'Начни разговор, чтобы открыть workbench'))));
       return;
     }
     showWorkbenchSheet(context, chat: c);
@@ -291,7 +293,7 @@ class _HomeShellState extends State<HomeShell> {
       draftCwd: _draftCwd,
       onDraftSend: _sendDraft,
       onProject: _chat == null ? _changeDraftProject : (_) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start a new conversation to switch projects')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Start a new conversation to switch projects', 'Начни новый разговор, чтобы сменить проект'))));
       },
       onMenu: () => _scaffold.currentState?.openDrawer(),
       onSettings: _openSettings,

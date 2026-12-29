@@ -119,15 +119,23 @@ class _ProviderSheetState extends State<_ProviderSheet> {
           child: AlertDialog(
           backgroundColor: p.bg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(replace ? 'Change ${credential.label}' : credential.label, style: context.text.headlineSmall),
+          title: Text(
+              replace
+                  ? tr(context, 'Change ${credential.label}', 'Изменить ${credential.label}')
+                  : credential.label,
+              style: context.text.headlineSmall),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 replace
-                    ? 'Paste a new API key to replace the saved one. It is stored in Freehand\'s private folder on this phone.'
-                    : 'Paste the API key. It is stored in Freehand\'s private folder on this phone, never in a cloud account.',
+                    ? tr(context,
+                        'Paste a new API key to replace the saved one. It is stored in Freehand\'s private folder on this phone.',
+                        'Вставь новый API-ключ вместо сохранённого. Он хранится в приватной папке Freehand на этом телефоне.')
+                    : tr(context,
+                        'Paste the API key. It is stored in Freehand\'s private folder on this phone, never in a cloud account.',
+                        'Вставь API-ключ. Он хранится в приватной папке Freehand на этом телефоне, а не в облачном аккаунте.'),
                 style: context.text.bodySmall?.copyWith(color: p.muted),
               ),
               const SizedBox(height: 14),
@@ -148,11 +156,11 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel', 'Отмена'))),
             FilledButton(
               onPressed: () => Navigator.pop(context, controller.text.trim()),
               style: FilledButton.styleFrom(backgroundColor: p.ink, foregroundColor: p.bg),
-              child: const Text('Save'),
+              child: Text(tr(context, 'Save', 'Сохранить')),
             ),
           ],
           ),
@@ -199,15 +207,17 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(signIn ? 'Sign out?' : 'Remove API key?'),
+        title: Text(signIn ? tr(context, 'Sign out?', 'Выйти?') : tr(context, 'Remove API key?', 'Удалить API-ключ?')),
         content: Text(signIn
-            ? '${credential.label} will be signed out on this phone.'
-            : '${credential.label} will be removed from this phone.'),
+            ? tr(context, '${credential.label} will be signed out on this phone.',
+                '${credential.label}: вход будет выполнен заново на этом телефоне.')
+            : tr(context, '${credential.label} will be removed from this phone.',
+                '${credential.label} будет удалён с этого телефона.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(signIn ? 'Sign out' : 'Remove'),
+            child: Text(signIn ? tr(context, 'Sign out', 'Выйти') : tr(context, 'Remove', 'Удалить')),
           ),
         ],
       ),
@@ -237,12 +247,13 @@ class _ProviderSheetState extends State<_ProviderSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove all API keys?'),
-        content: const Text(
-            'All saved API keys, sign-ins and per-connection keys on this phone will be removed. Conversations and local files stay.'),
+        title: Text(tr(context, 'Remove all API keys?', 'Удалить все API-ключи?')),
+        content: Text(tr(context,
+            'All saved API keys, sign-ins and per-connection keys on this phone will be removed. Conversations and local files stay.',
+            'Все сохранённые API-ключи, входы и ключи подключений на этом телефоне будут удалены. Разговоры и локальные файлы останутся.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove all')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(context, 'Remove all', 'Удалить все'))),
         ],
       ),
     );
@@ -301,12 +312,18 @@ class _ProviderSheetState extends State<_ProviderSheet> {
       _busy = true;
       _error = null;
     });
+    final couldNotStart = tr(context, 'The sign-in could not start', 'Не удалось начать вход');
+    final notHttp = tr(context, 'The sign-in link is not an http(s) address', 'Ссылка входа не является http(s) адресом');
     try {
       final result = asMap(await widget.state.api!.post('/api/login', {'service': credential.id}));
       final signin = asMap(result['signin']);
       final url = strOf(signin['url']);
-      if (url.isEmpty) throw StateError(strOf(signin['error'], 'The sign-in could not start'));
-      if (!await openExternalUrl(url)) throw StateError('The sign-in link is not an http(s) address');
+      if (url.isEmpty) {
+        throw StateError(strOf(signin['error'], couldNotStart));
+      }
+      if (!await openExternalUrl(url)) {
+        throw StateError(notHttp);
+      }
       for (var i = 0; i < 90; i++) {
         await Future<void>.delayed(const Duration(seconds: 2));
         await widget.state.refresh();
@@ -362,7 +379,10 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                 children: [
                   Text(c.label, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                   Text(
-                    c.present ? 'Connected${c.detail.isNotEmpty ? ' · ${c.detail}' : ''}' : (isSignIn ? 'Sign in in the browser' : 'Not connected'),
+                    c.present
+                        ? tr(context, 'Connected${c.detail.isNotEmpty ? ' · ${c.detail}' : ''}',
+                            'Подключено${c.detail.isNotEmpty ? ' · ${c.detail}' : ''}')
+                        : (isSignIn ? tr(context, 'Sign in in the browser', 'Войди в браузере') : tr(context, 'Not connected', 'Не подключено')),
                     style: context.text.labelSmall?.copyWith(color: c.present ? p.success : p.faint),
                   ),
                 ],
@@ -371,7 +391,7 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             if (c.present) StatusDot(color: p.success, size: 6),
             if (c.present && !googleSignIn)
               PopupMenuButton<String>(
-                tooltip: 'API key actions',
+                tooltip: tr(context, 'API key actions', 'Действия с API-ключом'),
                 enabled: !_busy,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -390,10 +410,12 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                   }
                 },
                 itemBuilder: (context) => [
-                  if (isSignIn) const PopupMenuItem(value: 'signin', child: Text('Sign in again')),
-                  if (!isSignIn) const PopupMenuItem(value: 'change', child: Text('Change key')),
+                  if (isSignIn) PopupMenuItem(value: 'signin', child: Text(tr(context, 'Sign in again', 'Войти снова'))),
+                  if (!isSignIn) PopupMenuItem(value: 'change', child: Text(tr(context, 'Change key', 'Сменить ключ'))),
                   if (_canRemove(c))
-                    PopupMenuItem(value: 'remove', child: Text(isSignIn ? 'Sign out' : 'Remove key')),
+                    PopupMenuItem(
+                        value: 'remove',
+                        child: Text(isSignIn ? tr(context, 'Sign out', 'Выйти') : tr(context, 'Remove key', 'Удалить ключ'))),
                 ],
               )
             else if (!c.present)
@@ -452,7 +474,7 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             child: Text(tr(context, 'Model', 'Модель'), style: context.text.labelSmall?.copyWith(color: p.accent)),
           ),
           IconButton(
-            tooltip: 'Edit connection',
+            tooltip: tr(context, 'Edit connection', 'Изменить подключение'),
             onPressed: _busy ? null : _openConnections,
             icon: const Icon(Icons.edit_outlined, size: 17),
           ),
@@ -481,12 +503,13 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             const SizedBox(height: 20),
             Row(
               children: [
-                Expanded(child: Text('Models & keys', style: context.text.headlineMedium)),
+                Expanded(child: Text(tr(context, 'Models & keys', 'Модели и ключи'), style: context.text.headlineMedium)),
                 if (_busy) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
               ],
             ),
             const SizedBox(height: 4),
-            Text('Freehand uses the model you sign in with. Keys never leave this phone.',
+            Text(tr(context, 'Freehand uses the model you sign in with. Keys never leave this phone.',
+                    'Freehand использует модель, в которую ты вошёл. Ключи не покидают этот телефон.'),
                 style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.45)),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -530,8 +553,10 @@ class _ProviderSheetState extends State<_ProviderSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('OpenCode / custom key', style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                          Text('OpenAI-compatible subscription, Ollama, gateway…', style: context.text.labelSmall?.copyWith(color: p.muted)),
+                          Text(tr(context, 'OpenCode / custom key', 'OpenCode / свой ключ'),
+                              style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          Text(tr(context, 'OpenAI-compatible subscription, Ollama, gateway…', 'OpenAI-совместимая подписка, Ollama, шлюз…'),
+                              style: context.text.labelSmall?.copyWith(color: p.muted)),
                         ],
                       ),
                     ),
@@ -542,7 +567,7 @@ class _ProviderSheetState extends State<_ProviderSheet> {
             ),
             TextButton(
               onPressed: _busy ? null : _refresh,
-              child: const Text('Refresh'),
+              child: Text(tr(context, 'Refresh', 'Обновить')),
             ),
             Wrap(
               alignment: WrapAlignment.center,
@@ -595,6 +620,7 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
   }
 
   Future<void> _loadModels() async {
+    final couldNotLoad = tr(context, 'Could not load models', 'Не удалось загрузить модели');
     final base = _base.text.trim().replaceAll(RegExp(r'/+$'), '');
     if (base.isEmpty) {
       setState(() => _error = tr(context, 'Enter the API base URL first.', 'Сначала укажи API base URL.'));
@@ -626,7 +652,7 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
           lastError = e;
         }
       }
-      if (response == null) throw lastError ?? StateError('Could not load models');
+      if (response == null) throw lastError ?? StateError(couldNotLoad);
       final data = asMap(jsonDecode(response.body));
       final raw = asList(data['data']).isNotEmpty ? asList(data['data']) : asList(data['models']);
       final items = raw.map(asMap).where((m) {
@@ -754,7 +780,7 @@ class _CustomConnectionDialogState extends State<_CustomConnectionDialog> {
                 keyboardType: TextInputType.url,
                 style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11, color: p.ink),
                 decoration: InputDecoration(
-                  labelText: 'API base',
+                  labelText: tr(context, 'API base', 'Базовый URL API'),
                   hintText: 'https://opencode.ai/inference/go/openai/v1',
                   helperText: tr(context, 'Go: /inference/go/openai/v1 · Console: /inference/openai/v1', 'Go: /inference/go/openai/v1 · Console: /inference/openai/v1'),
                 ),
@@ -889,7 +915,7 @@ class _ModelListSheetState extends State<_ModelListSheet> {
                       size: 19, color: selected ? p.accent : p.muted),
                   title: Text(name, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    [id, if (limit > 0) '${compactTokens(limit)} context'].join(' · '),
+                    [id, if (limit > 0) tr(context, '${compactTokens(limit)} context', 'контекст ${compactTokens(limit)}')].join(' · '),
                     style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9.5, color: p.faint),
                   ),
                   onTap: () => Navigator.pop(context, id),

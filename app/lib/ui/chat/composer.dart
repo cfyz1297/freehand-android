@@ -302,7 +302,9 @@ class _ComposerState extends State<Composer> {
                       style: context.text.bodyLarge?.copyWith(fontSize: 15.5, height: 1.45),
                       cursorColor: p.accent,
                       decoration: InputDecoration(
-                        hintText: widget.hint,
+                        hintText: widget.hint == 'Ask anything, or describe a task'
+                            ? tr(context, 'Ask anything, or describe a task', 'Спроси что угодно или опиши задачу')
+                            : widget.hint,
                         isDense: true,
                         contentPadding: const EdgeInsets.only(bottom: 10),
                       ),

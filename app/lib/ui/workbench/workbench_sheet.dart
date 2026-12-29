@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/url_utils.dart';
 import '../../data/models.dart';
@@ -84,7 +85,12 @@ class _WorkbenchState extends State<_Workbench> with SingleTickerProviderStateMi
               labelColor: p.ink,
               unselectedLabelColor: p.faint,
               labelStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 12.5, fontWeight: FontWeight.w700),
-              tabs: const [Tab(text: 'Files'), Tab(text: 'Changes'), Tab(text: 'Git'), Tab(text: 'Terminal')],
+              tabs: [
+                Tab(text: tr(context, 'Files', 'Файлы')),
+                Tab(text: tr(context, 'Changes', 'Изменения')),
+                const Tab(text: 'Git'),
+                Tab(text: tr(context, 'Terminal', 'Терминал')),
+              ],
             ),
             Expanded(
               child: TabBarView(
@@ -178,7 +184,7 @@ class _FilesTabState extends State<_FilesTab> {
         final bytes = await widget.chat.api.downloadBytes(widget.chat.id, entry.path);
         if (mounted) await _showPdf(context, entry.name, bytes);
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$kind preview is not available yet')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, '$kind preview is not available yet', 'Предпросмотр для $kind пока недоступен'))));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -189,7 +195,7 @@ class _FilesTabState extends State<_FilesTab> {
   Widget build(BuildContext context) {
     final p = context.colors;
     if (_loading && _list == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    if (_error != null) return EmptyView(icon: Icons.folder_off_outlined, title: 'Could not open files', message: _error);
+    if (_error != null) return EmptyView(icon: Icons.folder_off_outlined, title: tr(context, 'Could not open files', 'Не удалось открыть файлы'), message: _error);
     final items = _list?.items ?? const <FileEntry>[];
     return Column(
       children: [
@@ -198,7 +204,7 @@ class _FilesTabState extends State<_FilesTab> {
           child: Row(
             children: [
               if (_stack.isNotEmpty)
-                IconButton(onPressed: _back, icon: const Icon(Icons.arrow_upward_rounded, size: 18), tooltip: 'Up'),
+                IconButton(onPressed: _back, icon: const Icon(Icons.arrow_upward_rounded, size: 18), tooltip: tr(context, 'Up', 'Вверх')),
               Expanded(
                 child: Text(_path ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, color: p.faint)),
@@ -209,7 +215,7 @@ class _FilesTabState extends State<_FilesTab> {
         ),
         Expanded(
           child: items.isEmpty
-              ? const EmptyView(icon: Icons.folder_open_rounded, title: 'This folder is empty', message: 'The agent creates files here as it works.')
+              ? EmptyView(icon: Icons.folder_open_rounded, title: tr(context, 'This folder is empty', 'Эта папка пуста'), message: tr(context, 'The agent creates files here as it works.', 'Агент создаёт здесь файлы по ходу работы.'))
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
                   itemCount: items.length,
@@ -270,12 +276,12 @@ Future<void> _showText(BuildContext context, String name, String text, {String p
                 Expanded(child: Text(name, style: context.text.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 if (previewUrl.isNotEmpty)
                   IconButton(
-                    tooltip: 'Open in browser',
+                    tooltip: tr(context, 'Open in browser', 'Открыть в браузере'),
                     onPressed: externalHttpUri(previewUrl) == null ? null : () => openExternalUrl(previewUrl),
                     icon: const Icon(Icons.open_in_browser_rounded, size: 20),
                   ),
                 IconButton(
-                  tooltip: 'Share file',
+                  tooltip: tr(context, 'Share file', 'Поделиться файлом'),
                   onPressed: () => _shareFile(name, bytes),
                   icon: const Icon(Icons.ios_share_rounded, size: 20),
                 ),
@@ -324,7 +330,7 @@ Future<void> _showPdf(BuildContext context, String name, Uint8List bytes) async 
               children: [
                 Expanded(child: Text(name, style: context.text.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 IconButton(
-                  tooltip: 'Share PDF',
+                  tooltip: tr(context, 'Share PDF', 'Поделиться PDF'),
                   onPressed: () => _shareFile(name, bytes),
                   icon: const Icon(Icons.ios_share_rounded, size: 20),
                 ),
@@ -385,11 +391,11 @@ class _ChangesTabState extends State<_ChangesTab> {
   Widget build(BuildContext context) {
     final p = context.colors;
     if (_loading) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    if (_error != null) return EmptyView(icon: Icons.difference_outlined, title: 'Could not read changes', message: _error);
+    if (_error != null) return EmptyView(icon: Icons.difference_outlined, title: tr(context, 'Could not read changes', 'Не удалось прочитать изменения'), message: _error);
     final patch = _changes?.patch ?? '';
     if (patch.trim().isEmpty) {
-      return const EmptyView(icon: Icons.difference_outlined, title: 'No changes yet',
-          message: 'Files the agent changes during this conversation appear here.');
+      return EmptyView(icon: Icons.difference_outlined, title: tr(context, 'No changes yet', 'Изменений пока нет'),
+          message: tr(context, 'Files the agent changes during this conversation appear here.', 'Файлы, которые агент меняет в этом разговоре, появятся здесь.'));
     }
     final lines = patch.split('\n');
     return Column(
@@ -398,7 +404,7 @@ class _ChangesTabState extends State<_ChangesTab> {
           padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
           child: Row(
             children: [
-              Text('${_changes?.files.length ?? 0} files', style: context.text.labelSmall?.copyWith(color: p.muted)),
+              Text(tr(context, '${_changes?.files.length ?? 0} files', 'Файлов: ${_changes?.files.length ?? 0}'), style: context.text.labelSmall?.copyWith(color: p.muted)),
               const Spacer(),
               IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 18)),
             ],

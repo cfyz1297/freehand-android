@@ -79,7 +79,7 @@ class SettingsScreen extends StatelessWidget {
                     running: runtime.running,
                     phase: runtime.phase,
                     version: app.appVersion.isNotEmpty ? app.appVersion : (runtime.version ?? ''),
-                    account: account.isEmpty ? 'No model connected' : account.map((c) => c.label).join(', '),
+                    account: account.isEmpty ? tr(context, 'No model connected', 'Модель не подключена') : account.map((c) => c.label).join(', '),
                     onTap: () => showProviderSheet(context, app),
                   ),
                   const SizedBox(height: 24),
@@ -118,9 +118,9 @@ class SettingsScreen extends StatelessWidget {
                         icon: Icons.brightness_6_outlined,
                         title: tr(context, 'Theme', 'Тема'),
                         value: switch (app.themeMode) {
-                          ThemeMode.light => 'Light',
-                          ThemeMode.dark => 'Dark',
-                          ThemeMode.system => 'System',
+                          ThemeMode.light => tr(context, 'Light', 'Светлая'),
+                          ThemeMode.dark => tr(context, 'Dark', 'Тёмная'),
+                          ThemeMode.system => tr(context, 'System', 'Системная'),
                         },
                         onTap: () => _theme(context, app),
                       ),
@@ -275,7 +275,7 @@ class SettingsScreen extends StatelessWidget {
                         title: tr(context, 'Local runtime', 'Локальная среда'),
                         subtitle: 'Ubuntu · Python 3.12 · PRoot',
                         trailing: StatusChip(
-                          label: _phase(runtime.phase),
+                          label: _phase(context, runtime.phase),
                           color: runtime.running ? p.success : runtime.failed ? p.danger : p.warning,
                           pulse: runtime.busy,
                         ),
@@ -386,14 +386,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   SettingsSection(
                     title: tr(context, 'Connection', 'Подключение'),
-                    footer: app.manual
-                        ? 'This app talks to a Freehand server instead of the on-device engine.'
-                        : 'The app is using its own on-device engine.',
-                    children: [
-                      SettingsRow(
-                        icon: Icons.dns_outlined,
-                        title: app.manual ? 'Server connection' : 'Connect to a server',
-                        subtitle: app.manual ? (runtime.url ?? '') : 'Drive Freehand on a computer or VPS',
+                      footer: app.manual
+                        ? tr(context, 'This app talks to a Freehand server instead of the on-device engine.',
+                            'Приложение общается с сервером Freehand вместо локального движка.')
+                        : tr(context, 'The app is using its own on-device engine.', 'Приложение использует собственный локальный движок.'),
+                      children: [
+                        SettingsRow(
+                          icon: Icons.dns_outlined,
+                          title: app.manual
+                              ? tr(context, 'Server connection', 'Подключение к серверу')
+                              : tr(context, 'Connect to a server', 'Подключиться к серверу'),
+                          subtitle: app.manual
+                              ? (runtime.url ?? '')
+                              : tr(context, 'Drive Freehand on a computer or VPS', 'Запусти Freehand на компьютере или VPS'),
                         onTap: () => showConnectServerSheet(context),
                       ),
                       if (app.manual)
@@ -411,7 +416,8 @@ class SettingsScreen extends StatelessWidget {
                       SettingsRow(
                         icon: Icons.info_outline_rounded,
                         title: tr(context, 'Freehand for Android', 'Freehand для Android'),
-                        subtitle: 'Python agent ${settings?.version ?? runtime.version ?? ''}',
+                        subtitle: tr(context, 'Python agent ${settings?.version ?? runtime.version ?? ''}',
+                            'Python-агент ${settings?.version ?? runtime.version ?? ''}'),
                         value: app.appVersion.isNotEmpty ? app.appVersion : (settings?.version ?? ''),
                         onTap: () => _about(context),
                       ),
@@ -437,7 +443,8 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Center(
                     child: Text(
-                      'Freehand is MIT-licensed by Microsoft.\nThis app is AGPL-3.0. PRoot is GPL-2.0.',
+                      tr(context, 'Freehand is MIT-licensed by Microsoft.\nThis app is AGPL-3.0. PRoot is GPL-2.0.',
+                          'Freehand распространяется по лицензии MIT от Microsoft.\nЭто приложение под AGPL-3.0. PRoot под GPL-2.0.'),
                       textAlign: TextAlign.center,
                       style: context.text.labelSmall?.copyWith(color: p.faint, height: 1.6, fontSize: 9.5),
                     ),
@@ -604,7 +611,7 @@ class SettingsScreen extends StatelessWidget {
     try {
       await Share.shareXFiles([
         XFile.fromData(zip, name: 'freehand-diagnostics.zip', mimeType: 'application/zip'),
-      ], subject: 'Freehand diagnostics');
+      ], subject: tr(context, 'Freehand diagnostics', 'Диагностика Freehand'));
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -826,14 +833,14 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  String _phase(String phase) => switch (phase) {
-        'running' => 'Running',
-        'starting' => 'Starting',
-        'installing' => 'Installing',
-        'installed' => 'Stopped',
-        'stopping' => 'Stopping',
-        'error' => 'Error',
-        _ => 'Not installed',
+  String _phase(BuildContext context, String phase) => switch (phase) {
+        'running' => tr(context, 'Running', 'Работает'),
+        'starting' => tr(context, 'Starting', 'Запускается'),
+        'installing' => tr(context, 'Installing', 'Устанавливается'),
+        'installed' => tr(context, 'Stopped', 'Остановлен'),
+        'stopping' => tr(context, 'Stopping', 'Останавливается'),
+        'error' => tr(context, 'Error', 'Ошибка'),
+        _ => tr(context, 'Not installed', 'Не установлен'),
       };
 
   Future<void> _theme(BuildContext context, AppState app) async {
@@ -851,10 +858,14 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 18),
               Text(tr(context, 'Theme', 'Тема'), style: context.text.headlineMedium),
               const SizedBox(height: 10),
-              for (final entry in [(ThemeMode.system, 'System', Icons.brightness_auto_rounded), (ThemeMode.light, 'Light', Icons.light_mode_outlined), (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined)])
+              for (final entry in [
+                (ThemeMode.system, 'System', Icons.brightness_auto_rounded, 'Системная'),
+                (ThemeMode.light, 'Light', Icons.light_mode_outlined, 'Светлая'),
+                (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined, 'Тёмная'),
+              ])
                 ListTile(
                   leading: Icon(entry.$3, size: 19),
-                  title: Text(entry.$2),
+                  title: Text(tr(context, entry.$2, entry.$4)),
                   trailing: app.themeMode == entry.$1 ? Icon(Icons.check_rounded, size: 18, color: p.accent) : null,
                   onTap: () => Navigator.pop(context, entry.$1),
                 ),
@@ -984,7 +995,7 @@ class SettingsScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: p.codeBg, borderRadius: BorderRadius.circular(14)),
                 child: SingleChildScrollView(
                   child: SelectableText(
-                    logs.isEmpty ? 'No logs yet.' : logs,
+                    logs.isEmpty ? tr(context, 'No logs yet.', 'Логов пока нет.') : logs,
                     style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 10.5, height: 1.5, color: p.muted),
                   ),
                 ),
@@ -1010,11 +1021,15 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 14),
               Text('Freehand', style: context.text.displaySmall),
               const SizedBox(height: 4),
-              Text('Give the model a freehand.', style: context.text.bodySmall?.copyWith(color: p.muted, fontStyle: FontStyle.italic)),
+              Text(tr(context, 'Give the model a freehand.', 'Дай модели свободу действий.'),
+                  style: context.text.bodySmall?.copyWith(color: p.muted, fontStyle: FontStyle.italic)),
               const SizedBox(height: 16),
               Text(
-                'The original Freehand harness by Microsoft, running as Python inside a private Ubuntu environment on this phone. '
-                'The interface is built with Flutter and talks to Freehand\'s own local API.',
+                tr(context,
+                    'The original Freehand harness by Microsoft, running as Python inside a private Ubuntu environment on this phone. '
+                        'The interface is built with Flutter and talks to Freehand\'s own local API.',
+                    'Оригинальный harness Freehand от Microsoft работает на Python в приватной среде Ubuntu на этом телефоне. '
+                        'Интерфейс написан на Flutter и общается с локальным API Freehand.'),
                 textAlign: TextAlign.center,
                 style: context.text.bodySmall?.copyWith(color: p.muted, height: 1.55),
               ),
@@ -1028,6 +1043,16 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 }
+
+String _phaseRu(String phase) => switch (phase) {
+      'running' => 'Работает',
+      'starting' => 'Запускается',
+      'installing' => 'Устанавливается',
+      'installed' => 'Остановлен',
+      'stopping' => 'Останавливается',
+      'error' => 'Ошибка',
+      _ => 'Не установлен',
+    };
 
 class _OverviewCard extends StatelessWidget {
   const _OverviewCard({required this.running, required this.phase, required this.version, required this.account, required this.onTap});
@@ -1085,7 +1110,9 @@ class _OverviewCard extends StatelessWidget {
                 StatusDot(color: running ? p.success : p.warning, size: 6, pulse: running),
                 const SizedBox(width: 7),
                 Text(
-                  running ? 'On-device engine · running' : 'On-device engine · $phase',
+                  running
+                      ? tr(context, 'On-device engine · running', 'Локальный движок · работает')
+                      : tr(context, 'On-device engine · $phase', 'Локальный движок · ${_phaseRu(phase)}'),
                   style: context.text.labelSmall?.copyWith(color: p.muted),
                 ),
                 const Spacer(),

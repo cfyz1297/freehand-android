@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -63,15 +64,16 @@ class _TrashScreenState extends State<TrashScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: p.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Delete forever?', style: context.text.headlineSmall),
-        content: Text('"$title" and its context are removed from this phone. This cannot be undone.',
+        title: Text(tr(context, 'Delete forever?', 'Удалить навсегда?'), style: context.text.headlineSmall),
+        content: Text(tr(context, '"$title" and its context are removed from this phone. This cannot be undone.',
+                '«$title» и его контекст будут удалены с телефона. Отменить это нельзя.'),
             style: context.text.bodySmall?.copyWith(color: p.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel', 'Отмена'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
-            child: const Text('Delete forever'),
+            child: Text(tr(context, 'Delete forever', 'Удалить навсегда')),
           ),
         ],
       ),
@@ -99,7 +101,7 @@ class _TrashScreenState extends State<TrashScreen> {
                 children: [
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
                   const SizedBox(width: 2),
-                  Text('Trash', style: context.text.headlineMedium),
+                   Text(tr(context, 'Trash', 'Корзина'), style: context.text.headlineMedium),
                   const Spacer(),
                   IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 20)),
                 ],
@@ -109,9 +111,14 @@ class _TrashScreenState extends State<TrashScreen> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                   : _error != null
-                      ? EmptyView(icon: Icons.delete_outline_rounded, title: 'Could not open Trash', message: _error)
+                      ? EmptyView(icon: Icons.delete_outline_rounded, title: tr(context, 'Could not open Trash', 'Не удалось открыть корзину'), message: _error)
                       : _rows.isEmpty
-                          ? const EmptyView(icon: Icons.delete_outline_rounded, title: 'Trash is empty', message: 'Deleted conversations rest here until you restore them or remove them for good.')
+                          ? EmptyView(
+                              icon: Icons.delete_outline_rounded,
+                              title: tr(context, 'Trash is empty', 'Корзина пуста'),
+                              message: tr(context, 'Deleted conversations rest here until you restore them or remove them for good.',
+                                  'Удалённые разговоры лежат здесь, пока их не восстановишь или не удалишь навсегда.'),
+                            )
                           : ListView.separated(
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                               itemCount: _rows.length,
@@ -119,7 +126,7 @@ class _TrashScreenState extends State<TrashScreen> {
                               itemBuilder: (context, index) {
                                 final row = _rows[index];
                                 final id = strOf(row['id']);
-                                final title = strOf(row['title'], 'Untitled');
+                                final title = strOf(row['title'], tr(context, 'Untitled', 'Без названия'));
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 10),
                                   child: Row(
@@ -142,7 +149,7 @@ class _TrashScreenState extends State<TrashScreen> {
                                           ],
                                         ),
                                       ),
-                                      TextButton(onPressed: () => _restore(id), child: const Text('Restore')),
+                                      TextButton(onPressed: () => _restore(id), child: Text(tr(context, 'Restore', 'Восстановить'))),
                                       IconButton(
                                         onPressed: () => _purge(id, title),
                                         icon: Icon(Icons.delete_forever_rounded, size: 19, color: p.danger),

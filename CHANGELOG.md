@@ -29,6 +29,10 @@
   ticks while a tool is still running.
 - Search, attachment size errors, queued-message labels and the disconnected
   drawer notice follow the selected language too.
+- Localized the remaining Settings, Connections, MCP, Skills, Limits, Workbench,
+  Git, Usage, onboarding, provider, picker, session and shell screens (more than
+  200 user-facing strings) and removed duplicate entries from Activity's RECENT
+  list.
 
 ## 0.6.2 - 2026-12-16
 

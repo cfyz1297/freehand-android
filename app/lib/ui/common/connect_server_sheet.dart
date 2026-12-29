@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/server_url.dart';
 import '../../state/app_state.dart';
@@ -37,10 +38,11 @@ Future<void> showConnectServerSheet(BuildContext context) async {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text('Connect to Freehand', style: context.text.headlineMedium),
+                Text(tr(context, 'Connect to Freehand', 'Подключиться к Freehand'), style: context.text.headlineMedium),
                 const SizedBox(height: 8),
                 Text(
-                  'Use a Freehand server on this phone, a computer or a VPS. The address is printed by `freehand web`.',
+                  tr(context, 'Use a Freehand server on this phone, a computer or a VPS. The address is printed by `freehand web`.',
+                      'Используй сервер Freehand на телефоне, компьютере или VPS. Адрес печатает команда `freehand web`.'),
                   style: context.text.bodyMedium?.copyWith(color: p.muted),
                 ),
                 const SizedBox(height: 20),
@@ -66,12 +68,12 @@ Future<void> showConnectServerSheet(BuildContext context) async {
                   controller: token,
                   obscureText: true,
                   decoration: InputDecoration(
-                    hintText: 'Token',
+                    hintText: tr(context, 'Token', 'Токен'),
                     filled: true,
                     fillColor: p.surfaceAlt,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                   ),
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Paste the token' : null,
+                  validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Paste the token', 'Вставь токен') : null,
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 10),
@@ -105,7 +107,7 @@ Future<void> showConnectServerSheet(BuildContext context) async {
                   ),
                   child: busy
                       ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.bg))
-                      : const Text('Connect'),
+                      : Text(tr(context, 'Connect', 'Подключиться')),
                 ),
               ],
             ),

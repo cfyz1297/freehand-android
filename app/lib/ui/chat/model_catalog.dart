@@ -125,6 +125,7 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
         final savedModel = strOf(config['model']);
         try {
           final reply = await api.models(connection: id);
+          if (!mounted) return;
           if (reply.models.isEmpty && isOpenCodeGoBase(base)) {
             loaded.add(_Channel(
               id: id,
@@ -135,17 +136,22 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                 modelsScope: '',
                 efforts: const {},
               ),
-              error: 'The key cannot list models (HTTP 403), so the built-in OpenCode Go list is shown.',
+              error: tr(context, 'The key cannot list models (HTTP 403), so the built-in OpenCode Go list is shown.',
+                  'Ключ не может получить список моделей (HTTP 403), поэтому показан встроенный список OpenCode Go.'),
             ));
           } else {
             loaded.add(_Channel(
               id: id,
               name: strOf(item['name'], id),
               reply: reply,
-              error: reply.models.isEmpty ? 'No models returned. Check the key and API base.' : null,
+              error: reply.models.isEmpty
+                  ? tr(context, 'No models returned. Check the key and API base.',
+                      'Модели не получены. Проверь ключ и API base.')
+                  : null,
             ));
           }
         } catch (e) {
+          if (!mounted) return;
           // Show the broken channel instead of hiding it: otherwise an OpenCode
           // Go connection looks like it does not exist at all.
           loaded.add(_Channel(
@@ -160,13 +166,15 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
                   )
                 : const ModelsReply(models: [], current: '', modelsScope: '', efforts: {}),
             error: isOpenCodeGoBase(base)
-                ? 'The key cannot list models, so the built-in OpenCode Go list is shown. $e'
+                ? tr(context, 'The key cannot list models, so the built-in OpenCode Go list is shown. $e',
+                    'Ключ не может получить список моделей, поэтому показан встроенный список OpenCode Go. $e')
                 : '$e',
           ));
         }
       }
+      if (!mounted) return;
       if (!loaded.any((c) => c.id == active) && (widget.app.models?.models.isNotEmpty ?? false)) {
-        loaded.insert(0, _Channel(id: active, name: 'Current', reply: widget.app.models!));
+        loaded.insert(0, _Channel(id: active, name: tr(context, 'Current', 'Текущее'), reply: widget.app.models!));
       }
       if (!mounted) return;
       setState(() {
@@ -277,7 +285,10 @@ class _ModelCatalogSheetState extends State<_ModelCatalogSheet> {
             else if (_error != null)
               Expanded(
                 child: Center(
-                  child: Text(_error!, style: context.text.bodySmall?.copyWith(color: p.danger), textAlign: TextAlign.center),
+                  child: Text(
+                      _error == 'Not connected' ? tr(context, 'Not connected', 'Не подключено') : _error!,
+                      style: context.text.bodySmall?.copyWith(color: p.danger),
+                      textAlign: TextAlign.center),
                 ),
               )
             else if (_channels.isEmpty)

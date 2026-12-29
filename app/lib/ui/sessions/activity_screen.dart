@@ -18,7 +18,7 @@ class ActivityScreen extends StatelessWidget {
     final app = context.watch<AppState>();
     final waiting = app.overview?.allSessions.where((s) => s.questionCount > 0).toList() ?? const <SessionRow>[];
     final running = app.overview?.allSessions.where((s) => s.busy && s.questionCount == 0).toList() ?? const <SessionRow>[];
-    final recent = app.overview?.allSessions.take(12).toList() ?? const <SessionRow>[];
+    final recent = app.overview?.allSessions.where((s) => !s.busy && s.questionCount == 0).take(12).toList() ?? const <SessionRow>[];
     final p = context.colors;
     return Scaffold(
       appBar: AppBar(
